@@ -53,7 +53,10 @@ const COLLECTIONS = [
   // ── 훈련운영 (지금은 꺼둔 기능) ──
   'trainingUnits',
   'trainingMonths',
-  'trainingLogs'
+  'trainingLogs',
+  // ── 보강 ──
+  //  문항을 손으로 다시 만들려면 한참 걸린다. 꼭 백업한다.
+  'makeupQuestions'
 ];
 
 async function backupCollection(name) {

@@ -361,6 +361,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ── 보강 문제은행 ──
+    //  문항 안에 정답과 해설이 들어 있다. 센터만 읽고 쓴다.
+    //
+    //  ⚠️ 학습근로자 응시 화면을 붙일 때 이 규칙을 열지 말 것.
+    //     여기를 공개로 바꾸면 학생이 개발자도구로 정답을 그대로 볼 수 있다.
+    //     응시용으로는 정답을 뺀 '출제본'을 회차별로 따로 만들어 쓴다.
+    match /makeupQuestions/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // ── 그 외 모든 컬렉션: 관리자만 (기본 잠금) ──
     match /{document=**} {
       allow read, write: if isAdmin();

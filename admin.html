@@ -15,6 +15,7 @@
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="js/notify-admin.js"></script>
+  <script src="js/makeup-bank.js"></script>
   <script>
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
@@ -153,6 +154,31 @@
     .history-item .time { color: var(--gray); font-size: 11px; margin-bottom: 4px; }
     .history-item .group-tag { display: inline-block; background: var(--blue); color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-bottom: 4px; }
     .empty-history { text-align: center; color: var(--gray); font-size: 13px; padding: 20px; }
+
+    /* ── 보강 문제은행 (js/makeup-bank.js) ── */
+    .mq-row-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
+    .mq-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 13px;
+              border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: white; }
+    .mq-row.off { background: #F7F8F9; opacity: 0.72; }
+    .mq-main { flex: 1; min-width: 0; }
+    .mq-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
+    .mq-id   { font-size: 11px; font-weight: 700; color: var(--ink-navy); font-family: monospace; }
+    .mq-unit { font-size: 11px; color: #2F7D5B; background: #E9F2EC; padding: 2px 7px; border-radius: 5px; }
+    .mq-type { font-size: 11px; color: #574B7D; background: #EEECF5; padding: 2px 7px; border-radius: 5px; }
+    .mq-off  { font-size: 11px; color: #B4453C; background: #FBECEA; padding: 2px 7px; border-radius: 5px; }
+    .mq-q    { font-size: 13.5px; color: var(--navy); line-height: 1.5; word-break: keep-all; }
+    .mq-a    { font-size: 11.5px; color: #6B7480; margin-top: 4px; }
+    .mq-btns { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+    .mq-btns .mini-btn { background: #EEF0F3; color: #37404B; white-space: nowrap; }
+    .mq-btns .mini-btn:hover { background: var(--ink-navy); color: white; }
+    .mq-pv-sum { background: #E9F1F8; border-radius: 9px; padding: 11px 14px; font-size: 13px; color: #37404B; }
+    .mq-pv-opt { padding: 5px 9px; border-radius: 6px; margin-bottom: 4px; background: #F5F7F9; }
+    .mq-pv-opt.ok { background: #E9F2EC; color: #2F7D5B; font-weight: 600; }
+    .mq-pv-no { display: inline-block; width: 18px; font-weight: 700; color: #6B7480; }
+    @media (max-width: 700px) {
+      .mq-row { flex-direction: column; }
+      .mq-btns { flex-direction: row; flex-wrap: wrap; width: 100%; }
+    }
     .notice-item { padding: 14px; background: var(--light); border-radius: 10px; margin-bottom: 10px; }
     .notice-item-title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
     .notice-item-meta { font-size: 11px; color: var(--gray); display: flex; justify-content: space-between; align-items: center; }
@@ -699,6 +725,7 @@
   <button onclick="switchTab('company', this)">🏢 기업</button>
   <button onclick="switchTab('docs', this)">📝 서류<span class="tab-badge" id="badgeDocs"></span></button>
   <button onclick="switchTab('training', this)">🗓️ 훈련운영</button>
+  <button onclick="switchTab('makeup', this)">🧪 보강</button>
   <button onclick="switchTab('calendar', this)">📅 캘린더</button>
   <button onclick="switchTab('members', this)">👥 가입자</button>
   <button onclick="switchTab('apply', this)">📝 신청<span class="tab-badge" id="badgeApply"></span></button>
@@ -1173,6 +1200,128 @@
           style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">↩️ 이 과정 전부 되돌리기</button>
       </div>
       <div id="tr-records"><div class="empty-history">과정을 선택해주세요</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 보강 탭 — 동작은 js/makeup-bank.js 에 있습니다 -->
+<div class="tab-content wide" id="tab-makeup">
+  <div class="container">
+
+    <div class="card">
+      <div class="card-title">
+        🧪 보강 문제은행
+        <button class="refresh-btn" onclick="mqLoadList()">🔄 새로고침</button>
+      </div>
+      <div style="background:#EEF0F3;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#37404B;line-height:1.65;">
+        결석·지각·OFF-JT 미이수로 훈련시간이 모자란 학습근로자에게 낼 <b>보강 문제</b>를 모아 둡니다.<br>
+        문항마다 <b>능력단위</b>가 붙어 있어서, 나중에 보강 회차를 만들 때 능력단위만 고르면 문제가 자동으로 뽑힙니다.
+        <br><small style="opacity:0.9;">문항은 지우지 않고 <b>사용중지</b>로 끕니다 — 이미 출제된 회차의 채점 근거가 남아야 하기 때문입니다.</small>
+      </div>
+
+      <div class="mq-row-form" style="margin-bottom:14px;">
+        <div style="flex:1;min-width:220px;">
+          <label class="form-label">훈련종목</label>
+          <select class="form-input" id="mq-track" onchange="mqLoadList()" style="margin:0;"></select>
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label class="form-label">능력단위</label>
+          <select class="form-input" id="mq-filter-unit" onchange="mqRender()" style="margin:0;"></select>
+        </div>
+        <div style="flex:1;min-width:200px;">
+          <label class="form-label">검색</label>
+          <input type="text" class="form-input" id="mq-search" oninput="mqRender()"
+                 placeholder="문제·문항ID·능력단위" style="margin:0;">
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#4a5568;margin-bottom:10px;cursor:pointer;">
+        <input type="checkbox" id="mq-only-off" onchange="mqRender()"> 사용중지된 문항만 보기
+      </label>
+
+      <div id="mq-count" style="font-size:12.5px;color:#4a5568;margin-bottom:10px;"></div>
+      <div id="mq-list"><div class="c-loading">🧪 문항을 불러오는 중...</div></div>
+      <div class="result-box" id="mqResult"></div>
+    </div>
+
+    <div class="card" id="mq-form-card">
+      <div class="card-title">➕ 문항 하나 등록 · 수정</div>
+      <div class="mq-row-form">
+        <div style="flex:1;min-width:160px;">
+          <label class="form-label">문항ID <small style="font-weight:400;color:#718096;">종목 안에서 겹치면 안 됩니다</small></label>
+          <input type="text" class="form-input" id="mq-f-qid" placeholder="예: HF-051" style="margin:0;">
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <label class="form-label">능력단위코드</label>
+          <input type="text" class="form-input" id="mq-f-code" placeholder="예: LM1203020404_13v1" style="margin:0;">
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <label class="form-label">능력단위명</label>
+          <input type="text" class="form-input" id="mq-f-name" placeholder="예: 연회 행사 준비" style="margin:0;">
+        </div>
+        <div style="flex:0 0 150px;">
+          <label class="form-label">문항유형</label>
+          <select class="form-input" id="mq-type" onchange="mqOnTypeChange()" style="margin:0;"></select>
+        </div>
+      </div>
+
+      <label class="form-label" style="margin-top:12px;">문제</label>
+      <textarea class="form-input" id="mq-f-question" rows="2" placeholder="문제 지문을 적어주세요"></textarea>
+
+      <div id="mq-opt-4">
+        <div class="mq-row-form">
+          <div style="flex:1;min-width:200px;"><label class="form-label">선지 1</label>
+            <input type="text" class="form-input" id="mq-f-o1" style="margin:0;"></div>
+          <div style="flex:1;min-width:200px;"><label class="form-label">선지 2</label>
+            <input type="text" class="form-input" id="mq-f-o2" style="margin:0;"></div>
+        </div>
+        <div class="mq-row-form">
+          <div style="flex:1;min-width:200px;"><label class="form-label">선지 3</label>
+            <input type="text" class="form-input" id="mq-f-o3" style="margin:0;"></div>
+          <div style="flex:1;min-width:200px;"><label class="form-label">선지 4</label>
+            <input type="text" class="form-input" id="mq-f-o4" style="margin:0;"></div>
+        </div>
+      </div>
+      <div id="mq-opt-ox" style="display:none;font-size:12.5px;color:#6B7480;padding:8px 0;">
+        OX 문항은 선지가 <b>O · X</b> 로 자동 지정됩니다.
+      </div>
+
+      <div class="mq-row-form">
+        <div style="flex:0 0 160px;">
+          <label class="form-label">정답 번호 <small style="font-weight:400;color:#718096;" id="mq-ans-hint">1~4 중 정답 번호</small></label>
+          <input type="number" class="form-input" id="mq-f-answer" min="1" max="4" value="1" style="margin:0;">
+        </div>
+      </div>
+
+      <label class="form-label" style="margin-top:12px;">해설 <small style="font-weight:400;color:#718096;">학생이 틀렸을 때 보는 글입니다</small></label>
+      <textarea class="form-input" id="mq-f-exp" rows="2" placeholder="왜 그 답이 맞는지 설명해주세요"></textarea>
+
+      <div class="mq-row-form" style="margin-top:12px;">
+        <button class="send-btn" id="mqSaveBtn" style="width:auto;padding:12px 22px;" onclick="mqSave()">➕ 문항 추가</button>
+        <button class="mini-btn" id="mqCancelBtn" onclick="mqCancelEdit()" style="background:#EEF0F3;color:#37404B;padding:12px 22px;display:none;">취소</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 문항 일괄 등록</div>
+      <div style="background:#EEF0F3;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#37404B;line-height:1.65;">
+        엑셀이나 CSV 를 <b>그대로 붙여넣으면</b> 됩니다. 칸 순서가 헷갈리면 양식을 먼저 내려받으세요.<br>
+        <small style="opacity:0.9;">문항ID · 훈련종목 · 능력단위코드 · 능력단위명 · 문항유형 · 문제 · 선지1~4 · 정답번호 · 해설 · 사용여부</small>
+      </div>
+      <div class="mq-row-form" style="margin-bottom:12px;">
+        <button class="csv-btn" onclick="mqDownloadTemplate()">📄 양식 내려받기</button>
+        <label class="csv-btn" style="cursor:pointer;margin:0;display:inline-block;">
+          📂 CSV 파일 고르기
+          <input type="file" accept=".csv,.txt" onchange="mqPickFile(this)" style="display:none;">
+        </label>
+      </div>
+      <textarea class="form-input" id="mq-bulk" rows="6"
+                placeholder="여기에 붙여넣으세요 (머리글 줄이 있어도 괜찮습니다)"></textarea>
+      <div class="mq-row-form">
+        <button class="mini-btn" onclick="mqPreviewBulk()" style="background:#EEF0F3;color:#37404B;padding:12px 22px;">👁️ 미리보기</button>
+        <button class="send-btn" id="mqBulkBtn" style="width:auto;padding:12px 22px;" onclick="mqBulkAdd()">📥 등록</button>
+      </div>
+      <div id="mq-bulk-preview" style="margin-top:12px;"></div>
     </div>
 
   </div>
@@ -2259,6 +2408,7 @@
     if (tab === 'company') { tabLoad('company', () => { loadCompanies(); loadCourses(); loadCompanyAccounts(); loadFirmNotify(); }); if (!document.getElementById('ca-pw').value) genCompanyPw(); }
     if (tab === 'docs') { tabLoad('docs', () => { loadOpinionDocs(); loadGuideTexts(); }); setTimeout(refreshTabBadges, 1500); }
     if (tab === 'training') tabLoad('training', loadTraining);
+    if (tab === 'makeup') tabLoad('makeup', loadMakeupBank);
     if (tab === 'calendar') tabLoad('calendar', initCalendarTab);
     if (tab === 'members') tabLoad('members', loadMembers);
     if (tab === 'apply') { tabLoad('apply', loadApplications); markApplySeen(); }
