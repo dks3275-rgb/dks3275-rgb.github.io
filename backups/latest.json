@@ -1,8 +1,8 @@
 {
-  "lastBackup": "2026-12-01T08:18:26.063Z",
-  "totalDocs": 993,
-  "sizeKB": 1919.2,
-  "file": "backup-2026-12-01.json",
+  "lastBackup": "2026-12-02T14:51:40.389Z",
+  "totalDocs": 1035,
+  "sizeKB": 1952.2,
+  "file": "backup-2026-12-02.json",
   "note": "전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 매월 1일 것은 backups/ 폴더에 남습니다.",
   "collections": [
     {
@@ -35,11 +35,11 @@
     },
     {
       "name": "audit_logs",
-      "count": 328
+      "count": 351
     },
     {
       "name": "scheduled_notifications",
-      "count": 26
+      "count": 27
     },
     {
       "name": "applications",
@@ -55,11 +55,11 @@
     },
     {
       "name": "notifications",
-      "count": 41
+      "count": 43
     },
     {
       "name": "app_config",
-      "count": 2
+      "count": 3
     },
     {
       "name": "admins",
@@ -91,7 +91,7 @@
     },
     {
       "name": "teacherOpinions",
-      "count": 18
+      "count": 27
     },
     {
       "name": "ojtCounseling",
@@ -103,7 +103,7 @@
     },
     {
       "name": "assessments",
-      "count": 12
+      "count": 18
     },
     {
       "name": "counseling",
@@ -123,6 +123,10 @@
     },
     {
       "name": "makeupQuestions",
+      "count": 0
+    },
+    {
+      "name": "makeupRecords",
       "count": 0
     }
   ]
