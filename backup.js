@@ -56,7 +56,9 @@ const COLLECTIONS = [
   'trainingLogs',
   // ── 보강 ──
   //  문항을 손으로 다시 만들려면 한참 걸린다. 꼭 백업한다.
-  'makeupQuestions'
+  'makeupQuestions',
+  //  응시 결과·과제는 훈련시간 보충 증빙이라 더 중요하다.
+  'makeupRecords'
 ];
 
 async function backupCollection(name) {

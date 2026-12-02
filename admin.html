@@ -1211,6 +1211,35 @@
 
     <div class="card">
       <div class="card-title">
+        📥 보강 제출 현황
+        <button class="refresh-btn" onclick="loadMakeupRecords()">🔄 새로고침</button>
+      </div>
+      <div style="background:#EEF0F3;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#37404B;line-height:1.65;">
+        학습근로자가 앱 <b>「보강 과제」</b>에서 낸 응시 결과와 과제가 여기로 들어옵니다.<br>
+        <b>🖨️ 인쇄</b>를 누르면 전담자 확인란이 있는 확인서로 바로 뽑을 수 있습니다.
+        <br><small style="opacity:0.9;">학생은 제출만 할 수 있고, 낸 것을 보거나 고치지 못합니다 · 최근 300건까지 표시</small>
+      </div>
+      <div class="mq-row-form" style="margin-bottom:12px;">
+        <div style="flex:0 0 170px;">
+          <label class="form-label">종류</label>
+          <select class="form-input" id="mr-kind" onchange="mrRender()" style="margin:0;">
+            <option value="">전체</option>
+            <option value="attempt">응시 결과</option>
+            <option value="task">과제</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label class="form-label">검색</label>
+          <input type="text" class="form-input" id="mr-search" oninput="mrRender()"
+                 placeholder="이름 · 학습기업" style="margin:0;">
+        </div>
+      </div>
+      <div id="mr-count" style="font-size:12.5px;color:#4a5568;margin-bottom:10px;"></div>
+      <div id="mr-list"><div class="c-loading">📥 제출 기록을 불러오는 중...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
         🧪 보강 문제은행
         <button class="refresh-btn" onclick="mqLoadList()">🔄 새로고침</button>
       </div>

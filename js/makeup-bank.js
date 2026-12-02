@@ -50,6 +50,7 @@ async function loadMakeupBank() {
     tsel.innerHTML = MQ_TYPES.map(t => `<option value="${t}">${t}</option>`).join('');
   }
   await mqLoadList();
+  await loadMakeupRecords();
 }
 
 /* ── 목록 읽기 (고른 종목만) ──
@@ -406,6 +407,181 @@ function mqDownloadTemplate() {
   a.download = '보강_문제은행_양식.csv';
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   보강 제출 현황 — 학습근로자가 makeup.html 에서 낸 기록
+   ──────────────────────────────────────────────────────────────
+   컬렉션: makeupRecords (학생은 제출만, 센터만 열람 — firestore.rules 참고)
+     kind 'attempt' = 응시 결과 / kind 'task' = 과제
+   ══════════════════════════════════════════════════════════════ */
+const MR_COL = 'makeupRecords';
+let mrAll = [];
+
+async function loadMakeupRecords() {
+  const box = document.getElementById('mr-list');
+  if (!box) return;
+  box.innerHTML = '<div class="c-loading">📥 제출 기록을 불러오는 중...</div>';
+  try {
+    const db = await wkDb();
+    const { collection, getDocs, query, orderBy, limit } =
+      await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    let snap;
+    try {
+      // 최근 것부터 300건. 기록이 쌓여도 읽기 비용이 무한정 늘지 않게 막는다.
+      snap = await getDocs(query(collection(db, MR_COL), orderBy('createdAt', 'desc'), limit(300)));
+    } catch (_) {
+      snap = await getDocs(collection(db, MR_COL));
+    }
+    mrAll = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    mrAll.sort((a, b) => (mrSec(b) - mrSec(a)));
+    mrRender();
+  } catch (e) {
+    box.innerHTML = `<div class="result-box error" style="display:block;">❌ 불러오지 못했어요: ${escapeHtmlSafe(e.message)}</div>`;
+  }
+}
+
+function mrSec(r) { return (r.createdAt && r.createdAt.seconds) ? r.createdAt.seconds : 0; }
+function mrDate(r) {
+  const s = mrSec(r);
+  if (!s) return '-';
+  const d = new Date(s * 1000);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+       + ` ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function mrRender() {
+  const box = document.getElementById('mr-list');
+  const kw = (document.getElementById('mr-search').value || '').trim().toLowerCase();
+  const kind = document.getElementById('mr-kind').value;
+
+  let list = mrAll;
+  if (kind) list = list.filter(r => r.kind === kind);
+  if (kw) list = list.filter(r =>
+    String(r.name || '').toLowerCase().includes(kw) ||
+    String(r.firm || '').toLowerCase().includes(kw));
+
+  const at = mrAll.filter(r => r.kind === 'attempt');
+  const people = new Set(mrAll.map(r => `${r.firm}|${r.name}`));
+  document.getElementById('mr-count').innerHTML =
+    `제출 <b>${mrAll.length}</b>건 · 응시 <b>${at.length}</b> (합격 <b>${at.filter(r => r.passed).length}</b>) · `
+    + `과제 <b>${mrAll.length - at.length}</b> · 사람 <b>${people.size}</b>명`
+    + (list.length !== mrAll.length ? ` · <span style="color:#1A6FB3;">보이는 것 ${list.length}</span>` : '');
+
+  if (!list.length) {
+    box.innerHTML = `<div style="padding:26px;text-align:center;color:#6B7480;font-size:13px;">
+      ${mrAll.length ? '조건에 맞는 기록이 없어요.' : '아직 제출된 기록이 없어요.'}</div>`;
+    return;
+  }
+  box.innerHTML = list.map(r => {
+    const isAt = r.kind === 'attempt';
+    const tag = isAt
+      ? `<span class="mq-type" style="background:${r.passed ? '#E9F2EC' : '#FBECEA'};color:${r.passed ? '#2F7D5B' : '#B4453C'};">
+           ${r.score}점 · ${r.passed ? '합격' : '불합격'}</span>`
+      : `<span class="mq-unit">과제 제출</span>`;
+    return `<div class="mq-row">
+      <div class="mq-main">
+        <div class="mq-meta">
+          <span class="mq-id">${escapeHtmlSafe(r.name || '')}</span>
+          <span class="mq-unit">${escapeHtmlSafe(r.firm || '')}</span>
+          ${tag}
+          <span style="font-size:11px;color:#8B95A1;">${mrDate(r)}</span>
+        </div>
+        <div class="mq-a">${isAt
+          ? `${r.attempt || 1}회차 · ${r.correct}/${r.total}문항` +
+            (r.wrongUnits && r.wrongUnits.length
+              ? ` · 약한 곳: ${escapeHtmlSafe(r.wrongUnits.slice(0, 3).join(', '))}` : ' · 전 문항 정답')
+          : `이수번호 ${escapeHtmlSafe(r.certNo || '-')} · ` +
+            `글자수 ${(r.lengths || []).join('/')}`}</div>
+      </div>
+      <div class="mq-btns">
+        <button class="btn-mini mini-btn" onclick="mrOpen('${r.id}')">👁️ 자세히</button>
+        <button class="btn-mini mini-btn" onclick="mrPrint('${r.id}')">🖨️ 인쇄</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function mrOpen(id) {
+  const r = mrAll.find(x => x.id === id);
+  if (!r) return;
+  customConfirm({ title: `${r.name} · ${r.firm}`, message: mrDetailHtml(r),
+                  confirmText: '닫기', cancelText: '' });
+}
+
+function mrDetailHtml(r) {
+  if (r.kind === 'attempt') {
+    const rows = (r.items || []).map((it, i) =>
+      `<tr><td style="padding:3px 6px;">${i + 1}</td>
+           <td style="padding:3px 6px;">${escapeHtmlSafe(it.id)}</td>
+           <td style="padding:3px 6px;">${escapeHtmlSafe(it.unit)}</td>
+           <td style="padding:3px 6px;color:${it.ok ? '#2F7D5B' : '#B4453C'};font-weight:600;">
+             ${it.ok ? 'O' : 'X'}</td></tr>`).join('');
+    return `<div style="text-align:left;font-size:13px;line-height:1.7;">
+      <b>${r.score}점</b> · ${r.passed ? '합격' : '불합격'} · ${r.attempt || 1}회차 ·
+      ${r.correct}/${r.total}문항 · ${mrDate(r)}<br>
+      ${r.wrongUnits && r.wrongUnits.length
+        ? `<div style="margin:8px 0;padding:8px 10px;background:#FBECEA;border-radius:8px;">
+             약한 능력단위 — ${escapeHtmlSafe(r.wrongUnits.join(', '))}</div>` : ''}
+      <div style="max-height:260px;overflow:auto;margin-top:8px;">
+        <table style="width:100%;font-size:12px;border-collapse:collapse;">${rows}</table></div></div>`;
+  }
+  const titles = ['① 놓친 훈련 내용 정리', '② 학습기업 현장 적용', '③ 취약 부분 보완 계획'];
+  return `<div style="text-align:left;font-size:13px;line-height:1.75;">
+    평가 ${r.score != null ? r.score + '점' : '-'} · ${r.attempt || 1}회차 ·
+    이수번호 ${escapeHtmlSafe(r.certNo || '-')} · ${mrDate(r)}
+    <div style="max-height:320px;overflow:auto;margin-top:10px;">
+      ${(r.answers || []).map((a, i) => `
+        <div style="margin-bottom:12px;">
+          <b>${titles[i] || ('항목 ' + (i + 1))}</b>
+          <span style="font-size:11px;color:#8B95A1;">(${(r.lengths || [])[i] || 0}자)</span>
+          <div style="white-space:pre-line;background:#F5F7F9;border-radius:8px;padding:10px 12px;margin-top:5px;">
+            ${escapeHtmlSafe(a)}</div></div>`).join('')}</div></div>`;
+}
+
+/* 인쇄 — 새 창에 깔끔하게 뽑는다 (앱의 다른 출력물과 같은 방식) */
+function mrPrint(id) {
+  const r = mrAll.find(x => x.id === id);
+  if (!r) return;
+  const w = window.open('', '_blank', 'width=860,height=900');
+  if (!w) { mqResult('팝업이 막혀 있어요. 주소창 오른쪽의 팝업 차단을 풀어주세요.', 'error'); return; }
+  w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8">
+    <title>보강 ${r.kind === 'attempt' ? '응시 결과' : '과제'} — ${escapeHtmlSafe(r.name)}</title>
+    <style>
+      body{font-family:'Malgun Gothic','맑은 고딕',sans-serif;padding:34px;color:#1F2D4A;line-height:1.7;}
+      h1{font-size:19px;border-bottom:2px solid #1F2D4A;padding-bottom:9px;margin-bottom:16px;}
+      table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;}
+      td{padding:7px 8px;border-bottom:1px solid #E5E8EB;}
+      td:first-child{color:#8B95A1;width:24%;}
+      .bar{margin-bottom:16px;} @media print{.bar{display:none;}}
+      .box{white-space:pre-line;background:#F7F9FA;border:1px solid #E5E8EB;
+           border-radius:8px;padding:12px 14px;margin:6px 0 14px;font-size:13px;}
+      .sign{margin-top:28px;font-size:13px;text-align:right;}
+    </style></head><body>
+    <div class="bar"><button onclick="window.print()">🖨️ 인쇄</button></div>
+    <h1>보강 ${r.kind === 'attempt' ? '응시 결과' : '과제'} 확인서</h1>
+    <table>
+      <tr><td>성명</td><td><b>${escapeHtmlSafe(r.name || '')}</b></td></tr>
+      <tr><td>학습기업</td><td>${escapeHtmlSafe(r.firm || '')}</td></tr>
+      <tr><td>훈련종목</td><td>${escapeHtmlSafe(r.track || '')}</td></tr>
+      <tr><td>제출 일시</td><td>${mrDate(r)}</td></tr>
+      ${r.kind === 'attempt'
+        ? `<tr><td>점수</td><td><b>${r.score}점</b> (${r.correct}/${r.total}문항) — ${r.passed ? '합격' : '불합격'}</td></tr>
+           <tr><td>응시 회차</td><td>${r.attempt || 1}회</td></tr>
+           <tr><td>약한 능력단위</td><td>${escapeHtmlSafe((r.wrongUnits || []).join(', ') || '없음')}</td></tr>`
+        : `<tr><td>이수번호</td><td>${escapeHtmlSafe(r.certNo || '-')}</td></tr>
+           <tr><td>평가 점수</td><td>${r.score != null ? r.score + '점' : '-'}</td></tr>`}
+    </table>
+    ${r.kind === 'task'
+      ? ['① 놓친 훈련 내용 정리', '② 학습기업 현장 적용', '③ 취약 부분 보완 계획']
+          .map((t, i) => `<div><b>${t}</b> <span style="color:#8B95A1;font-size:12px;">(${(r.lengths || [])[i] || 0}자)</span>
+            <div class="box">${escapeHtmlSafe((r.answers || [])[i] || '')}</div></div>`).join('')
+      : `<table>${(r.items || []).map((it, i) =>
+          `<tr><td>${i + 1}. ${escapeHtmlSafe(it.id)}</td>
+               <td>${escapeHtmlSafe(it.unit)} — <b>${it.ok ? '정답' : '오답'}</b></td></tr>`).join('')}</table>`}
+    <div class="sign">전담자 확인 : ______________ (인)</div>
+    </body></html>`);
+  w.document.close();
 }
 
 function mqResult(msg, type) {

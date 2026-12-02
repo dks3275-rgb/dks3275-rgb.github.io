@@ -187,6 +187,7 @@
   <!-- 5. 결과 -->
   <section id="vResult" style="display:none;">
     <div id="scoreBox"></div>
+    <div class="hint" id="saveMsg">센터로 보내는 중...</div>
     <div class="card">
       <div class="card-title">문항별 확인</div>
       <div id="rvList"></div>
@@ -224,7 +225,8 @@
   <section id="vDone" style="display:none;">
     <div class="card">
       <div class="card-title">제출본</div>
-      <div class="hint">아래 내용을 <b>복사하거나 인쇄해서 전담자에게 제출</b>해 주세요.</div>
+      <div class="hint" id="doneMsg">센터로 보내는 중...</div>
+      <div class="hint">종이로도 내야 한다면 아래 내용을 <b>복사하거나 인쇄</b>해서 전담자에게 전해주세요.</div>
       <div id="doneBox" style="font-size:13px;line-height:1.8;white-space:pre-line;
            background:var(--tk-surface-alt);border-radius:10px;padding:14px;"></div>
       <div class="row noprint">
@@ -280,14 +282,45 @@ function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function shuffle(a) { for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
+/* ── Firestore 연결 (한 번만) ── */
+let _db = null;
+async function db() {
+  if (_db) return _db;
+  const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+  const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+  const app = getApps().length ? getApps()[0] : initializeApp(FB);
+  _db = getFirestore(app);
+  return _db;
+}
+
+/* ── 기록 보내기 ──
+   보안규칙상 학생은 '제출'만 할 수 있다. 낸 것을 읽거나 고치지는 못한다.
+   ⚠️ 저장이 실패해도 응시·과제 작성은 절대 막지 않는다.
+      인터넷이 끊겨도 화면에서 인쇄해 제출할 수 있어야 하기 때문이다. */
+async function saveRecord(data, tag) {
+  const badge = $(tag);
+  try {
+    const { collection, addDoc, serverTimestamp } =
+      await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    await addDoc(collection(await db(), 'makeupRecords'), {
+      firm: me.firm, name: me.name, track: '호텔식음료서비스_L3',
+      ...data, createdAt: serverTimestamp()
+    });
+    if (badge) badge.innerHTML = '<span style="color:var(--tk-success)">✅ 센터에 제출되었습니다</span>';
+    return true;
+  } catch (e) {
+    if (badge) badge.innerHTML =
+      '<span style="color:var(--tk-danger)">⚠️ 센터로 보내지 못했습니다 — 아래 내용을 인쇄하거나 복사해서 전담자에게 전해주세요</span>';
+    return false;
+  }
+}
+
 /* ── 학습기업 목록 — 센터가 관리하는 목록을 그대로 쓴다 ── */
 async function loadFirms() {
   const sel = $('iFirm');
   try {
-    const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
-    const { getFirestore, collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-    const app = getApps().length ? getApps()[0] : initializeApp(FB);
-    const snap = await getDocs(collection(getFirestore(app), 'companies'));
+    const { collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    const snap = await getDocs(collection(await db(), 'companies'));
     const names = snap.docs.map(d => d.data().name).filter(Boolean)
                       .sort((a,b) => a.localeCompare(b,'ko'));
     sel.innerHTML = '<option value="">학습기업을 선택하세요</option>' +
@@ -394,6 +427,17 @@ function submitQuiz() {
     : `<button class="btn gray" onclick="go('vNotes')">핵심 정리 다시 보기</button>
        <button class="btn" onclick="startQuiz()">재시험 응시</button>`;
   go('vResult');
+
+  // 틀린 능력단위를 모아 둔다 — 전담자가 어디가 약한지 바로 보게
+  const wrong = {};
+  r.detail.filter(d => !d.correct).forEach(d => { wrong[d.q.unit] = (wrong[d.q.unit] || 0) + 1; });
+  saveRecord({
+    kind: 'attempt',
+    attempt, score: r.score, passed,
+    correct: r.ok, total: r.total,
+    items: r.detail.map(d => ({ id: d.q.id, unit: d.q.unit, ok: d.correct })),
+    wrongUnits: Object.entries(wrong).map(([u, n]) => `${u} ${n}문항`)
+  }, 'saveMsg');
 }
 
 /* ── 이수증 ── */
@@ -468,7 +512,18 @@ function taskText() {
   ].join('\n');
 }
 function copyTask() { copy(taskText()); }
-function finishTask() { $('doneBox').textContent = taskText(); go('vDone'); }
+function finishTask() {
+  const vals = TASKS.map((_, i) => $('t'+i).value.trim());
+  $('doneBox').textContent = taskText();
+  go('vDone');
+  saveRecord({
+    kind: 'task',
+    answers: vals,
+    lengths: vals.map(tlen),
+    score: last ? last.score : null,
+    attempt, certNo: (last && last.no) || ''
+  }, 'doneMsg');
+}
 function copyDone() { copy($('doneBox').textContent); }
 function copy(t) {
   navigator.clipboard.writeText(t)
