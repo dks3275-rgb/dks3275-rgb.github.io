@@ -468,6 +468,16 @@ function mrRender() {
     + `과제 <b>${mrAll.length - at.length}</b> · 사람 <b>${people.size}</b>명`
     + (list.length !== mrAll.length ? ` · <span style="color:#1A6FB3;">보이는 것 ${list.length}</span>` : '');
 
+  // ⚠️ 일괄삭제 버튼 갱신은 목록이 비었을 때도 반드시 해야 한다.
+  //    안 그러면 거르개를 바꿔 아무것도 안 보이는데도 버튼이 '직전 대상'을 들고 남아
+  //    화면에 없는 기록을 지워버린다.
+  const del = document.getElementById('mr-del-shown');
+  if (del) {
+    del.style.display = list.length ? '' : 'none';
+    del.textContent = `🗑️ 지금 보이는 ${list.length}건 삭제`;
+    del.dataset.ids = list.map(r => r.id).join(',');
+  }
+
   if (!list.length) {
     box.innerHTML = `<div style="padding:26px;text-align:center;color:#6B7480;font-size:13px;">
       ${mrAll.length ? '조건에 맞는 기록이 없어요.' : '아직 제출된 기록이 없어요.'}</div>`;
@@ -478,7 +488,8 @@ function mrRender() {
     const tag = isAt
       ? `<span class="mq-type" style="background:${r.passed ? '#E9F2EC' : '#FBECEA'};color:${r.passed ? '#2F7D5B' : '#B4453C'};">
            ${r.score}점 · ${r.passed ? '합격' : '불합격'}</span>`
-      : `<span class="mq-unit">과제 제출</span>`;
+      : `<span class="mq-unit">과제 제출</span>` +
+        (r.mode === 'task' ? `<span class="mq-type" style="background:#F5F0E5;color:#8A6A24;">과제만</span>` : '');
     return `<div class="mq-row">
       <div class="mq-main">
         <div class="mq-meta">
@@ -491,15 +502,75 @@ function mrRender() {
           ? `${r.attempt || 1}회차 · ${r.correct}/${r.total}문항` +
             (r.wrongUnits && r.wrongUnits.length
               ? ` · 약한 곳: ${escapeHtmlSafe(r.wrongUnits.slice(0, 3).join(', '))}` : ' · 전 문항 정답')
-          : `이수번호 ${escapeHtmlSafe(r.certNo || '-')} · ` +
-            `글자수 ${(r.lengths || []).join('/')}`}</div>
+          : (r.mode === 'task'
+              ? `평가 없이 과제만 · 글자수 ${(r.lengths || []).join('/')}`
+              : `이수번호 ${escapeHtmlSafe(r.certNo || '-')} · 평가 ${r.score != null ? r.score + '점' : '-'} · ` +
+                `글자수 ${(r.lengths || []).join('/')}`)}</div>
       </div>
       <div class="mq-btns">
         <button class="btn-mini mini-btn" onclick="mrOpen('${r.id}')">👁️ 자세히</button>
         <button class="btn-mini mini-btn" onclick="mrPrint('${r.id}')">🖨️ 인쇄</button>
+        <button class="btn-mini mini-btn mr-del" onclick="mrDelete('${r.id}')">🗑️ 삭제</button>
       </div>
     </div>`;
   }).join('');
+}
+
+/* ── 삭제 ──
+   연습으로 넣어 본 기록을 치우는 용도다.
+   되돌릴 수 없으므로 무엇을 지우는지 보여주고 한 번 더 묻는다. */
+async function mrDelete(id) {
+  const r = mrAll.find(x => x.id === id);
+  if (!r) return;
+  const what = r.kind === 'attempt'
+    ? `응시 결과 (${r.score}점 · ${r.attempt || 1}회차)` : '과제';
+  if (!await customConfirm({
+    title: '이 기록을 지울까요?',
+    message: `<b>${escapeHtmlSafe(r.name)}</b> · ${escapeHtmlSafe(r.firm)}<br>
+              ${what} · ${mrDate(r)}<br><br>
+              <span style="color:#B4453C;">지우면 되돌릴 수 없습니다.</span>`,
+    confirmText: '🗑️ 삭제'
+  })) return;
+  try {
+    const db = await wkDb();
+    const { doc, deleteDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    await deleteDoc(doc(db, MR_COL, id));
+    await writeLog('delete', 'makeupRecord', id, `보강 기록 삭제: ${r.name} (${r.firm}) ${r.kind}`);
+    mrAll = mrAll.filter(x => x.id !== id);
+    mrRender();
+    mqResult('✅ 기록을 지웠어요', 'success');
+  } catch (e) { mqResult('❌ 오류: ' + e.message, 'error'); }
+}
+
+/* 거르개로 추린 것만 한꺼번에 지운다 — 연습 기록을 이름으로 찾아 치울 때 쓴다 */
+async function mrDeleteShown() {
+  const btn = document.getElementById('mr-del-shown');
+  const ids = (btn.dataset.ids || '').split(',').filter(Boolean);
+  if (!ids.length) return;
+  const rows = ids.map(i => mrAll.find(x => x.id === i)).filter(Boolean);
+  const who = [...new Set(rows.map(r => `${r.name}(${r.firm})`))];
+  if (!await customConfirm({
+    title: `${ids.length}건을 한꺼번에 지울까요?`,
+    message: `대상 — ${escapeHtmlSafe(who.slice(0, 8).join(', '))}${who.length > 8 ? ' 외' : ''}<br><br>
+              <span style="color:#B4453C;"><b>지우면 되돌릴 수 없습니다.</b></span><br>
+              <small>거르개로 추려 둔 것만 지웁니다. 전체를 지우려는 게 아닌지 확인해주세요.</small>`,
+    confirmText: `🗑️ ${ids.length}건 삭제`
+  })) return;
+  btn.disabled = true;
+  try {
+    const db = await wkDb();
+    const { doc, writeBatch } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    for (let i = 0; i < ids.length; i += 400) {
+      const batch = writeBatch(db);
+      ids.slice(i, i + 400).forEach(id => batch.delete(doc(db, MR_COL, id)));
+      await batch.commit();
+    }
+    await writeLog('delete', 'makeupRecord', 'bulk', `보강 기록 일괄 삭제 ${ids.length}건`);
+    mrAll = mrAll.filter(x => !ids.includes(x.id));
+    mrRender();
+    mqResult(`✅ ${ids.length}건을 지웠어요`, 'success');
+  } catch (e) { mqResult('❌ 오류: ' + e.message, 'error'); }
+  finally { btn.disabled = false; }
 }
 
 function mrOpen(id) {
@@ -528,8 +599,10 @@ function mrDetailHtml(r) {
   }
   const titles = ['① 놓친 훈련 내용 정리', '② 학습기업 현장 적용', '③ 취약 부분 보완 계획'];
   return `<div style="text-align:left;font-size:13px;line-height:1.75;">
-    평가 ${r.score != null ? r.score + '점' : '-'} · ${r.attempt || 1}회차 ·
-    이수번호 ${escapeHtmlSafe(r.certNo || '-')} · ${mrDate(r)}
+    ${r.mode === 'task'
+      ? `<b>평가 없이 과제만 제출</b> · ${mrDate(r)}`
+      : `평가 ${r.score != null ? r.score + '점' : '-'} · ${r.attempt || 1}회차 ·
+         이수번호 ${escapeHtmlSafe(r.certNo || '-')} · ${mrDate(r)}`}
     <div style="max-height:320px;overflow:auto;margin-top:10px;">
       ${(r.answers || []).map((a, i) => `
         <div style="margin-bottom:12px;">
@@ -569,8 +642,10 @@ function mrPrint(id) {
         ? `<tr><td>점수</td><td><b>${r.score}점</b> (${r.correct}/${r.total}문항) — ${r.passed ? '합격' : '불합격'}</td></tr>
            <tr><td>응시 회차</td><td>${r.attempt || 1}회</td></tr>
            <tr><td>약한 능력단위</td><td>${escapeHtmlSafe((r.wrongUnits || []).join(', ') || '없음')}</td></tr>`
-        : `<tr><td>이수번호</td><td>${escapeHtmlSafe(r.certNo || '-')}</td></tr>
-           <tr><td>평가 점수</td><td>${r.score != null ? r.score + '점' : '-'}</td></tr>`}
+        : (r.mode === 'task'
+            ? `<tr><td>구분</td><td><b>평가 없이 과제만 제출</b></td></tr>`
+            : `<tr><td>이수번호</td><td>${escapeHtmlSafe(r.certNo || '-')}</td></tr>
+               <tr><td>평가 점수</td><td>${r.score != null ? r.score + '점' : '-'} (${r.attempt || 1}회차)</td></tr>`)}
     </table>
     ${r.kind === 'task'
       ? ['① 놓친 훈련 내용 정리', '② 학습기업 현장 적용', '③ 취약 부분 보완 계획']

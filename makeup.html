@@ -139,7 +139,13 @@
       <select class="fi" id="iFirm"><option value="">불러오는 중...</option></select>
       <label class="fl">이름</label>
       <input class="fi" id="iName" placeholder="본인 이름" maxlength="20" autocomplete="off">
-      <div class="row"><button class="btn wide" id="bStart" onclick="toNotes()">보강 시작하기</button></div>
+      <div class="row">
+        <button class="btn" id="bStart" onclick="toNotes('quiz')">평가 + 과제</button>
+        <button class="btn gray" id="bStartTask" onclick="toNotes('task')">과제만 작성</button>
+      </div>
+      <div style="font-size:12px;color:var(--tk-text-muted);margin-top:9px;line-height:1.6;">
+        전담자가 안내한 쪽을 고르세요. <b>과제만</b>으로 하면 평가 없이 바로 과제를 씁니다.
+      </div>
     </div>
   </section>
 
@@ -151,7 +157,7 @@
       <div id="notes"></div>
       <div class="row">
         <button class="btn gray" onclick="go('vInfo')">← 뒤로</button>
-        <button class="btn" onclick="startQuiz()">평가 응시하기</button>
+        <button class="btn" id="bAfterNotes" onclick="startQuiz()">평가 응시하기</button>
       </div>
     </div>
   </section>
@@ -272,6 +278,8 @@ const TASKS = [
   ['③ 취약 부분 보완 계획',
    '이번 평가에서 틀린 부분을 어떻게 보완할지 적어 주세요.\n· 왜 틀렸는지 (몰랐는지, 헷갈렸는지, 실수인지)\n· 무엇을 다시 볼 것인지\n· 언제까지 할 것인지']
 ];
+// 평가를 치지 않고 과제만 쓰는 경우에는 ③번 안내가 달라야 한다
+const TASK3_ONLY = '스스로 가장 자신 없는 부분을 하나 골라 적어 주세요.\n· 어떤 능력단위가 약하다고 느끼는지\n· 무엇을 다시 볼 것인지\n· 언제까지 할 것인지';
 
 let me = { firm:'', name:'' };
 let qs = [], ans = [], cur = 0, attempt = 0, last = null;
@@ -339,13 +347,21 @@ async function loadFirms() {
   };
 }
 
-function toNotes() {
+/* mode — 'quiz' 평가 후 과제 / 'task' 과제만
+   보강 사유에 따라 평가 없이 과제만 내는 경우가 있어서 두 길을 둔다. */
+let mode = 'quiz';
+
+function toNotes(m) {
   const firm = $('iFirm').value, name = $('iName').value.trim();
   if (!firm || firm === '__etc') { alert('학습기업을 선택해주세요.'); return; }
   if (name.length < 2) { alert('이름을 적어주세요.'); return; }
   me = { firm, name };
+  mode = (m === 'task') ? 'task' : 'quiz';
   $('notes').innerHTML = NOTES.map(([t,b]) =>
     `<details class="acc"><summary>${esc(t)}</summary><div class="body">${esc(b)}</div></details>`).join('');
+  const b = $('bAfterNotes');
+  if (mode === 'task') { b.textContent = '과제 작성하기'; b.onclick = () => { buildTask(); go('vTask'); }; }
+  else { b.textContent = '평가 응시하기'; b.onclick = startQuiz; }
   go('vNotes');
 }
 
@@ -476,11 +492,13 @@ function showCert() {
 const tkey = () => 'mkTask_' + me.firm + '_' + me.name;
 function buildTask() {
   const saved = JSON.parse(localStorage.getItem(tkey()) || '[]');
-  $('taskFields').innerHTML = TASKS.map(([t,g],i) => `
+  $('taskFields').innerHTML = TASKS.map(([t,g0],i) => {
+    const g = (i === 2 && mode === 'task') ? TASK3_ONLY : g0;
+    return `
     <label class="fl">${esc(t)}</label>
     <div class="hint" style="margin-bottom:7px;white-space:pre-line;">${esc(g)}</div>
     <textarea class="fi" id="t${i}" oninput="onTask()">${esc(saved[i]||'')}</textarea>
-    <div class="cnt" id="c${i}"></div>`).join('');
+    <div class="cnt" id="c${i}"></div>`; }).join('');
   onTask();
 }
 function tlen(s) { return s.replace(/\s/g,'').length; }
@@ -505,7 +523,9 @@ function taskText() {
     `성명: ${me.name}`,
     `학습기업: ${me.firm}`,
     `훈련종목: 호텔식음료서비스 L3`,
-    `평가 점수: ${last?last.score:'-'}점 (${attempt}회차) / 이수번호: ${last&&last.no?last.no:'-'}`,
+    mode === 'task'
+      ? `구분: 과제만 (평가 없음)`
+      : `평가 점수: ${last?last.score:'-'}점 (${attempt}회차) / 이수번호: ${last&&last.no?last.no:'-'}`,
     `작성일: ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
     ``,
     ...TASKS.map(([t],i) => `${t}\n${$('t'+i).value.trim()}\n`)
@@ -518,10 +538,12 @@ function finishTask() {
   go('vDone');
   saveRecord({
     kind: 'task',
+    mode,                               // 'quiz' 평가 후 과제 / 'task' 과제만
     answers: vals,
     lengths: vals.map(tlen),
-    score: last ? last.score : null,
-    attempt, certNo: (last && last.no) || ''
+    score: mode === 'task' ? null : (last ? last.score : null),
+    attempt: mode === 'task' ? 0 : attempt,
+    certNo: (last && last.no) || ''
   }, 'doneMsg');
 }
 function copyDone() { copy($('doneBox').textContent); }

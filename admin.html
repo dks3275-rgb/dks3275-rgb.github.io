@@ -171,6 +171,9 @@
     .mq-btns { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
     .mq-btns .mini-btn { background: #EEF0F3; color: #37404B; white-space: nowrap; }
     .mq-btns .mini-btn:hover { background: var(--ink-navy); color: white; }
+    /* 삭제는 되돌릴 수 없으므로 색으로 구분해 둔다 */
+    .mini-btn.mr-del { background: #FBECEA; color: #B4453C; white-space: nowrap; }
+    .mini-btn.mr-del:hover { background: #B4453C; color: white; }
     .mq-pv-sum { background: #E9F1F8; border-radius: 9px; padding: 11px 14px; font-size: 13px; color: #37404B; }
     .mq-pv-opt { padding: 5px 9px; border-radius: 6px; margin-bottom: 4px; background: #F5F7F9; }
     .mq-pv-opt.ok { background: #E9F2EC; color: #2F7D5B; font-weight: 600; }
@@ -1234,7 +1237,11 @@
                  placeholder="이름 · 학습기업" style="margin:0;">
         </div>
       </div>
-      <div id="mr-count" style="font-size:12.5px;color:#4a5568;margin-bottom:10px;"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div id="mr-count" style="font-size:12.5px;color:#4a5568;"></div>
+        <button class="mini-btn mr-del" id="mr-del-shown" onclick="mrDeleteShown()"
+                style="margin-left:auto;display:none;">🗑️ 지금 보이는 것 삭제</button>
+      </div>
       <div id="mr-list"><div class="c-loading">📥 제출 기록을 불러오는 중...</div></div>
     </div>
 
