@@ -156,6 +156,7 @@
         보강 이수증 발급</button>
       <div id="certHint" style="font-size:12.5px;color:var(--tk-text-muted);margin-top:8px;line-height:1.6;"></div>
       <div class="row">
+        <button class="btn gray" onclick="switchUser()" style="font-size:12.5px;">다른 사람이 하기</button>
         <button class="btn gray" id="bReset" onclick="resetProgress()"
                 style="font-size:12.5px;">진행 내용 지우기</button>
       </div>
@@ -297,7 +298,7 @@ const TASKS = [
   ['② 고객 불평 응대 스크립트',
    '아래 두 상황에 대해 실제로 할 말을 그대로 적어 주세요.\n\n  (1) 창가 좌석으로 예약했는데 홀 중앙 자리로 안내됨\n  (2) 음식에서 이물이 나왔다고 함\n\n각 상황마다 다섯 단계로 나눠 씁니다.\n  경청 → 사과 → 사실 확인 → 해결 제시 → 보고'],
   ['③ 연회 행사 지시서(BEO) 작성',
-   '아래 조건으로 BEO 를 직접 채워 주세요.\n\n  · 행사: 기업 송년회   · 인원: 80명(지불 보증 인원)\n  · 일시: 12월 20일 18:00 착석   · 단가: 1인 60,000원\n\n여덟 항목을 모두 적습니다.\n  행사명 / 일시·장소 / 지불 보증 인원 / 메뉴 구성 / 식음료\n  테이블 배치 / 필요 기자재 / 결제 방법']
+   '아래 조건으로 연회 행사 지시서(BEO)를 작성해 주세요.\n\n[조건]\n  · 주최: (주)한빛전자 총무팀 / 담당 김지훈 과장 / 010-1234-5678\n  · 행사: 2026년 송년회 (만찬 · 양식 정식)\n  · 일시: 12월 20일(일) 18:00 착석 ~ 21:00 종료\n  · 장소: 그랜드볼룸\n  · 지불 보증 인원: 80명\n  · 1인 단가: 60,000원 (부가세·봉사료 별도)\n  · 계약금: 예상 금액의 10% 를 이미 받음\n  · 고객 요청: 축사용 마이크, 사진 촬영, 케이크\n\n교재의 네 부문을 모두 채웁니다.\n\n  ① 행사 기본 — 발행 고유번호 / 개최 일시 / 연회장 명칭 /\n     행사 성격·연회 형태 / 주최자·담당자·비상 연락처\n\n  ② 인원·메뉴·배치 — 지불 보증 인원 / 식사 구분별 메뉴 /\n     테이블 배치 / 무대·포디엄 설치 여부\n\n  ③ 기자재 — 마이크 종류별 수량 / 조명·음향 /\n     꽃 장식·사진·케이크 등 고객 요청 사항\n\n  ④ 정산 — 1인 단가(부가세·봉사료 포함 여부 반드시 명기) /\n     정산 기준 인원 / 직불·후불 구분 / 이미 받은 계약금 금액\n\n※ 총액과 계약금은 숫자로 계산해서 적어 주세요.']
 ];
 // 평가를 치지 않고 과제만 쓰는 경우에는 ③번 안내가 달라야 한다
 const TASK3_ONLY = '스스로 가장 자신 없는 부분을 하나 골라 적어 주세요.\n· 어떤 능력단위가 약하다고 느끼는지\n· 무엇을 다시 볼 것인지\n· 언제까지 할 것인지';
@@ -374,7 +375,11 @@ async function loadFirms() {
    ⚠️ 기기에 저장되는 값이라 마음먹으면 고칠 수 있다.
       실제 확인은 센터로 들어온 기록(makeupRecords)으로 한다. */
 let prog = { quiz: null, task: null };
-const pkey = () => 'mkProg_' + me.firm + '|' + me.name;
+/* 저장 열쇠는 띄어쓰기를 지우고 만든다.
+   "김 민서" 와 "김민서" 를 다른 사람으로 보면 진행 내용이 둘로 갈린다. */
+const slug = s => String(s || '').replace(/\s+/g, '');
+const uid = () => slug(me.firm) + '|' + slug(me.name);
+const pkey = () => 'mkProg_' + uid();
 function loadProg() {
   try { prog = JSON.parse(localStorage.getItem(pkey()) || 'null')
                || { quiz: null, task: null }; }
@@ -387,6 +392,8 @@ function enter() {
   if (!firm || firm === '__etc') { alert('학습기업을 선택해주세요.'); return; }
   if (name.length < 2) { alert('이름을 적어주세요.'); return; }
   me = { firm, name };
+  // 다음에 들어왔을 때 다시 입력하지 않도록 기억해 둔다
+  try { localStorage.setItem('mkLastMe', JSON.stringify(me)); } catch (_) {}
   loadProg();
   if (prog.quiz) { attempt = prog.quiz.attempt || 1; }
   $('notes').innerHTML = NOTES.map(([t,b]) =>
@@ -596,7 +603,7 @@ function showCert() {
 }
 
 /* ── 과제 ── */
-const tkey = () => 'mkTask_' + me.firm + '_' + me.name;
+const tkey = () => 'mkTask_' + uid();
 function buildTask() {
   const saved = JSON.parse(localStorage.getItem(tkey()) || '[]');
   $('taskFields').innerHTML = TASKS.map(([t,g0],i) => {
@@ -670,8 +677,43 @@ function copy(t) {
 }
 
 /* ── 시작 ── */
-document.addEventListener('DOMContentLoaded', () => {
-  loadFirms();
+/* 앱을 나갔다 다시 들어오면 이름부터 다시 묻는 게 번거롭고,
+   조금만 다르게 적어도 앞서 한 내용이 사라진 것처럼 보인다.
+   그래서 마지막으로 들어온 사람을 기억했다가 바로 진행 현황으로 보낸다. */
+function restoreMe() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('mkLastMe') || 'null'); } catch (_) {}
+  if (!saved || !saved.name || !saved.firm) return false;
+  const sel = $('iFirm');
+  // 기업 목록에 없으면(목록이 바뀌었거나 직접 입력이었으면) 항목을 만들어 넣는다
+  if (![...sel.options].some(o => o.value === saved.firm)) {
+    const o = document.createElement('option');
+    o.value = saved.firm; o.textContent = saved.firm;
+    sel.insertBefore(o, sel.lastChild);
+  }
+  sel.value = saved.firm;
+  $('iName').value = saved.name;
+  me = saved;
+  loadProg();
+  if (prog.quiz) attempt = prog.quiz.attempt || 1;
+  $('notes').innerHTML = NOTES.map(([t, b]) =>
+    `<details class="acc"><summary>${esc(t)}</summary><div class="body">${esc(b)}</div></details>`).join('');
+  renderHome();
+  go('vHome');
+  return true;
+}
+/* 다른 학생이 같은 기기를 쓸 때 — 응시자 정보 화면으로 되돌린다 */
+function switchUser() {
+  try { localStorage.removeItem('mkLastMe'); } catch (_) {}
+  me = { firm: '', name: '' };
+  prog = { quiz: null, task: null }; last = null; attempt = 0;
+  $('iName').value = '';
+  go('vInfo');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadFirms();          // 기업 목록이 채워진 뒤라야 이전 선택을 되살릴 수 있다
+  restoreMe();
   if (window.BackNav) BackNav.init(v => go(v), 'vInfo');
 });
 </script>
