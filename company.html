@@ -344,7 +344,7 @@
     <button class="back-btn" id="courseBack">← 처음으로</button>
     <div class="card">
       <div class="card-title" id="courseTitle">훈련과정 <span class="hint" id="courseCount"></span></div>
-      <div class="info-box" id="courseIntro">
+      <div class="info-box" id="courseIntro" data-guide="course_list">
         관리하실 훈련과정을 선택하세요.
       </div>
       <div id="courseList"><div class="empty">불러오는 중...</div></div>
@@ -608,7 +608,10 @@
     <div id="opLockBar"></div>
 
     <div class="card">
-      <div class="info-box" data-guide="opinion_form" style="margin-bottom:0;">
+      <!-- ⚠️ data-guide 를 붙이지 않는다. 관리자의 'OJT 훈련강사의견 — 작성 화면'
+           문구는 위 opLockBar 에 들어간다(기본 문구가 그쪽과 일치).
+           여기까지 같은 키를 붙이면 같은 글이 화면에 두 번 나온다. -->
+      <div class="info-box" style="margin-bottom:0;">
         이번 달 이 학습근로자를 지도하면서 보신 것을 그대로 적어주시면 됩니다.<br>
         <b>임시저장</b>을 눌러두면 나중에 이어서 쓸 수 있고, <b>서명하고 제출</b>해야 센터로 넘어갑니다.
       </div>
@@ -756,14 +759,22 @@ onAuthStateChanged(auth, async (user) => {
 //   HTML에 적힌 문구가 기본값이고, DB에 값이 있으면 그것으로 덮어쓴다.
 //   → DB가 비어 있거나 못 읽어도 화면은 정상 동작한다.
 // ══════════════════════════════════════════
+//  ⚠️ 서류 화면의 안내문(opinion_form·counsel_form 등)은 서류를 열 때
+//     그 자리에서 새로 그려진다. 로그인 직후 한 번만 바꾸면 그 뒤에 만들어진
+//     것들은 늘 기본 문구만 나왔다. 그래서 읽어온 값을 들고 있다가
+//     화면을 그릴 때마다 다시 입힌다.
+let GUIDES = {};
 async function loadGuides() {
-  let g = {};
   try {
     const snap = await getDoc(doc(db, 'app_config', 'guides'));
-    if (snap.exists()) g = snap.data() || {};
+    if (snap.exists()) GUIDES = snap.data() || {};
   } catch(e) { /* 못 읽으면 기본 문구 그대로 */ }
-  document.querySelectorAll('[data-guide]').forEach(el => {
-    const v = g[el.dataset.guide];
+  applyGuides();
+}
+// root 안의 안내문만 바꾼다. 비우면 화면 전체.
+function applyGuides(root) {
+  (root || document).querySelectorAll('[data-guide]').forEach(el => {
+    const v = GUIDES[el.dataset.guide];
     if (v && String(v).trim()) el.innerHTML = guideHtml(String(v));
   });
 }
@@ -1394,6 +1405,7 @@ function openOpinion(workerId) {
   }
   bar += '</div>';
   $('opLockBar').innerHTML = bar;
+  applyGuides($('opLockBar'));   // 방금 그린 안내문에 센터가 쓴 문구를 입힌다
 
   $('opTeacher').value = curOpinion?.teacherName || myAccount.name || '';
   $('opTeacher').disabled = locked;
@@ -1713,6 +1725,7 @@ function openCounsel(docId, workerId) {
     해당 없는 항목은 비워두셔도 됩니다. <b>임시저장</b>으로 나중에 이어 쓸 수 있습니다.</div>`;
   bar += '</div>';
   $('cnLockBar').innerHTML = bar;
+  applyGuides($('cnLockBar'));   // 방금 그린 안내문에 센터가 쓴 문구를 입힌다
 
   // 평가일이 등록돼 있고 아직 안 쓴 일지면 평가일을 기본값으로 넣어준다
   $('cnDate').value = d?.meetDate || curAssess?.evalDate || localDate();
