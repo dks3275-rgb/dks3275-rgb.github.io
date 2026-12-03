@@ -742,6 +742,9 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
     myAccount = { uid: user.uid, ...a };
+    // 이 기업이 훈련운영을 쓰는지 — 센터가 관리자에서 계정별로 켜 준다
+    TRAINING_ON = a.trainingOn === true;
+    applyTrainingMode();
     $('gate').style.display = 'none';
     $('hdrCompany').textContent = a.companyName || '학습기업 학습일지 관리';
     $('hdrEmail').textContent = (a.name ? a.name + ' · ' : '') + (user.email || '');
@@ -910,11 +913,17 @@ function renderFirmNotices() {
 //   home → course → (training | docs) → (opinion | counsel | checklist)
 // 로그인하면 먼저 '훈련운영 / 학습관리' 를 고르고, 그다음 과정을 고른다.
 //
-// ⚠️ 훈련운영 기능 사용 여부 — 2026-11 시범운영을 마치고 당분간 쓰지 않기로 했다.
-//    코드는 그대로 남겨두고 이 한 줄만 바꾼다. 다시 쓸 때는 true 로.
-//    false 일 때는 홈의 두 갈래 입구를 숨기고, 로그인하면 곧바로
+// ⚠️ 훈련운영 기능 사용 여부 — 이제 **기업 계정마다** 따로 켠다.
+//    관리자 → 🏢 기업 탭 → 기업 계정 목록에서 켜고 끌 수 있다
+//    (companyAccounts 문서의 trainingOn 값).
+//
+//    왜 전체 on/off 를 버렸나
+//      · 과정별·기업별로 준비되는 대로 순차 전환할 계획이라 전체 스위치로는 안 된다
+//      · 간담회 시연도 시범 계정 하나만 켜고 해야 실제 기업이 영향을 안 받는다
+//
+//    꺼져 있으면 홈의 두 갈래 입구를 없애고, 로그인하면 곧바로
 //    과정 목록 → 학습관리(서류) 로 들어간다. (훈련운영 도입 전과 같은 흐름)
-const TRAINING_ON = false;
+let TRAINING_ON = false;
 const VIEW_IDS = {
   home:      'homeView',        // 두 갈래 입구
   course:    'courseView',      // 훈련과정 목록
@@ -947,7 +956,9 @@ function renderView(name) {
   if (name === 'docs')     { openDocs(); }
   if (name === 'training') { loadTraining(); }
 }
-if (window.BackNav) BackNav.init(renderView, TRAINING_ON ? 'home' : 'course');
+// ⚠️ BackNav.init 은 로그인해서 이 계정이 훈련운영을 쓰는지 안 뒤에 부른다.
+//    (시작 화면이 'home' 이냐 'course' 냐가 거기서 갈린다)
+//    → applyTrainingMode() 안에서 호출한다.
 // 같은 화면을 다시 그릴 때(저장 후 새로고침 등)는 기록을 쌓지 않는다.
 // 안 그러면 뒤로가기를 두 번 눌러야 빠져나가게 된다.
 function navTo(name) {
@@ -1021,17 +1032,30 @@ function goMode(mode) {
 $('goTraining').onclick = () => goMode('training');
 $('goDocs').onclick     = () => goMode('docs');
 
-// 훈련운영을 쓰지 않을 때의 화면 정리 —
-//  · 홈(두 갈래 입구)을 아예 없애고 과정 목록을 첫 화면으로 쓴다
-//  · 홈에 있던 '센터 알림' 카드를 과정 목록 맨 위로 옮긴다
-//  · 과정 목록의 '← 처음으로' 는 돌아갈 곳이 없으므로 숨긴다
-if (!TRAINING_ON) {
-  coMode = 'docs';
-  const home = $('homeView'), cv = $('courseView'), nt = $('noticeCard');
-  if (cv && nt) cv.insertBefore(nt, cv.firstChild);   // 알림 카드를 과정 목록 위로
-  if (home) home.remove();
-  const back = $('courseBack'); if (back) back.style.display = 'none';
-  if (cv) cv.style.display = 'block';
+// 로그인한 계정이 훈련운영을 쓰는지 정해진 뒤에 화면을 맞춘다.
+//  켜져 있으면 — 홈에서 '훈련운영 / 학습관리' 두 갈래로 들어간다
+//  꺼져 있으면 — 홈을 아예 없애고 과정 목록을 첫 화면으로 쓴다
+//               (홈의 '센터 알림' 카드는 과정 목록 맨 위로 옮기고,
+//                돌아갈 곳이 없는 '← 처음으로' 는 숨긴다)
+//
+// ⚠️ 로그인할 때마다 한 번만 부른다. 두 번 부르면 알림 카드가 또 옮겨진다.
+let _trainingModeDone = false;
+function applyTrainingMode() {
+  if (_trainingModeDone) return;
+  _trainingModeDone = true;
+
+  if (!TRAINING_ON) {
+    coMode = 'docs';
+    const home = $('homeView'), cv = $('courseView'), nt = $('noticeCard');
+    if (cv && nt) cv.insertBefore(nt, cv.firstChild);   // 알림 카드를 과정 목록 위로
+    if (home) home.remove();
+    const back = $('courseBack'); if (back) back.style.display = 'none';
+    if (cv) cv.style.display = 'block';
+  } else {
+    coMode = 'docs';          // 과정을 고른 뒤 어디로 갈지는 홈에서 정한다
+    const home = $('homeView'); if (home) home.style.display = 'block';
+  }
+  if (window.BackNav) BackNav.init(renderView, TRAINING_ON ? 'home' : 'course');
 }
 
 // 학습관리 화면 머리말 + 서류 목록 새로고침

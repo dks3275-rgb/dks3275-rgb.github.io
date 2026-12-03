@@ -3950,9 +3950,15 @@
               <div class="cal-event-title">${a.companyName || '기업 미상'}${off ? ' <span style="font-size:11px;color:#991b1b;">· 접근 해제됨</span>' : ''}</div>
               <div class="cal-event-meta">${a.email || ''}${a.name ? ' · ' + a.name : ''}
                 ${a.loginOnly ? ' <span style="font-size:11px;color:#92400e;">· 센터 발급 아이디</span>' : ''}</div>
-              <div class="cal-event-desc" style="color:#059669;">🔓 훈련과정 ${nCourses}개 관리</div>
+              <div class="cal-event-desc" style="color:#059669;">🔓 훈련과정 ${nCourses}개 관리
+                ${a.trainingOn
+                  ? ' · <span style="color:#574B7D;font-weight:700;">🗓️ 훈련운영 켜짐</span>'
+                  : ' · <span style="color:#8B95A1;">🗓️ 훈련운영 꺼짐 (서류 방식)</span>'}</div>
             </div>
             <div class="row-acts">
+              <button onclick="toggleCompanyTraining('${a.uid}')" class="member-edit-btn"
+                style="${a.trainingOn ? 'background:#EEECF5;color:#574B7D;' : ''}">
+                ${a.trainingOn ? '🗓️ 훈련운영 끄기' : '🗓️ 훈련운영 켜기'}</button>
               ${a.loginOnly
                 ? `<button onclick="explainPwReissue('${a.uid}')" class="member-edit-btn" style="opacity:0.75;">🔑 비번 분실 시</button>`
                 : `<button onclick="resendCompanyPw('${a.uid}')" class="member-edit-btn">🔑 비번 재설정</button>
@@ -4033,6 +4039,38 @@
   }
   // 접근 해제 = companyAccounts 문서의 active를 끈다 → 규칙에서 막힘
   // (Auth 계정 자체는 관리자 화면에서 지울 수 없어, Firebase 콘솔에서 삭제해야 한다)
+  // ══════ 훈련운영을 이 기업만 켜고 끄기 ══════
+  //  켜면 그 기업은 로그인했을 때 홈에서 '훈련운영 / 학습관리' 두 갈래로 들어간다.
+  //  꺼져 있으면 지금까지처럼 과정 목록 → 서류 4종 으로만 간다.
+  //  → 준비된 기업부터 하나씩 옮길 때, 그리고 시연용 계정에 쓴다.
+  async function toggleCompanyTraining(uid) {
+    const a = allCompanyAccounts.find(x => x.uid === uid);
+    if (!a) return;
+    const on = !a.trainingOn;
+    if (!await customConfirm({
+      title: on ? '훈련운영 켜기' : '훈련운영 끄기',
+      message: on
+        ? `<b>${escapeHtmlSafe(a.companyName || a.name || '')}</b> 계정에 훈련운영을 켤까요?<br><br>
+           이 기업은 로그인하면 <b>훈련운영 / 학습관리</b> 두 갈래가 보이고,
+           날짜별 훈련 기록을 쓰게 됩니다.<br>
+           <small style="color:#4a5568;">다른 기업에는 영향이 없습니다. 능력단위와 비콘 출결을
+           먼저 넣어두지 않으면 기업 화면이 비어 보입니다.</small>`
+        : `<b>${escapeHtmlSafe(a.companyName || a.name || '')}</b> 계정의 훈련운영을 끌까요?<br>
+           <small style="color:#4a5568;">서류 4종 방식으로 돌아갑니다.
+           이미 써둔 일별 기록은 지워지지 않습니다.</small>`,
+      confirmText: on ? '🗓️ 켜기' : '끄기'
+    })) return;
+    try {
+      const db = await wkDb();
+      const { doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await updateDoc(doc(db, 'companyAccounts', uid), { trainingOn: on });
+      await writeLog('update', 'companyAccount', uid,
+        `훈련운영 ${on ? '켜기' : '끄기'}: ${a.companyName || a.name || ''}`);
+      a.trainingOn = on;
+      loadCompanyAccounts();
+    } catch(e) { alert('변경 실패: ' + e.message); }
+  }
+
   async function toggleCompanyAccount(uid) {
     const a = allCompanyAccounts.find(x => x.uid === uid);
     if (!a) return;
