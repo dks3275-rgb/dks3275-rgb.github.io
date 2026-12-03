@@ -241,6 +241,29 @@
     .step-text { font-size: 13.5px; line-height: 1.6; color: var(--tk-text-sub); padding-top: 2px; }
     .step-text strong { color: var(--tk-text); font-weight: 600; }
     .footer { padding-top: 28px; text-align: center; font-size: 12px; color: var(--tk-text-muted); }
+    /* ── 보강 과제 떠 있는 버튼 ──
+       알림 종(js/notification-bell.js)이 top 12px·우측 12px·42px 원이라,
+       그 바로 아래에 같은 모양으로 붙인다. 종 쪽 값이 바뀌면 여기도 맞춰야 한다. */
+    .fab-makeup { position: fixed; z-index: 2147482999; display: none;
+                  flex-direction: column; align-items: center; gap: 3px;
+                  top: calc(env(safe-area-inset-top, 0px) + 64px);
+                  right: calc(env(safe-area-inset-right, 0px) + 12px);
+                  text-decoration: none; }
+    .fab-makeup.on { display: flex; }
+    .fab-ico { width: 42px; height: 42px; border-radius: 50%; background: #fff;
+               border: 1.5px solid rgba(87,75,125,0.3);
+               box-shadow: 0 3px 10px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.04);
+               display: flex; align-items: center; justify-content: center;
+               transition: transform 0.15s, box-shadow 0.15s; }
+    .fab-ico svg { width: 21px; height: 21px; fill: none; stroke: #574B7D;
+                   stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .fab-makeup:hover .fab-ico { transform: scale(1.05); box-shadow: 0 5px 14px rgba(0,0,0,0.22); }
+    .fab-makeup:active .fab-ico { transform: scale(0.96); }
+    .fab-cap { font-size: 10.5px; font-weight: 700; letter-spacing: -0.3px;
+               color: #574B7D; background: rgba(255,255,255,0.95);
+               border-radius: 99px; padding: 1.5px 7px;
+               box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
     .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--tk-text); color: white; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,0.25); z-index: 999; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); white-space: nowrap; }
     .toast.show { transform: translateX(-50%) translateY(0); }
     .toast.success { background: var(--tk-success); }
@@ -606,12 +629,6 @@
           3D 광택과 높은 채도 때문에 캐주얼하게 읽힌다.
           외부 아이콘 라이브러리를 부르면 로딩이 하나 늘어나므로 코드에 직접 넣었다. -->
   <div id="menuStudent" style="display:none;">
-    <!-- 보강 과제 — 결석·지각·OFF-JT 미이수 보충 대상자용.
-         보강 기간이 끝나면 이 블록만 주석 처리하면 된다.
-         ⚠️ 지금은 재학생 전원에게 보인다. 대상자만 보이게 하는 것은 2단계에서 처리한다. -->
-    <a class="info-card full lead-card" href="makeup.html">
-      <span class="ibox t-eval"><svg class="ico"><use href="#i-exam"/></svg></span>
-      <div class="label">보강 과제</div><div class="value">보충 대상자 — 평가 응시 후 과제 제출</div></a>
     <div class="info-grid">
       <a class="info-card" href="notice.html">
         <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span>
@@ -818,6 +835,14 @@
   <div class="footer">AU 일학습병행 공동훈련센터 · Powered by OneSignal</div>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- 보강 과제 — 알림 종 바로 아래 뜨는 동그란 버튼.
+     재학생에게만 보이고(applyMenuByCategory 에서 켬), 보강이 끝나면
+     아래 MAKEUP_ON 을 false 로 바꾸면 사라진다. -->
+<a class="fab-makeup" id="makeupFab" href="makeup.html" aria-label="보강 과제" title="보강 과제">
+  <span class="fab-ico"><svg viewBox="0 0 24 24"><use href="#i-exam"/></svg></span>
+  <span class="fab-cap">보강</span>
+</a>
 <script>
   let selectedGrade = null;
 
@@ -1355,6 +1380,9 @@
   }
 
   // ============ 카테고리별 메뉴 표시 ============
+  // 보강 기간이 끝나면 이 값만 false 로 바꾸면 버튼이 사라진다.
+  const MAKEUP_ON = true;
+
   function applyMenuByCategory(category) {
     // ⚠️ 메뉴 하나가 없어도 나머지가 멈추면 안 된다.
     //    예전에 요소 하나가 빠져 여기서 오류가 나는 바람에
@@ -1382,6 +1410,10 @@
     // 가장 가까운 일정 카드는 재학생 화면에서만 (다른 유형은 메뉴 안 타일로 본다)
     const dd = document.getElementById('ddayCard');
     if (dd) dd.classList.toggle('on', category === 'student' && !!dd.dataset.filled);
+
+    // 보강 과제 버튼 — 재학생에게만. 보강이 끝나면 MAKEUP_ON 을 false 로.
+    const fab = document.getElementById('makeupFab');
+    if (fab) fab.classList.toggle('on', MAKEUP_ON && category === 'student');
   }
 
   function showToast(msg, type = 'info') {
