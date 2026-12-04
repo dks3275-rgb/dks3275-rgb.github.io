@@ -717,7 +717,11 @@ $('loginBtn').onclick = async () => {
   btn.disabled = false; btn.textContent = '로그인';
 };
 $('loginPw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
-$('outBtn').onclick = () => signOut(auth);
+// ⚠️ 로그아웃하면 페이지를 새로 연다.
+//    훈련운영이 꺼진 기업으로 들어오면 홈 화면을 아예 지워버리기 때문에,
+//    그 상태에서 켜진 기업으로 다시 로그인하면 홈이 없어 화면이 어긋난다.
+//    (간담회처럼 계정을 바꿔 가며 보여줄 때 바로 드러난다)
+$('outBtn').onclick = () => signOut(auth).finally(() => location.reload());
 
 // ══════════ 인증 상태 ══════════
 let myAccount = null;   // companyAccounts 문서
