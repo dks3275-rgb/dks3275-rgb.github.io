@@ -1,8 +1,8 @@
 {
-  "lastBackup": "2026-12-08T05:57:35.432Z",
+  "lastBackup": "2026-12-09T03:10:42.742Z",
   "totalDocs": 1044,
   "sizeKB": 2097.8,
-  "file": "backup-2026-12-08.json",
+  "file": "backup-2026-12-09.json",
   "note": "전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 매월 1일 것은 backups/ 폴더에 남습니다.",
   "collections": [
     {
