@@ -790,10 +790,34 @@
       <div style="background:#E9F1F8;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:#15537F;line-height:1.7;">
         <b>한 달에 한 번</b> 아래 로그를 훑어보고 이상한 점이 없으면 점검 완료를 눌러주세요.<br>
         <b>무엇을 보나요</b> — ① 내가 하지 않은 삭제·수정, ② 업무시간 밖(밤·주말)의 활동,
-        ③ 같은 화면을 짧은 시간에 반복해서 열람한 기록, ④ 모르는 계정 이름.<br>
+        ③ 아래 <b>📊 열람 누적 분석</b> 에 빨간 칸이 떴는지, ④ 모르는 계정 이름.<br>
         <small style="opacity:0.9;">이상한 걸 발견하면 누르지 말고 먼저 확인하세요. 점검 기록은 1년간 남습니다.</small>
       </div>
       <div id="logCheckBox"><div class="c-loading">불러오는 중...</div></div>
+    </div>
+
+    <!-- ═══ 열람 누적 분석 ═══
+         대학 정보시스템 표준 보안점검표 28번
+         "대량 요청뿐 아니라 소량 조회가 반복되어 누적되는 정보 접근을 확인할 수 있도록
+          단시간 탐지 및 장시간 누적 분석을 수행하고 있는가?"
+         → 단시간 = 1시간 안에 같은 화면을 반복 열람한 경우를 찾아 띄운다.
+            장시간 = 최근 30일 열람 횟수를 화면별·계정별로 집계한다.
+         열람 기록(action='view')은 2026-12-09 부터 쌓인다. -->
+    <div class="card" style="border-left:4px solid #574B7D;">
+      <div class="card-title">
+        📊 열람 누적 분석
+        <select class="filter-select" id="viewDays" onchange="renderViewStats()" style="margin-left:auto;">
+          <option value="7">최근 7일</option>
+          <option value="30" selected>최근 30일</option>
+          <option value="90">최근 90일</option>
+        </select>
+      </div>
+      <div style="background:#EFE9FE;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:#4C3A8A;line-height:1.7;">
+        개인정보가 있는 화면을 <b>누가 · 어떤 화면을 · 몇 번</b> 열었는지 모아서 보여줍니다.<br>
+        <small style="opacity:0.9;">한 번에 많이 가져가는 것보다 <b>조금씩 여러 번</b> 보는 쪽이 눈에 안 띄기 때문에,
+        횟수를 쌓아서 봐야 이상한 패턴이 드러납니다. 열람 기록은 2026-12-09부터 쌓입니다.</small>
+      </div>
+      <div id="viewStats"><div class="c-loading">불러오는 중...</div></div>
     </div>
 
     <div class="card wide-card">
@@ -6632,6 +6656,104 @@
       </div>` : ''}`;
   }
 
+  // ══════════ 열람 누적 분석 (점검표 28번) ══════════
+  // 로그를 다시 읽지 않는다 — loadLogs() 가 채워둔 logsItems 를 그대로 집계한다.
+  //
+  // ⚠️ logsItems 는 최근 500건만 담긴다. 그래서 집계 기간 안의 기록이
+  //    500건에 잘렸을 수 있으면 "일부만 집계됨"이라고 분명히 알린다.
+  //    (숫자가 실제보다 적게 보이는데 그걸 모르면 더 위험하다)
+  const BURST_WINDOW_MS = 60 * 60 * 1000;   // 단시간 = 1시간
+  const BURST_MIN = 3;                      // 1시간에 3회 이상이면 표시
+
+  function renderViewStats() {
+    const box = document.getElementById('viewStats');
+    if (!box) return;
+    if (!logsItems || !logsItems.length) {
+      box.innerHTML = '<div class="empty-history">로그를 먼저 불러오는 중입니다…</div>';
+      return;
+    }
+    const days = Number(document.getElementById('viewDays')?.value || 30);
+    const since = Date.now() - days * 86400000;
+    const views = logsItems.filter(l => l.action === 'view' && l.timestamp && l.timestamp >= since);
+
+    if (!views.length) {
+      box.innerHTML = `<div class="empty-history">최근 ${days}일간 열람 기록이 없어요<br>
+        <small style="color:#8B95A1;">열람 기록은 2026-12-09부터 쌓입니다</small></div>`;
+      return;
+    }
+
+    // 잘렸을 가능성 — 가장 오래된 기록이 집계 시작점보다 나중이면 500건에 잘린 것
+    const oldest = Math.min(...logsItems.map(l => l.timestamp || Infinity));
+    const truncated = logsItems.length >= 500 && oldest > since;
+
+    const label = t => (typeof SENSITIVE_TABS !== 'undefined' && SENSITIVE_TABS[t])
+      ? SENSITIVE_TABS[t] : (t === 'counseling' ? '면담일지 (심리·개인 사정)' : t);
+
+    // ── 화면별 / 계정별 집계
+    const byTarget = {}, byAdmin = {};
+    views.forEach(v => {
+      byTarget[v.target] = (byTarget[v.target] || 0) + 1;
+      const who = v.admin || '(미상)';
+      byAdmin[who] = (byAdmin[who] || 0) + 1;
+    });
+    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(...Object.values(byTarget));
+
+    // ── 단시간 반복 열람 (같은 계정 + 같은 화면이 1시간 안에 BURST_MIN 회 이상)
+    const bursts = [];
+    const groups = {};
+    views.forEach(v => {
+      const k = (v.admin || '?') + '|' + v.target;
+      (groups[k] = groups[k] || []).push(v.timestamp);
+    });
+    Object.entries(groups).forEach(([k, ts]) => {
+      ts.sort((a, b) => a - b);
+      for (let i = 0; i + BURST_MIN - 1 < ts.length; i++) {
+        const j = i + BURST_MIN - 1;
+        if (ts[j] - ts[i] <= BURST_WINDOW_MS) {
+          const [who, tgt] = k.split('|');
+          bursts.push({ who, tgt, n: ts.length, at: ts[j] });
+          break;                       // 같은 묶음은 한 번만 알린다
+        }
+      }
+    });
+
+    const bar = (n) => `<div style="height:7px;border-radius:4px;background:#E5E8EB;overflow:hidden;margin-top:4px;">
+        <div style="height:100%;width:${Math.round(n / max * 100)}%;background:#574B7D;"></div></div>`;
+
+    box.innerHTML = `
+      ${truncated ? `<div style="background:#FEF3C7;border-radius:9px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:#92400E;line-height:1.6;">
+        ⚠️ 로그를 최근 500건까지만 불러오기 때문에, 이 기간의 열람 기록 중 <b>일부만 집계</b>되었습니다.
+        기간을 줄여서 보시면 정확합니다.</div>` : ''}
+
+      ${bursts.length ? `<div style="background:#FEE2E2;border-radius:9px;padding:12px 14px;margin-bottom:14px;">
+        <div style="font-size:13px;font-weight:700;color:#991B1B;margin-bottom:6px;">
+          🔎 단시간 반복 열람 ${bursts.length}건 — 1시간 안에 ${BURST_MIN}회 이상</div>
+        <div style="font-size:12.5px;color:#7F1D1D;line-height:1.8;">
+          ${bursts.slice(0, 10).map(b =>
+            `· <b>${b.who}</b> · ${label(b.tgt)} · 기간 중 ${b.n}회
+             <span style="color:#B91C1C;">(최근 ${new Date(b.at).toLocaleString('ko-KR')})</span>`).join('<br>')}
+        </div>
+        <div style="font-size:11.5px;color:#991B1B;margin-top:7px;opacity:0.85;">
+          업무상 여러 번 볼 수도 있습니다. <b>본인이 한 것이 맞는지</b>만 확인하세요.</div>
+      </div>` : `<div style="background:#ECFDF5;border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#065F46;">
+        ✅ 1시간 안에 ${BURST_MIN}회 이상 반복 열람한 기록이 없습니다</div>`}
+
+      <div style="display:flex;gap:18px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:260px;">
+          <div style="font-size:13px;font-weight:700;color:#4E5968;margin-bottom:9px;">화면별 열람 (${days}일 · 총 ${views.length}회)</div>
+          ${top(byTarget).map(([t, n]) => `<div style="margin-bottom:9px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#191F28;">
+              <span>${label(t)}</span><b>${n}회</b></div>${bar(n)}</div>`).join('')}
+        </div>
+        <div style="flex:1;min-width:230px;">
+          <div style="font-size:13px;font-weight:700;color:#4E5968;margin-bottom:9px;">계정별 열람</div>
+          ${top(byAdmin).map(([a, n]) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:#191F28;padding:5px 0;border-bottom:1px solid #F1F3F5;">
+            <span>${a}</span><b>${n}회</b></div>`).join('')}
+        </div>
+      </div>`;
+  }
+
   async function markLogChecked() {
     const d = new Date();
     const period = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
@@ -6678,6 +6800,7 @@
       logsItems = logsItems.filter(l => !l.timestamp || (now - l.timestamp <= RETENTION_MS));
       renderLogs();
       loadLogCheck();          // 월 1회 점검 카드도 같이 갱신 (점검표 24번)
+      renderViewStats();       // 열람 누적 분석도 같이 갱신 (점검표 28번)
     } catch(e) {
       document.getElementById('logsList').innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + e.message + '</div>';
     }
