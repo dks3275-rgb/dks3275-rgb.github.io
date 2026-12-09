@@ -642,12 +642,39 @@ onAuthStateChanged(auth, user => {
   if (user) {
     $('authGate').style.display = 'none';
     $('whoEmail').textContent = user.email || '';
+    logView();            // 열람 기록 (점검표 28번)
     loadStudents();
   } else {
     $('authGate').style.display = 'flex';
     $('whoEmail').textContent = '-';
   }
 });
+
+// ══════════ 열람 기록 ══════════
+// 대학 정보시스템 표준 보안점검표 28번.
+// 이 화면은 면담일지(심리·개인 사정 포함)라 가장 민감한데,
+// 2026-12-09 점검에서 보니 열람·변경 기록이 하나도 남지 않고 있었다.
+// 누가 언제 열었는지 남겨서 누적 접근을 확인할 수 있게 한다.
+//
+// ⚠️ 새로고침할 때마다 쌓이면 로그가 폭증한다 → 같은 사람은 30분에 한 번만 남긴다.
+async function logView() {
+  try {
+    const k = 'viewLog.counseling';
+    const last = Number(sessionStorage.getItem(k) || 0);
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    sessionStorage.setItem(k, String(Date.now()));
+  } catch (e) { /* 저장소를 못 쓰면 그냥 기록한다 */ }
+  try {
+    await addDoc(collection(db, 'audit_logs'), {
+      action: 'view',
+      target: 'counseling',
+      targetId: '',
+      detail: '면담일지 화면 열람 (심리·개인 사정 포함)',
+      timestamp: Date.now(),
+      admin: currentUser?.email || 'admin'
+    });
+  } catch (e) { console.warn('열람 기록 실패:', e); }
+}
 
 // ══════════ 화면 그리기 ══════════
 function buildChecklist() {

@@ -776,10 +776,30 @@
 <!-- 활동 로그 탭 -->
 <div class="tab-content wide" id="tab-logs">
   <div class="container">
+
+    <!-- ═══ 월 1회 로그 점검 ═══
+         대학 정보시스템 표준 보안점검표 24번
+         "웹서버 및 보안장비의 비정상 로그를 점검하고 있는가?"
+         → 서버·보안장비가 없으므로 관리자 활동 로그를 월 1회 점검하는 절차로 대응한다.
+            점검했다는 기록 자체가 증빙이 되므로 여기에 남긴다. -->
+    <div class="card" style="border-left:4px solid #1A6FB3;">
+      <div class="card-title">
+        🗓️ 월 1회 로그 점검
+        <button class="refresh-btn" onclick="loadLogCheck()">🔄 새로고침</button>
+      </div>
+      <div style="background:#E9F1F8;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:#15537F;line-height:1.7;">
+        <b>한 달에 한 번</b> 아래 로그를 훑어보고 이상한 점이 없으면 점검 완료를 눌러주세요.<br>
+        <b>무엇을 보나요</b> — ① 내가 하지 않은 삭제·수정, ② 업무시간 밖(밤·주말)의 활동,
+        ③ 같은 화면을 짧은 시간에 반복해서 열람한 기록, ④ 모르는 계정 이름.<br>
+        <small style="opacity:0.9;">이상한 걸 발견하면 누르지 말고 먼저 확인하세요. 점검 기록은 1년간 남습니다.</small>
+      </div>
+      <div id="logCheckBox"><div class="c-loading">불러오는 중...</div></div>
+    </div>
+
     <div class="card wide-card">
       <div class="card-title">📜 관리자 활동 로그</div>
       <p style="font-size:13px;color:#718096;margin-bottom:14px;">
-        최근 90일간의 관리자 활동 기록입니다. 삭제/수정/발송 이력을 확인할 수 있어요.
+        최근 1년간의 관리자 활동 기록입니다. 등록·수정·삭제·발송과 민감화면 열람 이력을 확인할 수 있어요.
       </p>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
         <select class="filter-select" id="logFilter" onchange="renderLogs()">
@@ -789,6 +809,7 @@
           <option value="update">✏️ 수정</option>
           <option value="create">➕ 등록</option>
           <option value="send">📤 발송</option>
+          <option value="view">👁️ 열람</option>
         </select>
         <button class="refresh-btn" onclick="loadLogs()">🔄 새로고침</button>
       </div>
@@ -2315,6 +2336,29 @@
       <div id="dupList"><div class="empty-history">🔍 다시 검사를 눌러주세요</div></div>
     </div>
 
+    <!-- ═══ 장기 미접속(휴면) 계정 정리 ═══
+         대학 정보시스템 표준 보안점검표 15번
+         "장기 미사용 및 불필요한 계정을 삭제하고 있는가?"
+         → 연 1회 이 화면에서 점검하고 정리한다. 절차서: 로그_점검_절차.md -->
+    <div class="card">
+      <div class="card-title">
+        💤 장기 미접속 계정 정리
+        <select class="filter-select" id="dormMonths" onchange="scanDormant()" style="margin-left:auto;">
+          <option value="6">6개월 이상</option>
+          <option value="12" selected>1년 이상</option>
+          <option value="24">2년 이상</option>
+        </select>
+        <button class="refresh-btn" onclick="scanDormant()">🔍 검사</button>
+      </div>
+      <div style="background:#eef2ff;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#3730a3;line-height:1.65;">
+        오래 앱을 열지 않은 계정을 찾아 보여드립니다. <b>연 1회 정리하는 것이 점검 기준(15번)</b>입니다.<br>
+        <small style="opacity:0.9;">⚠️ <b>재학생은 방학 중에도 몇 달씩 안 열 수 있습니다.</b>
+        졸업생·예비신입생부터 보시고, 재학 중인 학생은 가급적 남겨두세요.
+        휴지통으로 가므로 30일 안에는 되돌릴 수 있습니다.</small>
+      </div>
+      <div id="dormList"><div class="empty-history">🔍 검사를 눌러주세요</div></div>
+    </div>
+
     <div class="card">
       <div class="card-title">
         👥 가입자 현황
@@ -2435,6 +2479,19 @@
   }
   window.refreshCurrentTab = refreshCurrentTab;
 
+  // 열람 기록을 남길 화면과 그 이름 (점검표 28번 — 로그에 한글로 보이게)
+  // ⚠️ switchTab() 보다 먼저 선언해야 한다. 페이지가 열릴 때 주소의 #해시로
+  //    switchTab() 이 바로 불리는 경우가 있어서, 뒤에 두면 그때 오류가 난다.
+  const SENSITIVE_TABS = {
+    members:    '가입자 명단 (이름·연락처)',
+    consulting: '상담 신청 (이름·연락처·상담내용)',
+    apply:      '입학 신청서 (이름·연락처·주소)',
+    docs:       '학습기업 서류 (학습근로자 정보)',
+    company:    '학습기업·계정 목록',
+    training:   '훈련운영 일별 기록',
+    makeup:     '보강 응시 기록 (이름·소속)'
+  };
+
   function switchTab(tab, btn) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
@@ -2458,6 +2515,11 @@
     if (tab === 'apply') { tabLoad('apply', loadApplications); markApplySeen(); }
     if (tab === 'library') tabLoad('library', loadLibrary);
     if (tab === 'logs') tabLoad('logs', loadLogs);
+
+    // 개인정보가 있는 화면을 열면 감사로그에 '열람'으로 남긴다 (점검표 28번).
+    // 30분에 한 번만 기록한다 — logView() 안에서 걸러진다.
+    // 공지·자료실·일정·설문·통계는 개인정보가 아니라 제외한다.
+    if (SENSITIVE_TABS[tab]) logView(tab, SENSITIVE_TABS[tab]);
   }
   // 관리자 인증 가드 — 실제 Firebase 로그인(request.auth) 확인
   // ⚠️ sessionStorage 토큰이 아니라 Firebase Auth의 실제 로그인 상태를 기준으로 판정
@@ -6505,6 +6567,86 @@
       });
     } catch(e) { console.warn('로그 작성 실패:', e); }
   }
+
+  // ══════════ 열람 기록 ══════════
+  // 대학 정보시스템 표준 보안점검표 28번
+  //   "소량 조회가 반복되어 누적되는 정보 접근을 확인할 수 있는가"
+  //
+  // 예전에는 감사로그에 '바꾼 행위'(create·update·delete·send)만 남았다.
+  // 그래서 "누가 무엇을 열어봤는지"를 알 방법이 아예 없었다 → 누적 분석 재료가 없었다.
+  //
+  // ⚠️ 탭을 누를 때마다 기록하면 로그가 폭증하고 쓰기 요금도 늘어난다.
+  //    그래서 같은 화면은 30분에 한 번만 남긴다.
+  //    (목적이 '추적'이지 '초단위 감시'가 아니므로 이 정도면 충분하다)
+  const VIEW_LOG_MS = 30 * 60 * 1000;
+  function logView(target, detail) {
+    try {
+      const k = 'viewLog.' + target;
+      const last = Number(sessionStorage.getItem(k) || 0);
+      if (Date.now() - last < VIEW_LOG_MS) return;   // 30분 안에 이미 남겼다
+      sessionStorage.setItem(k, String(Date.now()));
+    } catch(e) { /* 저장소를 못 쓰면 그냥 기록한다 */ }
+    // 화면을 막지 않도록 기다리지 않는다
+    writeLog('view', target, '', detail || '화면 열람').catch(() => {});
+  }
+
+  // ══════════ 월 1회 로그 점검 (점검표 24번) ══════════
+  // 점검했다는 사실 자체를 감사로그에 action='check', target='logs' 로 남긴다.
+  // 별도 컬렉션을 안 만든 이유: audit_logs 는 이미 1년 보관·관리자 전용이고
+  // 백업 대상에도 들어 있어서, 증빙으로 쓰기에 조건이 다 갖춰져 있다.
+  function loadLogCheck() {
+    const box = document.getElementById('logCheckBox');
+    if (!box) return;
+    // logsItems 는 loadLogs() 가 채운다. 아직 없으면 로그부터 불러온다.
+    if (!logsItems || !logsItems.length) {
+      box.innerHTML = '<div class="empty-history">아래 로그를 먼저 불러오는 중입니다…</div>';
+      return;
+    }
+    const checks = logsItems
+      .filter(l => l.action === 'check' && l.target === 'logs')
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    const ym = v => { const d = new Date(v); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    const thisMonth = ym(Date.now());
+    const doneThisMonth = checks.some(c => c.timestamp && ym(c.timestamp) === thisMonth);
+    const last = checks[0];
+
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <span style="font-size:12px;padding:5px 12px;border-radius:100px;font-weight:700;
+          background:${doneThisMonth ? '#d1fae5' : '#fee2e2'};color:${doneThisMonth ? '#065f46' : '#991b1b'};">
+          ${doneThisMonth ? '✅ 이번 달 점검 완료' : '⚠️ 이번 달 점검 안 함'}
+        </span>
+        <span style="font-size:12.5px;color:#4E5968;">
+          마지막 점검 ${last && last.timestamp ? new Date(last.timestamp).toLocaleString('ko-KR') : '기록 없음'}
+          ${last && last.admin ? ` · ${last.admin}` : ''}
+        </span>
+        ${doneThisMonth ? '' : `<button class="send-btn" style="margin-left:auto;width:auto;padding:9px 18px;"
+             onclick="markLogChecked()">✅ 이번 달 점검 완료로 기록</button>`}
+      </div>
+      ${checks.length ? `<div style="font-size:12px;color:#8B95A1;line-height:1.9;">
+        <b style="color:#4E5968;">지난 점검 기록</b><br>
+        ${checks.slice(0, 12).map(c =>
+          `· ${c.timestamp ? new Date(c.timestamp).toLocaleDateString('ko-KR') : '-'}
+             ${c.admin ? ' · ' + c.admin : ''}${c.detail ? ' · ' + c.detail : ''}`).join('<br>')}
+      </div>` : ''}`;
+  }
+
+  async function markLogChecked() {
+    const d = new Date();
+    const period = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+    if (!await customConfirm({
+      title: '로그 점검 완료 기록',
+      message: `<b>${period}</b> 로그 점검을 완료로 기록할까요?<br><br>
+        이상한 활동이 없는지 확인하셨다는 뜻입니다.<br>
+        이 기록은 보안점검 증빙으로 사용됩니다.`,
+      confirmText: '✅ 점검 완료'
+    })) return;
+    await writeLog('check', 'logs', period, `${period} 활동 로그 점검 완료 — 이상 없음`);
+    await loadLogs();          // 방금 남긴 기록까지 다시 읽어온다
+    alert(`✅ ${period} 점검 기록을 남겼어요`);
+  }
+
   async function loadLogs() {
     document.getElementById('logsList').innerHTML = '<div class="c-loading">📜 불러오는 중...</div>';
     try {
@@ -6535,6 +6677,7 @@
       }
       logsItems = logsItems.filter(l => !l.timestamp || (now - l.timestamp <= RETENTION_MS));
       renderLogs();
+      loadLogCheck();          // 월 1회 점검 카드도 같이 갱신 (점검표 24번)
     } catch(e) {
       document.getElementById('logsList').innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + e.message + '</div>';
     }
@@ -6558,9 +6701,11 @@
     const pageItems = paginateItems(items, logPage, logPageSize);
     const paginationHtml = renderPaginationBar(items.length, logPage, logPageSize, 'changeLogPage', 'changeLogPageSize');
 
-    const actionEmoji = { delete:'🗑️', auto_delete:'⏰', restore:'♻️', update:'✏️', create:'➕', send:'📤' };
-    const actionColor = { delete:'#dc3545', auto_delete:'#fd7e14', restore:'#28a745', update:'#ffc107', create:'#17a2b8', send:'#7c3aed' };
-    const targetLabel = { consulting:'상담', notice:'공지', calendar:'캘린더', library:'자료', member:'가입자', survey:'만족도', notification:'알림' };
+    const actionEmoji = { delete:'🗑️', auto_delete:'⏰', restore:'♻️', update:'✏️', create:'➕', send:'📤', view:'👁️', check:'✅' };
+    const actionColor = { delete:'#dc3545', auto_delete:'#fd7e14', restore:'#28a745', update:'#ffc107', create:'#17a2b8', send:'#7c3aed', view:'#6b7280', check:'#059669' };
+    const targetLabel = { consulting:'상담', notice:'공지', calendar:'캘린더', library:'자료', member:'가입자', survey:'만족도', notification:'알림',
+                          members:'가입자 명단', apply:'입학 신청서', docs:'기업 서류', company:'학습기업', training:'훈련운영',
+                          makeup:'보강 기록', counseling:'면담일지', logs:'로그 점검' };
     document.getElementById('logsList').innerHTML = '<div class="list-grid">' + pageItems.map(log => {
       const time = log.timestamp ? new Date(log.timestamp).toLocaleString('ko-KR') : '-';
       const emoji = actionEmoji[log.action] || '📝';
@@ -8727,6 +8872,114 @@
       await writeLog('delete', 'member', 'dup-cleanup', `중복 계정 정리 ${ok}개${fail ? ` (실패 ${fail})` : ''}`);
       await loadMembers();
       scanDuplicates();
+      alert(`✅ ${ok}개 계정을 휴지통으로 옮겼어요${fail ? `\n⚠️ ${fail}개 실패` : ''}`);
+    } catch(e) { alert('❌ 정리 실패: ' + e.message); }
+  }
+
+  // ══════════ 장기 미접속(휴면) 계정 정리 ══════════
+  // 대학 정보시스템 표준 보안점검표 15번 — 장기 미사용 계정 정리.
+  //
+  // ⚠️ 기준을 '마지막 접속'으로 잡는데, lastSeen 이 없는 옛 계정이 많다.
+  //    그때는 가입일(createdAt)을 대신 본다. 둘 다 없으면 판단할 수 없으니
+  //    목록에 넣되 체크는 해제해 두고 "기록 없음"이라고 분명히 적는다.
+  //    (사람이 보고 결정하게 한다 — 자동 삭제하지 않는다)
+  function dormDays(m) {
+    const t = m.lastSeen ? Date.parse(m.lastSeen) : 0;
+    const base = t || (m.createdAt ? Date.parse(m.createdAt) || 0 : 0);
+    if (!base) return null;                       // 판단 근거 없음
+    return Math.floor((Date.now() - base) / 86400000);
+  }
+
+  async function scanDormant() {
+    const el = document.getElementById('dormList');
+    if (!el) return;
+    el.innerHTML = '<div class="empty-history">검사 중...</div>';
+    if (!allMembers || allMembers.length === 0) await loadMembers();
+
+    const months = Number(document.getElementById('dormMonths')?.value || 12);
+    const cut = months * 30;
+    const CAT = { student:'🎓 재학생', graduate:'🎉 졸업생', prospect:'🌱 예비신입생', company:'🏢 전담인력' };
+
+    const list = (allMembers || [])
+      .filter(m => !m.deleted && !m.dropout)
+      .map(m => ({ m, d: dormDays(m) }))
+      .filter(x => x.d === null || x.d >= cut)
+      .sort((a, b) => (b.d ?? -1) - (a.d ?? -1));
+
+    if (list.length === 0) {
+      el.innerHTML = `<div class="empty-history">✅ ${months}개월 이상 미접속 계정이 없어요</div>`;
+      return;
+    }
+
+    // 재학생은 방학 때문에 오래 안 열 수 있다 → 기본 체크 해제
+    const auto = x => x.d !== null && x.m.category !== 'student';
+    const picked = list.filter(auto).length;
+
+    el.innerHTML = `
+      <div style="font-size:13px;font-weight:700;color:#4a5568;margin-bottom:12px;">
+        ${months}개월 이상 미접속 ${list.length}개 · 정리 후보 ${picked}개
+      </div>`
+      + list.map(x => {
+        const m = x.m, days = x.d;
+        const isStudent = m.category === 'student';
+        const seen = m.lastSeen ? fmtDay(m.lastSeen) : null;
+        const label = days === null ? '기록 없음'
+          : `${Math.floor(days / 30)}개월 전${seen ? '' : ' (가입일 기준)'}`;
+        return `<label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:9px;margin-bottom:6px;cursor:pointer;background:${isStudent ? '#fffbeb' : '#f8fafc'};">
+          <input type="checkbox" class="dorm-chk" value="${m.deviceId}" ${auto(x) ? 'checked' : ''} style="width:18px;height:18px;margin-top:2px;flex-shrink:0;">
+          <span style="flex:1;font-size:12.5px;line-height:1.6;">
+            <b>${m.name || '(이름 없음)'}</b>
+            <span style="color:#718096;"> ${CAT[m.category] || m.category || ''}${m.dept ? ' · ' + m.dept : ''}${m.firm ? ' · ' + m.firm : ''}</span><br>
+            <span style="font-size:11px;padding:2px 7px;border-radius:5px;font-weight:700;background:${days === null ? '#e5e7eb' : '#fee2e2'};color:${days === null ? '#4b5563' : '#991b1b'};">
+              ${label}</span>
+            ${isStudent ? '<span style="font-size:11px;padding:2px 7px;border-radius:5px;font-weight:700;background:#fef3c7;color:#92400e;margin-left:4px;">재학생 — 방학 가능</span>' : ''}
+            <span style="color:#4a5568;"> 마지막 접속 ${seen || '기록 없음'}</span><br>
+            <span style="color:#8a9ab5;">가입 ${fmtDay(m.createdAt) || '-'} · ID ${String(m.deviceId).slice(0, 14)}…</span>
+          </span>
+        </label>`;
+      }).join('')
+      + `<button class="send-btn" onclick="trashSelectedDormant()" style="background:#dc2626;">
+           🗑️ 체크한 계정을 휴지통으로
+         </button>
+         <div style="font-size:11.5px;color:#8a9ab5;margin-top:8px;line-height:1.5;">
+           노란색 = 재학생(방학 중 미접속일 수 있어 체크 해제). 30일 안에는 휴지통에서 되돌릴 수 있습니다.
+         </div>`;
+  }
+
+  async function trashSelectedDormant() {
+    const ids = Array.from(document.querySelectorAll('.dorm-chk:checked')).map(c => c.value);
+    if (ids.length === 0) { alert('체크한 계정이 없어요'); return; }
+    const months = Number(document.getElementById('dormMonths')?.value || 12);
+    const names = ids.map(id => (allMembers.find(m => m.deviceId === id) || {}).name || '?');
+    if (!await customConfirm({
+      title: '장기 미접속 계정 정리',
+      message: `${ids.length}개 계정을 휴지통으로 옮길까요?<br><br>
+        <span style="font-size:12px;">${names.slice(0, 10).join(', ')}${names.length > 10 ? ' 외 ' + (names.length - 10) + '개' : ''}</span>
+        <br><br>🗑️ 30일 보관 후 자동 삭제 (그 전에는 복원 가능)<br>🔕 알림 발송 즉시 차단`,
+      confirmText: '🗑️ 휴지통으로', danger: true
+    })) return;
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const app = getApps().length ? getApps()[0] : initializeApp(FB_CFG);
+      const db = getFirestore(app);
+      let ok = 0, fail = 0;
+      for (const id of ids) {
+        const m = allMembers.find(x => x.deviceId === id);
+        try {
+          await updateDoc(doc(db, 'users', id), {
+            deleted: true, deletedAt: Date.now(),
+            _dormantCleanup: true,
+            _origCategory: m?.category || null, _origDept: m?.dept || m?.grade || null, _origRole: m?.role || null
+          });
+          if (m?.oneSignalId) { try { await blockOneSignalSubscription(m.oneSignalId, m.name || ''); } catch(_) {} }
+          ok++;
+        } catch(_) { fail++; }
+      }
+      await writeLog('delete', 'member', 'dormant-cleanup',
+        `장기 미접속(${months}개월 이상) 계정 정리 ${ok}개${fail ? ` (실패 ${fail})` : ''}`);
+      await loadMembers();
+      scanDormant();
       alert(`✅ ${ok}개 계정을 휴지통으로 옮겼어요${fail ? `\n⚠️ ${fail}개 실패` : ''}`);
     } catch(e) { alert('❌ 정리 실패: ' + e.message); }
   }
