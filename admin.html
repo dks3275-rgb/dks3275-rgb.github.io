@@ -13,7 +13,15 @@
   <!-- OneSignal SDK (관리자 페이지 알림 구독용) -->
   <script>window.OneSignalDeferred = window.OneSignalDeferred || [];</script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- 엑셀 읽기·쓰기 (SheetJS)
+       ⚠️ 2026-12-09 — cdnjs 의 0.18.5 에서 SheetJS 공식 CDN 의 0.20.3 으로 바꿨다.
+          0.18.5 에는 공개된 취약점 2건이 있다:
+            · CVE-2023-30533 (프로토타입 오염) — 0.19.3 에서 수정. 조작된 엑셀을 '읽을' 때 발동.
+              이 화면의 비콘 출결 업로드가 XLSX.read() 로 사용자 파일을 읽으므로 해당 경로가 있었다.
+            · CVE-2024-22363 (ReDoS) — 0.20.2 에서 수정.
+          패치본은 npm·cdnjs 에 올라오지 않고 SheetJS 자체 CDN 으로만 배포된다.
+          (그래서 cdnjs 는 아직 0.18.5 가 최신이다. 거기로 되돌리지 말 것.) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="js/notify-admin.js"></script>
   <script src="js/makeup-bank.js"></script>
   <script>
