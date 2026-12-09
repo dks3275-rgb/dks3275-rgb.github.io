@@ -6512,14 +6512,20 @@
       } catch { snapshot = await getDocs(collection(db, 'audit_logs')); }
       logsItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       logsItems.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-      // 90일 이전 자동 삭제
-      const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000;
+      // 보관기간이 지난 로그 자동 삭제
+      //
+      // ⚠️ 2026-12-09 — 90일에서 365일로 늘렸다. 숫자를 다시 줄이지 말 것.
+      //    대학 정보시스템 표준 보안점검표 27번이 "로그를 1년 이상 보관"을 요구한다.
+      //    (고유식별정보·민감정보를 처리하는 시스템은 2년 이상. 우리는 고유식별정보를
+      //     처리하지 않아 1년 기준을 적용한다.)
+      const LOG_RETENTION_DAYS = 365;
+      const RETENTION_MS = LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000;
       const now = Date.now();
-      const expired = logsItems.filter(l => l.timestamp && (now - l.timestamp > NINETY_DAYS));
+      const expired = logsItems.filter(l => l.timestamp && (now - l.timestamp > RETENTION_MS));
       for (const log of expired) {
         try { await deleteDoc(doc(db, 'audit_logs', log.id)); } catch(e) {}
       }
-      logsItems = logsItems.filter(l => !l.timestamp || (now - l.timestamp <= NINETY_DAYS));
+      logsItems = logsItems.filter(l => !l.timestamp || (now - l.timestamp <= RETENTION_MS));
       renderLogs();
     } catch(e) {
       document.getElementById('logsList').innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + e.message + '</div>';

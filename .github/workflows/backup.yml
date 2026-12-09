@@ -4,8 +4,10 @@ name: Daily Firestore Backup
 #   1) 백업 대상에 서류·기업·학습근로자·훈련운영 컬렉션이 빠져 있었다 → backup.js 에서 추가
 #   2) 백업 JSON을 매일 저장소에 커밋하면 .git 이 계속 불어난다.
 #      (한 번 커밋한 파일은 지워도 히스토리에 영원히 남는다 — 지금 .git 이 365MB 인 이유)
-#      → 매일 것은 Actions 아티팩트(90일 보관)로 두고,
-#        저장소에는 '매월 1일' 것과 작은 요약 파일만 커밋한다.
+#      → 매일 것은 Actions 아티팩트(90일 보관)로 두고, 저장소에는 요약 파일만 커밋한다.
+#
+# ⚠️ 2026-12-09 — 위 2)에서 남겨뒀던 '매월 1일 전체 백업 커밋'도 없앴다.
+#    공개 저장소라 그 파일이 웹에서 그대로 내려받아졌다. 자세한 사유는 아래 커밋 단계 주석 참고.
 #   3) 비밀값(FIREBASE_SA_JSON)이 없으면 왜 실패했는지 바로 보이게 했다.
 
 on:
@@ -68,25 +70,26 @@ jobs:
           path: backups/backup-*.json
           retention-days: 90
 
-      # 저장소에는 '요약'만 매일, '전체 백업'은 매월 1일만 커밋한다.
-      - name: 저장소에 커밋
+      # ⚠️ 2026-12-09 개인정보 유출 차단 — 여기는 절대 되돌리지 말 것
+      #
+      #   예전에는 '매월 1일'에 전체 백업(backup-YYYY-MM-DD.json)도 저장소에 커밋했다.
+      #   그런데 이 저장소는 공개이고 .nojekyll 때문에 json 이 웹에 그대로 서빙된다.
+      #   즉 https://dks3275-rgb.github.io/backups/backup-2026-12-01.json 주소만 알면
+      #   면담일지·휴대폰번호·주소까지 1,000건이 통째로 내려갔다.
+      #   firestore.rules 로 잠가둔 counseling(매우 민감)까지 규칙을 우회해서 공개된 것이다.
+      #
+      #   → 전체 백업은 저장소에 올리지 않는다. 위의 Actions 아티팩트(90일)만 쓴다.
+      #     저장소에는 개인정보가 없는 요약 파일(latest.json: 컬렉션 이름과 건수만)만 커밋한다.
+      #     복구가 필요하면 Actions → 해당 실행 → Artifacts 에서 받는다.
+      - name: 저장소에 커밋 (요약 파일만)
         run: |
-          DAY=$(TZ=Asia/Seoul date +'%d')
           DATE=$(TZ=Asia/Seoul date +'%Y-%m-%d')
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # 요약 파일은 작아서 매일 커밋해도 괜찮다 (백업이 돌고 있는지 확인용)
+          # 개인정보가 없는 요약 파일만. 전체 백업은 git add 하지 않는다.
           git add backups/latest.json
-
-          if [ "$DAY" = "01" ]; then
-            echo "매월 1일 — 전체 백업도 함께 보관합니다"
-            git add "backups/backup-$DATE.json"
-            # 400일보다 오래된 월별 백업은 정리
-            find backups -name 'backup-*.json' -mtime +400 -delete 2>/dev/null || true
-            git add -A backups/
-          fi
 
           if git diff --staged --quiet; then
             echo "변경 없음"
