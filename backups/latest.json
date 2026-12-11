@@ -1,13 +1,13 @@
 {
-  "lastBackup": "2026-12-10T07:19:27.068Z",
-  "totalDocs": 1057,
-  "sizeKB": 2169.3,
-  "file": "backup-2026-12-10.json",
+  "lastBackup": "2026-12-11T08:50:48.997Z",
+  "totalDocs": 1068,
+  "sizeKB": 2189.6,
+  "file": "backup-2026-12-11.json",
   "note": "전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 매월 1일 것은 backups/ 폴더에 남습니다.",
   "collections": [
     {
       "name": "users",
-      "count": 103
+      "count": 104
     },
     {
       "name": "notices",
@@ -35,7 +35,7 @@
     },
     {
       "name": "audit_logs",
-      "count": 365
+      "count": 374
     },
     {
       "name": "scheduled_notifications",
@@ -95,7 +95,7 @@
     },
     {
       "name": "ojtCounseling",
-      "count": 24
+      "count": 25
     },
     {
       "name": "checklists",
