@@ -53,15 +53,33 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ── 상담 신청 (민감) ──
-    // 사용자가 자기 상담을 deviceId 필터로 조회하는 구조라 read 개방 유지
-    // 🔒 2단계: 일반 사용자는 comments(문의 대화) 추가만 가능
-    //          → 상담 내용·상태·이름 등 기존 기록 변조/훼손 차단
+    // ── 상담 신청 (민감: 이름·회사·직책·휴대폰·상담내용) ──
+    // 🔒 2026-12-15 보안점검표 7번 조치 — 목록 조회(list)를 관리자로 잠금.
+    //    예전에는 "사용자가 deviceId 필터로 자기 상담을 조회한다"는 이유로 read 를 통째로
+    //    열어뒀는데, read = get + list 라서 앱 주소만 알면 상담 전체를 긁어갈 수 있었다.
+    //    이제 사용자는 자기 문서 ID(consultingIndex 에 보관)로 1건씩(get)만 읽는다.
+    //    문서 ID 는 추측할 수 없는 20자 임의값이라 남의 상담을 찾아낼 방법이 없다.
+    //    ⚠️ 여기를 다시 read: if true 로 되돌리지 말 것.
+    // 🔒 일반 사용자는 comments(문의 대화) 추가만 가능 → 내용·상태·이름 변조 차단
     match /consulting/{id} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow create: if true;
       allow update: if isAdmin()
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments']);
+      allow delete: if isAdmin();
+    }
+
+    // ── 상담 목록표 — 기기별로 '내가 낸 상담 문서 ID' 만 담는다 (개인정보 없음) ──
+    // 문서 ID = deviceId. users/{deviceId} 와 같은 방식(아는 사람만 1건 조회, 목록은 관리자).
+    // 사용자는 ids·updatedAt 두 필드만, ID 는 200개까지만 쓸 수 있다.
+    match /consultingIndex/{deviceId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        || (request.resource.data.keys().hasOnly(['ids', 'updatedAt'])
+            && request.resource.data.ids is list
+            && request.resource.data.ids.size() <= 200);
       allow delete: if isAdmin();
     }
 

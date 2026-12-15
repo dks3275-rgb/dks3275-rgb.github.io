@@ -25,6 +25,7 @@ const COLLECTIONS = [
   'users',
   'notices',
   'consulting',
+  'consultingIndex',   // 2026-12-15 — 기기별 상담 문서 ID 목록표 (개인정보 없음)
   'library',
   'calendar_events',
   'exam_schedules',

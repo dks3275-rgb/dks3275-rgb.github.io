@@ -1158,6 +1158,7 @@
         </div>
         <div style="display:flex;gap:8px;">
           <button class="refresh-btn" onclick="downloadConsultingExcel()" style="background:#059669;color:white;">📊 엑셀</button>
+          <button class="refresh-btn" onclick="buildConsultingIndex()" title="신청자가 '내 상담 내역'을 계속 볼 수 있도록 기기별 목록표를 만듭니다 (보안점검 7번)">🔧 목록표</button>
           <button class="refresh-btn" onclick="loadConsulting()">🔄 새로고침</button>
         </div>
       </div>
@@ -6587,9 +6588,46 @@
         targetId: targetId || null,
         detail: detail || '',
         timestamp: Date.now(),
-        admin: 'admin'
+        // 2026-12-15 — 예전엔 모든 기록이 'admin' 한 단어였다. 누가 했는지 알 수 없어
+        //   월 1회 점검의 "④ 모르는 계정 이름" 확인이 불가능했다 → 로그인한 계정을 남긴다.
+        //   (면담일지 화면은 원래부터 이메일을 남기고 있었다)
+        admin: (window.__fbAdminUser && window.__fbAdminUser.email) || 'admin'
       });
     } catch(e) { console.warn('로그 작성 실패:', e); }
+  }
+
+  // ══════════ 상담 목록표 만들기 (보안점검 7번, 1회성) ══════════
+  // 상담 컬렉션의 '목록 조회'를 관리자로 잠그면, 신청자는 예전 방식(내 기기 ID 로 목록 조회)으로
+  // 내 상담 내역을 볼 수 없게 된다. 그래서 기기별로 '내가 낸 상담 문서 ID' 목록표를 만들어 둔다.
+  // 새 신청은 consulting.html 이 알아서 목록표에 추가하므로, 이 버튼은 기존 것만 채우는 용도다.
+  // 몇 번 눌러도 결과는 같다(덮어쓰기).
+  async function buildConsultingIndex() {
+    if (!await customConfirm({
+      title: '상담 목록표 만들기',
+      message: '기존 상담 신청을 기기별로 묶어 목록표를 만듭니다.<br>신청자가 앞으로도 <b>내 상담 내역</b>을 볼 수 있게 하는 작업입니다.<br><br>여러 번 눌러도 결과는 같습니다.',
+      confirmText: '🔧 만들기'
+    })) return;
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, collection, getDocs, doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const app = getApps().length ? getApps()[0] : initializeApp(FB_CFG);
+      const db = getFirestore(app);
+      const snap = await getDocs(collection(db, 'consulting'));
+      const byDevice = {};
+      snap.docs.forEach(d => {
+        const dev = d.data().deviceId;
+        if (!dev) return;                       // 기기 정보가 없는 옛 기록은 원래도 사용자에게 안 보였다
+        (byDevice[dev] = byDevice[dev] || []).push(d.id);
+      });
+      let ok = 0, fail = 0;
+      for (const [dev, ids] of Object.entries(byDevice)) {
+        try { await setDoc(doc(db, 'consultingIndex', dev), { ids, updatedAt: serverTimestamp() }); ok++; }
+        catch (e) { fail++; }
+      }
+      const noDev = snap.size - Object.values(byDevice).reduce((s, a) => s + a.length, 0);
+      await writeLog('update', 'consulting', 'index', `상담 목록표 생성 — 기기 ${ok}대, 상담 ${snap.size - noDev}건${fail ? ` (실패 ${fail})` : ''}`);
+      alert(`✅ 목록표를 만들었어요\n\n기기 ${ok}대 · 상담 ${snap.size - noDev}건${noDev ? `\n(기기 정보 없는 옛 기록 ${noDev}건은 제외 — 원래도 신청자에게 안 보이던 것)` : ''}${fail ? `\n⚠️ 실패 ${fail}건` : ''}`);
+    } catch (e) { alert('❌ 목록표 만들기 실패: ' + e.message); }
   }
 
   // ══════════ 열람 기록 ══════════
@@ -6839,6 +6877,7 @@
           <span style="font-size:12px;color:#6c757d;">${time}</span>
         </div>
         <div style="font-size:13px;color:#1a2a3a;">${(log.detail || '-').replace(/</g, '&lt;')}</div>
+        <div style="font-size:11.5px;color:#8B95A1;margin-top:3px;">👤 ${String(log.admin || '-').replace(/</g, '&lt;')}</div>
       </div>`;
     }).join('') + '</div>' + paginationHtml;   // 쪽 넘김 막대는 그리드 밖에 둔다
   }
