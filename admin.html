@@ -845,6 +845,7 @@
           <option value="create">➕ 등록</option>
           <option value="send">📤 발송</option>
           <option value="view">👁️ 열람</option>
+          <option value="ai">✨ AI 초안</option>
         </select>
         <button class="refresh-btn" onclick="loadLogs()">🔄 새로고침</button>
       </div>
@@ -1006,6 +1007,20 @@
       </label>
       <div id="noticeSubTargetOptions" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
     </div>
+    <details class="form-group" id="aiDraftBox" style="background:#F0F9FF;border:1px solid #BAE6FD;border-radius:10px;padding:12px 14px;">
+      <summary style="cursor:pointer;font-weight:700;font-size:14px;color:#0C4A6E;">✨ 공문으로 초안 만들기 (AI)</summary>
+      <div style="font-size:12px;color:#075985;line-height:1.6;margin:10px 0;">
+        공문·안내문을 붙여 넣으면 위에서 고른 대상에 맞춰 <b>쉬운 공지 초안</b>을 만들어 제목·내용 칸에 채웁니다. 등록 전에 꼭 읽고 고치세요.<br>
+        ⚠️ 무료 AI(구글 Gemini)라 <b>넣은 내용이 구글 서비스 개선에 쓰일 수 있습니다.</b>
+        이름·연락처 같은 개인정보나 대외비 문서는 넣지 마세요. 휴대폰·주민번호·이메일 형식은 자동으로 막습니다.
+      </div>
+      <textarea class="form-input" id="aiSource" style="min-height:140px;" maxlength="8000" placeholder="공문 본문을 붙여 넣으세요 (8,000자 이하)"></textarea>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+        <button class="send-btn" id="aiDraftBtn" onclick="makeAiDraft()" style="width:auto;padding:10px 18px;margin:0;background:#0284C7;">✨ 초안 만들기</button>
+        <span id="aiDraftMsg" style="font-size:12.5px;color:#4a5568;"></span>
+      </div>
+      <div id="aiDraftExtra" style="display:none;margin-top:10px;font-size:12.5px;line-height:1.6;background:#fff;border-radius:8px;padding:10px 12px;"></div>
+    </details>
     <div class="form-group"><label class="form-label">제목</label><input type="text" class="form-input" id="noticeTitle" placeholder="공지사항 제목을 입력해주세요" /></div>
     <div class="form-group"><label class="form-label">내용</label><textarea class="form-input" id="noticeContent" style="min-height:200px;" placeholder="공지사항 내용을 입력해주세요"></textarea></div>
     <div class="form-group">
@@ -3084,6 +3099,55 @@
     });
   }
   function cancelCurrentUpload() { if (currentUploadXhr) currentUploadXhr.abort(); }
+
+  // ── ✨ 공문 → 공지 초안 (AI) ──
+  // 개인정보는 브라우저에서 먼저 막고, 서버(Worker)에서도 한 번 더 막는다.
+  const AI_PERSONAL = [
+    [/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/, '휴대폰 번호'],
+    [/\d{6}[-\s]?[1-4]\d{6}/, '주민등록번호'],
+    [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일 주소'],
+  ];
+  async function makeAiDraft() {
+    const src = document.getElementById('aiSource').value.trim();
+    const msg = document.getElementById('aiDraftMsg');
+    const extra = document.getElementById('aiDraftExtra');
+    const btn = document.getElementById('aiDraftBtn');
+    if (src.length < 20) { msg.textContent = '공문 내용을 20자 이상 넣어 주세요.'; return; }
+    const found = AI_PERSONAL.filter(([re]) => re.test(src)).map(([, n]) => n);
+    if (found.length) {
+      msg.innerHTML = `<span style="color:#dc2626;">⛔ 개인정보로 보이는 내용이 있어 보내지 않았습니다: <b>${found.join(', ')}</b> — 지우고 다시 눌러 주세요.</span>`;
+      return;
+    }
+    const user = window.__fbAdminUser;
+    if (!user) { msg.textContent = '관리자 로그인이 필요합니다.'; return; }
+    const title = document.getElementById('noticeTitle'), content = document.getElementById('noticeContent');
+    if ((title.value.trim() || content.value.trim()) && !await customConfirm({
+      title: '초안으로 바꿀까요?', message: '제목·내용 칸에 이미 쓴 글이 있습니다.<br>AI 초안으로 덮어씁니다.', confirmText: '덮어쓰기' })) return;
+    btn.disabled = true; btn.textContent = '만드는 중...'; msg.textContent = ''; extra.style.display = 'none';
+    try {
+      const token = await user.getIdToken();
+      const r = await fetch(WORKER_URL + '/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ text: src, target: document.getElementById('noticeTarget').value })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      title.value = d.title; content.value = d.content;
+      msg.innerHTML = '<span style="color:#059669;">✅ 제목·내용 칸에 초안을 넣었습니다. 읽고 고친 뒤 등록하세요.</span>';
+      extra.innerHTML =
+        (d.push ? `<div><b>📱 푸시 문구 제안</b> — ${escapeHtmlSafe(d.push)}</div>` : '') +
+        (d.check && d.check.length ? `<div style="margin-top:6px;"><b>🔍 원문에서 확인할 점</b><ul style="margin:4px 0 0 18px;padding:0;">${d.check.map(c => `<li>${escapeHtmlSafe(c)}</li>`).join('')}</ul></div>` : '') +
+        `<div style="margin-top:6px;color:#94a3b8;font-size:11.5px;">AI가 만든 초안입니다 · ${escapeHtmlSafe(d.model || '')}</div>`;
+      extra.style.display = '';
+      await writeLog('ai', 'notice', null, `AI 공지 초안 생성 (원문 ${src.length}자)`);
+    } catch(e) {
+      msg.innerHTML = `<span style="color:#dc2626;">⚠️ ${escapeHtmlSafe(e.message)}</span>`;
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ 초안 만들기';
+    }
+  }
+
   function selectNoticeTarget(target, btn) {
     document.querySelectorAll('.notice-target-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
@@ -6873,8 +6937,8 @@
     const pageItems = paginateItems(items, logPage, logPageSize);
     const paginationHtml = renderPaginationBar(items.length, logPage, logPageSize, 'changeLogPage', 'changeLogPageSize');
 
-    const actionEmoji = { delete:'🗑️', auto_delete:'⏰', restore:'♻️', update:'✏️', create:'➕', send:'📤', view:'👁️', check:'✅' };
-    const actionColor = { delete:'#dc3545', auto_delete:'#fd7e14', restore:'#28a745', update:'#ffc107', create:'#17a2b8', send:'#7c3aed', view:'#6b7280', check:'#059669' };
+    const actionEmoji = { delete:'🗑️', auto_delete:'⏰', restore:'♻️', update:'✏️', create:'➕', send:'📤', view:'👁️', check:'✅', ai:'✨' };
+    const actionColor = { delete:'#dc3545', auto_delete:'#fd7e14', restore:'#28a745', update:'#ffc107', create:'#17a2b8', send:'#7c3aed', view:'#6b7280', check:'#059669', ai:'#0ea5e9' };
     const targetLabel = { consulting:'상담', notice:'공지', calendar:'캘린더', library:'자료', member:'가입자', survey:'만족도', notification:'알림',
                           members:'가입자 명단', apply:'입학 신청서', docs:'기업 서류', company:'학습기업', training:'훈련운영',
                           makeup:'보강 기록', counseling:'면담일지', logs:'로그 점검' };
