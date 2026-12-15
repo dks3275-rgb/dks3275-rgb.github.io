@@ -1014,7 +1014,26 @@
         ⚠️ 무료 AI(구글 Gemini)라 <b>넣은 내용이 구글 서비스 개선에 쓰일 수 있습니다.</b>
         이름·연락처 같은 개인정보나 대외비 문서는 넣지 마세요. 휴대폰·주민번호·이메일 형식은 자동으로 막습니다.
       </div>
-      <textarea class="form-input" id="aiSource" style="min-height:140px;" maxlength="8000" placeholder="공문 본문을 붙여 넣으세요 (8,000자 이하)"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+        <label class="refresh-btn" style="cursor:pointer;">📎 PDF·이미지 불러오기
+          <input type="file" id="aiFile" accept="application/pdf,image/png,image/jpeg,image/webp" style="display:none" onchange="loadAiFile(this)">
+        </label>
+        <span id="aiFileInfo" style="font-size:12px;color:#4a5568;">PDF는 글자만 꺼내 검사 후 보냅니다 · 한글(hwp)은 PDF로 저장하거나 캡처해서 넣으세요</span>
+      </div>
+      <div id="aiImageWrap" style="display:none;background:#fff;border:1px solid #BAE6FD;border-radius:8px;padding:10px;margin-bottom:8px;">
+        <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+          <img id="aiImagePreview" alt="불러온 공문 이미지" style="max-height:170px;max-width:240px;border-radius:6px;border:1px solid #cbd5e1;">
+          <div style="flex:1;min-width:200px;font-size:12.5px;line-height:1.6;color:#334155;">
+            이미지는 글자 검사를 할 수 없어 <b>그대로 구글로 전송</b>됩니다.<br>
+            공문 아래쪽 <b>담당자 이름·전화번호·이메일</b>을 잘라 내거나 가린 뒤 넣으세요.
+            <label style="display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-weight:700;color:#0C4A6E;cursor:pointer;">
+              <input type="checkbox" id="aiImageOk" style="margin-top:3px;"> 이 이미지에 개인정보가 없거나 가렸습니다
+            </label>
+            <button type="button" class="refresh-btn" onclick="clearAiImage()" style="margin-top:6px;">이미지 빼기</button>
+          </div>
+        </div>
+      </div>
+      <textarea class="form-input" id="aiSource" style="min-height:140px;" maxlength="8000" placeholder="공문 본문을 붙여 넣거나 위에서 PDF를 불러오세요 (8,000자 이하). 이미지를 넣었다면 덧붙일 설명만 써도 됩니다."></textarea>
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
         <button class="send-btn" id="aiDraftBtn" onclick="makeAiDraft()" style="width:auto;padding:10px 18px;margin:0;background:#0284C7;">✨ 초안 만들기</button>
         <span id="aiDraftMsg" style="font-size:12.5px;color:#4a5568;"></span>
@@ -3107,12 +3126,74 @@
     [/\d{6}[-\s]?[1-4]\d{6}/, '주민등록번호'],
     [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일 주소'],
   ];
+  // PDF → 글자만 꺼냄 (브라우저 안에서 처리, 밖으로 안 나감) / 이미지 → 줄여서 보관
+  const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+  let _aiImage = null;
+  function clearAiImage() {
+    _aiImage = null;
+    document.getElementById('aiImageWrap').style.display = 'none';
+    document.getElementById('aiImagePreview').removeAttribute('src');
+    document.getElementById('aiImageOk').checked = false;
+  }
+  async function loadAiFile(input) {
+    const file = input.files && input.files[0]; input.value = '';
+    const info = document.getElementById('aiFileInfo');
+    if (!file) return;
+    const name = escapeHtmlSafe(file.name);
+    try {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        if (file.size > 20 * 1024 * 1024) throw new Error('PDF는 20MB 이하만 됩니다.');
+        info.textContent = 'PDF에서 글자를 꺼내는 중...';
+        const pdfjs = await import(PDFJS_BASE + 'build/pdf.min.mjs');
+        pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'build/pdf.worker.min.mjs';
+        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()),
+          cMapUrl: PDFJS_BASE + 'cmaps/', cMapPacked: true, isEvalSupported: false }).promise;
+        const pages = Math.min(pdf.numPages, 10);
+        let text = '';
+        for (let i = 1; i <= pages; i++) {
+          const tc = await (await pdf.getPage(i)).getTextContent();
+          text += tc.items.map(it => (it.str || '') + (it.hasEOL ? '\n' : '')).join('') + '\n';
+        }
+        text = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        if (text.length < 20) {
+          info.innerHTML = `<span style="color:#dc2626;">${name}: 글자가 없는 스캔 PDF 같습니다. 화면을 캡처해서 이미지로 넣어 주세요.</span>`;
+          return;
+        }
+        clearAiImage();
+        const cut = text.length > 8000;
+        document.getElementById('aiSource').value = text.slice(0, 8000);
+        info.innerHTML = `✅ ${name} — ${pages}쪽에서 글자 ${text.length.toLocaleString()}자를 꺼냈습니다${cut ? ' (8,000자까지만)' : ''}${pdf.numPages > 10 ? ' · 앞 10쪽만' : ''}. 아래 내용을 확인하고 초안 만들기를 누르세요.`;
+      } else if (/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        if (file.size > 15 * 1024 * 1024) throw new Error('이미지는 15MB 이하만 됩니다.');
+        const bmp = await window.createImageBitmap(file);
+        const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+        const url = cv.toDataURL('image/jpeg', 0.85);
+        _aiImage = { mime: 'image/jpeg', data: url.split(',')[1] };
+        document.getElementById('aiImagePreview').src = url;
+        document.getElementById('aiImageOk').checked = false;
+        document.getElementById('aiImageWrap').style.display = '';
+        info.innerHTML = `🖼️ ${name} — 이미지를 넣었습니다. 개인정보 확인 체크 후 초안 만들기를 누르세요.`;
+      } else {
+        info.innerHTML = `<span style="color:#dc2626;">${name}: PDF나 이미지(PNG·JPG)만 됩니다. 한글(hwp)은 PDF로 저장하거나 캡처해서 넣어 주세요.</span>`;
+      }
+    } catch(e) {
+      info.innerHTML = `<span style="color:#dc2626;">⚠️ 불러오기 실패: ${escapeHtmlSafe(e.message)}</span>`;
+    }
+  }
+
   async function makeAiDraft() {
     const src = document.getElementById('aiSource').value.trim();
     const msg = document.getElementById('aiDraftMsg');
     const extra = document.getElementById('aiDraftExtra');
     const btn = document.getElementById('aiDraftBtn');
-    if (src.length < 20) { msg.textContent = '공문 내용을 20자 이상 넣어 주세요.'; return; }
+    if (_aiImage && !document.getElementById('aiImageOk').checked) {
+      msg.innerHTML = '<span style="color:#dc2626;">⛔ 이미지에 개인정보가 없는지 확인하고 체크해 주세요.</span>'; return;
+    }
+    if (!_aiImage && src.length < 20) { msg.textContent = '공문 내용을 20자 이상 넣거나 PDF·이미지를 불러와 주세요.'; return; }
     const found = AI_PERSONAL.filter(([re]) => re.test(src)).map(([, n]) => n);
     if (found.length) {
       msg.innerHTML = `<span style="color:#dc2626;">⛔ 개인정보로 보이는 내용이 있어 보내지 않았습니다: <b>${found.join(', ')}</b> — 지우고 다시 눌러 주세요.</span>`;
@@ -3129,7 +3210,8 @@
       const r = await fetch(WORKER_URL + '/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-        body: JSON.stringify({ text: src, target: document.getElementById('noticeTarget').value })
+        body: JSON.stringify({ text: src, target: document.getElementById('noticeTarget').value,
+          ...(_aiImage ? { image: _aiImage, imageConsent: true } : {}) })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
@@ -3140,7 +3222,7 @@
         (d.check && d.check.length ? `<div style="margin-top:6px;"><b>🔍 원문에서 확인할 점</b><ul style="margin:4px 0 0 18px;padding:0;">${d.check.map(c => `<li>${escapeHtmlSafe(c)}</li>`).join('')}</ul></div>` : '') +
         `<div style="margin-top:6px;color:#94a3b8;font-size:11.5px;">AI가 만든 초안입니다 · ${escapeHtmlSafe(d.model || '')}</div>`;
       extra.style.display = '';
-      await writeLog('ai', 'notice', null, `AI 공지 초안 생성 (원문 ${src.length}자)`);
+      await writeLog('ai', 'notice', null, `AI 공지 초안 생성 (원문 ${src.length}자${_aiImage ? ' + 이미지 1장' : ''})`);
     } catch(e) {
       msg.innerHTML = `<span style="color:#dc2626;">⚠️ ${escapeHtmlSafe(e.message)}</span>`;
     } finally {
