@@ -7290,15 +7290,28 @@
       danger: true
     })) return;
     try {
-      // OneSignal에 위임된 경우 cancel 요청 (선택 - 실패해도 진행)
+      // OneSignal에 예약해 둔 경우 OneSignal 쪽 예약도 취소 (안 하면 목록에서만 지워지고 알림은 그대로 나감)
       if (item?.delegatedToOneSignal && item?.oneSignalNotifId) {
+        let cancelled = false, why = '';
         try {
-          await fetch(WORKER_URL + '/cancel/' + item.oneSignalNotifId, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ app_id: '6bed6730-b167-48a8-a98d-83cdcb1cbc10' })
+          const r = await fetch(WORKER_URL + '/cancel/' + item.oneSignalNotifId, { method: 'DELETE' });
+          const d = await r.json().catch(() => ({}));
+          cancelled = r.ok && d.success === true;
+          if (!cancelled) why = JSON.stringify(d.errors || d);
+        } catch(e) { why = e.message; }
+        if (!cancelled) {
+          console.warn('OneSignal 예약 취소 실패:', why);
+          const goOn = await customConfirm({
+            title: '⚠️ 알림 서버 예약 취소 실패',
+            message: `알림 서버(OneSignal)에서 예약을 취소하지 못했습니다.<br>`
+              + `이미 발송됐거나 일시적인 오류일 수 있습니다.<br><br>`
+              + `<b>목록에서만 지우면 예약 시각에 알림이 그대로 나갈 수 있습니다.</b><br>`
+              + `그래도 목록에서 지울까요?<br><small style="color:#718096">${escapeHtmlSafe(String(why).slice(0,200))}</small>`,
+            confirmText: '목록에서만 삭제',
+            danger: true
           });
-        } catch(e) { console.warn('OneSignal 취소 실패 (Firestore만 삭제):', e); }
+          if (!goOn) return;
+        }
       }
       await window._schDeleteDoc(window._schDoc(window._schDb, 'scheduled_notifications', id));
       scheduledItems = scheduledItems.filter(s => s.id !== id);
