@@ -117,7 +117,9 @@ async function main() {
     totalDocs,
     sizeKB,
     file: `backup-${today}.json`,
-    note: '전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 매월 1일 것은 backups/ 폴더에 남습니다.',
+    // ⚠️ 2026-12-09 부터 전체 백업은 저장소에 올리지 않는다 (공개 저장소라 웹에 그대로 노출됨).
+    //    예전 문구("매월 1일 것은 backups/ 폴더에 남습니다")는 사실과 달라 고쳤다.
+    note: '전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 개인정보가 들어 있어 저장소에는 올리지 않습니다.',
     collections: Object.keys(backup.collections).map(k => ({
       name: k,
       count: backup.collections[k]._error ? 'error' : Object.keys(backup.collections[k]).length
