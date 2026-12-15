@@ -754,6 +754,17 @@
       </div>
       <div id="statsContent"><div class="c-loading">📊 데이터 불러오는 중...</div></div>
     </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <div class="card-title" style="margin:0;">🏆 운영 성과 <span style="font-size:12px;font-weight:500;color:#718096;margin-left:6px;">보고서·공모전용</span></div>
+        <div style="display:flex;gap:6px;">
+          <button class="refresh-btn" onclick="loadPerfStats()">📈 집계하기</button>
+          <button class="refresh-btn" id="perfCopyBtn" onclick="copyPerfText()" style="display:none;">📋 문구 복사</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#718096;margin-bottom:12px;">앱이 쌓아 온 기록으로 업무 성과를 숫자로 뽑습니다. 버튼을 누를 때만 집계합니다.</div>
+      <div id="perfStats"></div>
+    </div>
   </div>
 </div>
 
@@ -7077,6 +7088,138 @@
     } catch(e) {
       document.getElementById('statsContent').innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + e.message + '</div>';
     }
+  }
+
+  // ── 🏆 운영 성과 (보고서·공모전용) — 버튼을 누를 때만 집계 ──
+  let _perfText = '';
+  async function loadPerfStats() {
+    const box = document.getElementById('perfStats');
+    box.innerHTML = '<div class="c-loading">📈 집계 중...</div>';
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      const names = ['notifications','scheduled_notifications','consulting','teacherOpinions','ojtCounseling',
+                     'checklists','assessments','counseling','users','library','notices'];
+      const snaps = await Promise.all(names.map(n => getDocs(collection(db, n)).catch(() => null)));
+      const D = {}; names.forEach((n, i) => D[n] = snaps[i] ? snaps[i].docs.map(d => d.data()) : []);
+
+      // 날짜 값 → 밀리초 (Firestore Timestamp / 숫자 / 문자열 모두)
+      const T = v => { if (!v) return 0; if (v.seconds) return v.seconds * 1000;
+        if (typeof v === 'number') return v; const t = Date.parse(v); return isNaN(t) ? 0 : t; };
+      const ym = t => { const d = new Date(t); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
+      const fmtD = t => (t && isFinite(t)) ? new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' }) : '-';
+      const sum = a => a.reduce((s, x) => s + x, 0);
+      const live = a => a.filter(x => !x.deleted);
+
+      // 이용자
+      const users = live(D.users).filter(u => !u.dropout && !u.isDemo);
+      const subPct = users.length ? Math.round(users.filter(u => u.oneSignalId).length / users.length * 100) : 0;
+
+      // 알림
+      const pushes = D.notifications;
+      const pushFrom = Math.min(...pushes.map(x => T(x.createdAt)).filter(Boolean));
+      const schSent = D.scheduled_notifications.filter(x => x.sent);
+      const schPeople = sum(schSent.map(x => Number(x.sentRecipients ?? x.recipientsCount) || 0));
+
+      // 상담 — 신청부터 센터 첫 답변까지
+      const cons = live(D.consulting);
+      const waits = cons.map(c => {
+        const r = (c.comments || []).find(m => m.author === 'admin');
+        const a = T(c.createdAt), b = r ? T(r.createdAt) : 0;
+        return a && b > a ? (b - a) / 3600000 : null;
+      }).filter(h => h !== null);
+      const avgWait = waits.length ? (sum(waits) / waits.length) : null;
+      const in24 = waits.length ? Math.round(waits.filter(h => h <= 24).length / waits.length * 100) : null;
+      const sorted = [...waits].sort((a, b) => a - b);
+      const medWait = sorted.length ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2]
+        : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : null;
+
+      // 학습기업 서류 4종
+      const docTypes = [['teacherOpinions','현장교사 의견서'],['ojtCounseling','기업 면담일지'],['checklists','월별 체크리스트'],['assessments','내부평가']];
+      const docs = []; const docCnt = {};
+      docTypes.forEach(([k, label]) => { const a = live(D[k]); docCnt[label] = a.length; a.forEach(x => docs.push({ ...x, _t: k })); });
+      const firms = new Set(docs.map(x => x.companyId).filter(Boolean));
+      const confirmed = docs.filter(x => x.confirmedAt || x.status === 'confirmed');
+      const turn = confirmed.map(x => { const s = T(x.signedAt || x.submittedAt || x.createdAt), c = T(x.confirmedAt);
+        return s && c > s ? (c - s) / 86400000 : null; }).filter(v => v !== null);
+      const avgTurn = turn.length ? sum(turn) / turn.length : null;
+
+      // 센터 면담일지
+      const coun = live(D.counseling);
+      const risk = coun.filter(x => x.riskLabel).length;
+
+      const views = sum(D.notices.map(n => Number(n.viewCount) || 0));
+
+      // 월별 추이 (최근 12개월)
+      const months = []; const now = new Date();
+      for (let i = 11; i >= 0; i--) months.push(ym(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+      const byMonth = (arr, pick) => { const m = {}; arr.forEach(x => { const t = pick(x); if (t) { const k = ym(t); m[k] = (m[k] || 0) + 1; } }); return m; };
+      const mPush = byMonth(pushes, x => T(x.createdAt));
+      const mCons = byMonth(cons, x => T(x.createdAt));
+      const mDocs = byMonth(docs, x => T(x.signedAt || x.submittedAt || x.createdAt));
+      const mCoun = byMonth(coun, x => T(x.createdAt));
+      const rows = months.filter(k => mPush[k] || mCons[k] || mDocs[k] || mCoun[k]);
+      const max = Math.max(1, ...rows.map(k => (mPush[k] || 0) + (mCons[k] || 0) + (mDocs[k] || 0) + (mCoun[k] || 0)));
+
+      const tile = (label, big, small, color) => `
+        <div style="background:#f4f6fb;border-radius:12px;padding:14px;border-top:3px solid ${color};">
+          <div style="font-size:11.5px;color:#718096;">${label}</div>
+          <div style="font-size:24px;font-weight:800;color:#1E293B;margin:2px 0;">${big}</div>
+          <div style="font-size:11.5px;color:#4a5568;line-height:1.5;">${small}</div>
+        </div>`;
+      const bar = (n, c) => n ? `<div title="${n}" style="height:10px;width:${n / max * 100}%;background:${c};"></div>` : '';
+
+      box.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px;">
+          ${tile('📄 학습기업 서류 전자 제출', docs.length + '건',
+              `${firms.size}개 기업 · 센터 확인 ${confirmed.length}건` + (avgTurn !== null ? `<br>제출→확인 평균 <b>${avgTurn.toFixed(1)}일</b>` : ''), '#1464F5')}
+          ${tile('🔔 푸시 알림 발송', pushes.length + '회',
+              `${fmtD(pushFrom)}부터<br>예약 자동 발송 ${schSent.length}회 · 누적 ${schPeople}명`, '#0EA5E9')}
+          ${tile('💬 상담 24시간 내 답변', in24 !== null ? in24 + '%' : '-',
+              `상담 ${cons.length}건` + (medWait !== null ? `<br>첫 답변까지 중간값 <b>${medWait.toFixed(1)}시간</b> · 평균 ${avgWait.toFixed(1)}시간` : ''), '#7C3AED')}
+          ${tile('🗂️ 면담일지 전자 기록', coun.length + '건', `위험도 자동 판정 ${risk}건`, '#CF4500')}
+          ${tile('👥 앱 이용자', users.length + '명', `알림 구독 ${subPct}%`, '#10B981')}
+          ${tile('📚 자료실 · 공지', D.library.length + '건', `공지 열람 누적 ${views}회`, '#64748B')}
+        </div>
+        <div style="background:#f4f6fb;border-radius:12px;padding:14px;margin-bottom:10px;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px;">📅 월별 추이</div>
+          <div style="font-size:11.5px;color:#718096;margin-bottom:10px;">
+            <span style="color:#0EA5E9;">■</span> 알림 &nbsp;<span style="color:#7C3AED;">■</span> 상담 &nbsp;
+            <span style="color:#1464F5;">■</span> 기업 서류 &nbsp;<span style="color:#CF4500;">■</span> 면담일지</div>
+          ${rows.length ? rows.map(k => `
+            <div style="display:grid;grid-template-columns:58px 1fr 120px;align-items:center;gap:8px;margin-bottom:5px;font-size:12px;">
+              <span style="color:#4a5568;">${k}</span>
+              <div style="display:flex;background:#e4eaf4;border-radius:5px;overflow:hidden;">
+                ${bar(mPush[k], '#0EA5E9')}${bar(mCons[k], '#7C3AED')}${bar(mDocs[k], '#1464F5')}${bar(mCoun[k], '#CF4500')}</div>
+              <span style="color:#4a5568;text-align:right;white-space:nowrap;">${mPush[k] || 0} · ${mCons[k] || 0} · ${mDocs[k] || 0} · ${mCoun[k] || 0}</span>
+            </div>`).join('') : '<div style="font-size:12px;color:#718096;">기록 없음</div>'}
+        </div>
+        <div style="font-size:11.5px;color:#718096;line-height:1.6;">
+          서류 내역 — ${Object.entries(docCnt).map(([k, v]) => `${k} ${v}`).join(' · ')}<br>
+          휴지통·중도탈락·시험용 계정은 뺐습니다. 알림 건수는 앱에 기록이 남기 시작한 날부터입니다.
+          · 집계 ${new Date().toLocaleString('ko-KR')}
+        </div>`;
+
+      const today = new Date().toLocaleDateString('ko-KR');
+      _perfText = [
+        `■ AU 일학습병행 앱 운영 성과 (${today} 기준)`,
+        `- 학습기업 서류 전자화: ${firms.size}개 기업 ${docs.length}건 (${Object.entries(docCnt).map(([k, v]) => `${k} ${v}`).join(', ')}), 센터 확인 ${confirmed.length}건` + (avgTurn !== null ? `, 제출→확인 평균 ${avgTurn.toFixed(1)}일` : ''),
+        `- 푸시 알림: ${fmtD(pushFrom)}부터 ${pushes.length}회 발송, 예약 자동 발송 ${schSent.length}회(누적 ${schPeople}명)`,
+        `- 상담: ${cons.length}건` + (in24 !== null ? `, 24시간 내 답변 ${in24}%` : '') + (medWait !== null ? ` (첫 답변까지 중간값 ${medWait.toFixed(1)}시간, 평균 ${avgWait.toFixed(1)}시간)` : ''),
+        `- 면담일지 전자 기록: ${coun.length}건 (위험도 자동 판정 ${risk}건)`,
+        `- 앱 이용자: ${users.length}명 (알림 구독 ${subPct}%), 자료실 ${D.library.length}건, 공지 열람 누적 ${views}회`
+      ].join('\n');
+      document.getElementById('perfCopyBtn').style.display = '';
+    } catch(e) {
+      box.innerHTML = '<div class="empty-history">⚠️ 집계 실패: ' + escapeHtmlSafe(e.message) + '</div>';
+    }
+  }
+  function copyPerfText() {
+    if (!_perfText) return;
+    navigator.clipboard.writeText(_perfText)
+      .then(() => { const b = document.getElementById('perfCopyBtn'); b.textContent = '✅ 복사됨'; setTimeout(() => b.textContent = '📋 문구 복사', 1500); })
+      .catch(() => alert(_perfText));
   }
 
   // ═══════════════════════════════════════════
