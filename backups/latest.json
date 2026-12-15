@@ -1,21 +1,25 @@
 {
-  "lastBackup": "2026-12-14T07:21:15.962Z",
-  "totalDocs": 1090,
-  "sizeKB": 2271.9,
-  "file": "backup-2026-12-14.json",
-  "note": "전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 매월 1일 것은 backups/ 폴더에 남습니다.",
+  "lastBackup": "2026-12-15T13:41:10.691Z",
+  "totalDocs": 1133,
+  "sizeKB": 2380.1,
+  "file": "backup-2026-12-15.json",
+  "note": "전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 개인정보가 들어 있어 저장소에는 올리지 않습니다.",
   "collections": [
     {
       "name": "users",
-      "count": 104
+      "count": 103
     },
     {
       "name": "notices",
-      "count": 7
+      "count": 8
     },
     {
       "name": "consulting",
-      "count": 12
+      "count": 13
+    },
+    {
+      "name": "consultingIndex",
+      "count": 10
     },
     {
       "name": "library",
@@ -35,7 +39,7 @@
     },
     {
       "name": "audit_logs",
-      "count": 393
+      "count": 421
     },
     {
       "name": "scheduled_notifications",
@@ -55,7 +59,7 @@
     },
     {
       "name": "notifications",
-      "count": 44
+      "count": 45
     },
     {
       "name": "app_config",
@@ -95,7 +99,7 @@
     },
     {
       "name": "ojtCounseling",
-      "count": 27
+      "count": 30
     },
     {
       "name": "checklists",
