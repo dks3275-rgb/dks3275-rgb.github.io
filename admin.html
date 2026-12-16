@@ -745,8 +745,7 @@
   <button class="active" onclick="switchTab('home', this)">🏠 처리할 일</button>
   <div class="tab-group">소통</div>
   <button onclick="switchTab('notice', this)">📢 공지</button>
-  <button onclick="switchTab('push', this)">🔔 알림</button>
-  <button onclick="switchTab('scheduled', this)">⏰ 예약</button>
+  <button onclick="switchTab('push', this)">🔔 알림·예약</button>
   <button onclick="switchTab('consulting', this)">💬 상담<span class="tab-badge" id="badgeConsulting"></span></button>
   <div class="tab-group">학생</div>
   <button onclick="switchTab('members', this)">👥 가입자</button>
@@ -820,22 +819,6 @@
       <div class="card-title" style="margin-bottom:6px;">⚙️ 앱 기능 켜기·끄기</div>
       <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 홈에 보일지 정합니다. 코드 수정 없이 바로 반영됩니다(학생이 앱을 다시 열 때).</div>
       <div id="featureToggles"><div class="c-loading">불러오는 중...</div></div>
-    </div>
-  </div>
-</div>
-
-<!-- 예약 발송 탭 -->
-<div class="tab-content" id="tab-scheduled">
-  <div class="container">
-    <div class="card">
-      <div class="card-title">⏰ 예약 발송 관리</div>
-      <p style="font-size:13px;color:#718096;margin-bottom:14px;">
-        예약된 공지/알림을 확인하고 관리합니다. 예약 발송은 알림/공지 탭에서 새로 만들 때 설정할 수 있습니다.
-      </p>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
-        <button class="refresh-btn" onclick="loadScheduledItems()">🔄 새로고침</button>
-      </div>
-      <div id="scheduledList"><div class="c-loading">⏰ 불러오는 중...</div></div>
     </div>
   </div>
 </div>
@@ -1030,6 +1013,15 @@
     </div>
     <button class="send-btn" id="sendBtn" onclick="sendNotification()">🔔 알림 발송</button>
     <div class="result-box" id="resultBox"></div>
+  </div>
+  <div class="card" id="scheduledCard">
+    <div class="card-title">⏰ 예약된 알림
+      <button class="refresh-btn" onclick="loadScheduledItems()">🔄 새로고침</button>
+    </div>
+    <p style="font-size:13px;color:#718096;margin-bottom:14px;">
+      위 발송 칸에서 <b>⏰ 예약 발송</b> 시간을 넣으면 여기에 쌓입니다. 공지 탭에서 예약한 알림도 같이 보입니다.
+    </p>
+    <div id="scheduledList"><div class="c-loading">⏰ 불러오는 중...</div></div>
   </div>
   <div class="card">
     <div class="card-title">📋 발송 기록</div>
@@ -2631,7 +2623,7 @@
     if (tab === 'features') loadFeatureToggles();
     if (tab === 'push') tabLoad('push', loadAdminNotifySetup);
     if (tab === 'notice') tabLoad('notice', loadNotices);
-    if (tab === 'scheduled') tabLoad('scheduled', loadScheduledItems);
+    if (tab === 'push') tabLoad('scheduled', loadScheduledItems);
     if (tab === 'survey') tabLoad('survey', loadSurveyStatus);
     if (tab === 'consulting') { tabLoad('consulting', () => { loadConsulting(); loadFeedback(); }); setTimeout(refreshTabBadges, 1200); }
     if (tab === 'company') { tabLoad('company', () => { loadCompanies(); loadCourses(); loadCompanyAccounts(); loadFirmNotify(); }); if (!document.getElementById('ca-pw').value) genCompanyPw(); }
@@ -2684,14 +2676,19 @@
   });
 
   // 알림을 눌러 admin.html#consulting 같은 주소로 들어오면 해당 탭 자동 열기
+  // 합쳐진 탭의 옛 이름 → 새 탭 (알림 링크·#주소·처리할 일 숫자에서 옛 이름을 써도 열리게)
+  const TAB_ALIAS = { scheduled: 'push' };
   function openTabByName(tab) {
+    const orig = tab;
+    tab = TAB_ALIAS[tab] || tab;
+    if (orig === 'scheduled') setTimeout(() => document.getElementById('scheduledCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
     const btn = Array.from(document.querySelectorAll('.tab-nav button'))
       .find(b => (b.getAttribute('onclick') || '').includes(`'${tab}'`));
     if (btn) switchTab(tab, btn);
   }
   function openTabFromHash() {
     const tab = (location.hash || '').replace('#', '').trim();
-    if (tab && document.getElementById('tab-' + tab)) {
+    if (tab && (document.getElementById('tab-' + tab) || TAB_ALIAS[tab])) {
       _tabFromHash = true;              // 해시를 다시 쓰지 않도록
       try { openTabByName(tab); } finally { _tabFromHash = false; }
     }
@@ -3064,6 +3061,7 @@
         document.getElementById('title').value = '';
         document.getElementById('message').value = '';
         document.getElementById('scheduleTime').value = '';
+        try { loadScheduledItems(); } catch (_) {}   // 같은 탭 아래 예약 목록 바로 갱신
       } else {
         const response = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         const data = await response.json();
