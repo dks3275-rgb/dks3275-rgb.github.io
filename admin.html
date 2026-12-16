@@ -3631,6 +3631,31 @@
   // 학습근로자 소속·기업 계정·서류 제출이 모두 이 목록을 기준으로 연결된다.
   // companies.html(학습기업 디렉토리)과 필드를 맞춰 둔다: name/dept/contact/role/phone/address/field
   let allCompanies = [];
+  // 🔒 공개 목록 companies(보안규칙상 누구나 읽기 — 디렉토리·보강 화면용)에는 기업명·관련학과만 둔다.
+  //    담당자·직책·연락처·사업장번호·분야·주소는 관리자만 읽는 companyPrivate/{같은 id} 에 둔다. (2026-12-16)
+  //    companyPrivate 는 규칙 맨 아래 "그 외 모든 컬렉션: 관리자만" 에 걸려 따로 규칙을 추가하지 않아도 잠겨 있다.
+  const CO_PRIVATE_KEYS = ['insuranceNo', 'contact', 'role', 'phone', 'field', 'address'];
+  function splitCompany(d) {
+    const pub = {}, priv = {};
+    Object.keys(d).forEach(k => { (CO_PRIVATE_KEYS.includes(k) ? priv : pub)[k] = d[k]; });
+    return { pub, priv };
+  }
+  // 공개 문서에 남아 있는 개인정보를 관리자 전용으로 옮긴다 (예전 데이터·예전 화면으로 저장된 것 정리). 옮긴 건수를 돌려준다.
+  async function moveCompanyPrivate(db, snapDocs) {
+    const { doc, setDoc, updateDoc, deleteField } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    let n = 0;
+    for (const d of snapDocs) {
+      const data = d.data();
+      const left = CO_PRIVATE_KEYS.filter(k => k in data);
+      if (!left.length) continue;
+      const priv = {}; left.forEach(k => { if (data[k] !== '' && data[k] != null) priv[k] = data[k]; });
+      if (Object.keys(priv).length) await setDoc(doc(db, 'companyPrivate', d.id), { ...priv, movedAt: new Date().toISOString() }, { merge: true });
+      const clear = {}; left.forEach(k => { clear[k] = deleteField(); });
+      await updateDoc(doc(db, 'companies', d.id), clear);   // 옮긴 뒤에 지운다 (중간에 실패해도 정보가 사라지지 않게)
+      n++;
+    }
+    return n;
+  }
 
   function showCoResult(msg, type) {
     const box = document.getElementById('coResult');
@@ -3664,11 +3689,14 @@
     if (!d.name) { showCoResult('기업명을 입력해주세요!', 'error'); return; }
     try {
       const db = await wkDb();
-      const { collection, addDoc, doc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const { collection, addDoc, doc, updateDoc, setDoc, deleteField, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const { pub, priv } = splitCompany(d);
       if (editId) {
         const before = allCompanies.find(c => c.id === editId);
         const oldName = before ? (before.name || '') : '';
-        await updateDoc(doc(db, 'companies', editId), { ...d, updatedAt: serverTimestamp() });
+        await setDoc(doc(db, 'companyPrivate', editId), { ...priv, updatedAt: serverTimestamp() }, { merge: true });
+        const clear = {}; CO_PRIVATE_KEYS.forEach(k => { clear[k] = deleteField(); });
+        await updateDoc(doc(db, 'companies', editId), { ...pub, ...clear, updatedAt: serverTimestamp() });
         await writeLog('update', 'company', editId, `학습기업 수정: ${d.name}`);
         // 이름이 바뀌었으면 사본을 쓰는 곳들도 같이 맞춘다 (아래 설명 참고)
         let synced = 0;
@@ -3686,7 +3714,8 @@
         if (!d.insuranceNo && allCompanies.some(c => (c.name || '').trim() === d.name)) {
           showCoResult('⚠️ 같은 이름의 기업이 이미 등록되어 있어요', 'error'); return;
         }
-        const ref = await addDoc(collection(db, 'companies'), { ...d, createdAt: serverTimestamp() });
+        const ref = await addDoc(collection(db, 'companies'), { ...pub, createdAt: serverTimestamp() });
+        await setDoc(doc(db, 'companyPrivate', ref.id), { ...priv, createdAt: serverTimestamp() });
         await writeLog('create', 'company', ref.id, `학습기업 등록: ${d.name}`);
         showCoResult('✅ 기업을 등록했어요', 'success');
         cancelCompanyEdit();
@@ -3761,8 +3790,12 @@
       confirmText: '📥 등록' })) return;
     try {
       const db = await wkDb();
-      const { collection, addDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-      for (const p of parsed) await addDoc(collection(db, 'companies'), { ...p, createdAt: serverTimestamp() });
+      const { collection, addDoc, doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      for (const p of parsed) {
+        const { pub, priv } = splitCompany(p);
+        const ref = await addDoc(collection(db, 'companies'), { ...pub, createdAt: serverTimestamp() });
+        await setDoc(doc(db, 'companyPrivate', ref.id), { ...priv, createdAt: serverTimestamp() });
+      }
       await writeLog('create', 'company', 'bulk', `학습기업 일괄 등록 ${parsed.length}곳`);
       document.getElementById('co-bulk').value = '';
       showCoResult(`✅ ${parsed.length}곳 등록${skipped.length ? ` · ${skipped.length}건 건너뜀` : ''}`, 'success');
@@ -3774,9 +3807,22 @@
     try {
       const db = await wkDb();
       const { collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-      const snap = await getDocs(collection(db, 'companies'));
-      allCompanies = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
+      let snap = await getDocs(collection(db, 'companies'));
+      // 공개 문서에 개인정보가 남아 있으면 관리자 전용으로 옮기고 다시 읽는다
+      try {
+        const moved = await moveCompanyPrivate(db, snap.docs);
+        if (moved) {
+          await writeLog('update', 'company', 'privacy', `학습기업 담당자·연락처 등 ${moved}곳을 관리자 전용 저장소로 옮김`);
+          snap = await getDocs(collection(db, 'companies'));
+        }
+      } catch (e) { console.warn('[학습기업] 개인정보 옮기기 실패 — 다음에 다시 시도', e); }
+      const privSnap = await getDocs(collection(db, 'companyPrivate')).catch(() => ({ docs: [] }));
+      const privMap = {}; privSnap.docs.forEach(d => { privMap[d.id] = d.data(); });
+      allCompanies = snap.docs.map(d => {
+        const p = privMap[d.id] || {}, o = { id: d.id, ...d.data() };
+        CO_PRIVATE_KEYS.forEach(k => { if (p[k] != null && p[k] !== '') o[k] = p[k]; });
+        return o;
+      }).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
       refreshWorkerFirmOptions();
       refreshCourseCompanyOptions();
       refreshAccountCompanyOptions();
@@ -3827,6 +3873,7 @@
       const db = await wkDb();
       const { doc, deleteDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
       await deleteDoc(doc(db, 'companies', id));
+      await deleteDoc(doc(db, 'companyPrivate', id)).catch(() => {});
       await writeLog('delete', 'company', id, `학습기업 삭제: ${c ? c.name : id}`);
       loadCompanies();
     } catch(e) { alert('삭제 실패: ' + e.message); }

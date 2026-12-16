@@ -40,6 +40,7 @@ const COLLECTIONS = [
   'admins',
   // ── 학습기업 · 훈련과정 ──
   'companies',
+  'companyPrivate',   // 학습기업 담당자·연락처·사업장번호 (관리자 전용, 2026-12-16 분리)
   'companyAccounts',
   'courses',
   'workers',
