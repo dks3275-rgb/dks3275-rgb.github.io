@@ -40,6 +40,11 @@
   .dept b { flex: 1; }
   .badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; background: var(--tk-primary-soft); color: var(--tk-primary-dark); }
   .soon { background: #F8F9FA; border-style: dashed; color: var(--tk-text-muted); text-align: center; font-size: 13.5px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .seg button { border: 1px solid var(--tk-border); background: #fff; border-radius: 12px; padding: 11px; font: inherit; font-size: 14px; color: var(--tk-text-sub); cursor: pointer; }
+  .seg button.on { border-color: var(--tk-primary); background: var(--tk-primary-soft); color: var(--tk-primary-dark); font-weight: 700; }
+  .sub { display: none; }
+  .sub.on { display: block; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
   .actions a { display: block; text-align: center; border-radius: var(--tk-radius); padding: 14px; font-weight: 700; font-size: 14px; text-decoration: none; }
   .a1 { background: var(--tk-primary); color: #fff; }
@@ -93,6 +98,44 @@
 
   <!-- 외식업체 -->
   <section class="pane" id="p-food">
+    <div class="seg" role="tablist">
+      <button class="on" data-s="kitchen">👨‍🍳 주방</button>
+      <button data-s="hall">🍽️ 홀</button>
+    </div>
+
+    <!-- 외식업체 · 홀 -->
+    <div class="sub" id="s-hall">
+    <div class="card">
+      <h2>어떤 일을 하나요?</h2>
+      <p>레스토랑·카페 같은 외식업체 매장(홀)에서 손님을 맞이하고, 주문을 받고, 음식과 음료를 서빙해요. 계산과 매장 정리까지 매장이 잘 돌아가도록 챙겨요.</p>
+    </div>
+    <div class="card">
+      <h2>하루 흐름 (예시)</h2>
+      <ul class="flow">
+        <li><span class="tm">출근</span><span>복장 점검, 오늘 예약·품절 메뉴 확인</span></li>
+        <li><span class="tm">준비</span><span>테이블·수저 세팅, 매장 청소, 음료 준비</span></li>
+        <li><span class="tm">영업</span><span>손님 안내, 주문 받기, 서빙, 요청·불편 응대, 계산</span></li>
+        <li><span class="tm">마감</span><span>매장 정리, 정산, 다음 영업 준비</span></li>
+      </ul>
+      <p class="note">근무 시간과 순서는 일터마다 달라요.</p>
+    </div>
+    <div class="card">
+      <h2>이런 사람에게 잘 맞아요</h2>
+      <ul><li>밝게 인사하고 손님과 이야기하는 게 즐거운 사람</li><li>여러 테이블을 동시에 살피는 눈치가 빠른 사람</li><li>주방·동료와 손발을 맞춰 일하는 게 좋은 사람</li></ul>
+    </div>
+    <div class="card">
+      <h2>미리 알아 두세요</h2>
+      <ul><li>점심·저녁 시간에 손님이 몰려 바빠요</li><li>오래 서서 걸어 다니며 일해요</li><li>메뉴 재료·알레르기 정보를 잘 알아 두어야 해요</li></ul>
+    </div>
+    <div class="card">
+      <h2>연결된 학과</h2>
+      <div class="dept"><b>글로벌호텔관광학과</b><span class="badge">P-TECH · 호텔식음료서비스</span></div>
+      <div class="dept"><b>호텔관광학과</b><span class="badge">식음료서비스</span></div>
+    </div>
+    </div>
+
+    <!-- 외식업체 · 주방 -->
+    <div class="sub on" id="s-kitchen">
     <div class="card">
       <h2>어떤 일을 하나요?</h2>
       <p>레스토랑·호텔 주방에서 재료를 손질하고 요리를 만들어요. 위생과 안전을 지키며 메뉴가 같은 맛으로 나가도록 준비해요.</p>
@@ -118,6 +161,7 @@
     <div class="card">
       <h2>연결된 학과</h2>
       <div class="dept"><b>글로벌호텔조리학과<small style="display:block;font-weight:400;font-size:12px;color:var(--tk-text-muted);">2027학년도 학과명 · 기존 호텔조리학과</small></b><span class="badge">P-TECH · 양식조리</span></div>
+    </div>
     </div>
   </section>
 
@@ -163,6 +207,11 @@
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p));
+  }));
+  // 외식업체: 주방 / 홀
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.sub').forEach(s => s.classList.toggle('on', s.id === 's-' + b.dataset.s));
   }));
 </script>
 </body>
