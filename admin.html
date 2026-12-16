@@ -820,6 +820,16 @@
       <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 홈에 보일지 정합니다. 코드 수정 없이 바로 반영됩니다(학생이 앱을 다시 열 때).</div>
       <div id="featureToggles"><div class="c-loading">불러오는 중...</div></div>
     </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">📅 해마다 바뀌는 값 — 최저임금</div>
+      <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 「일하는 사람의 권리」에 표시되고, 시급 확인 계산에 쓰입니다.<br>매년 8월 고용노동부 고시가 나오면 다음 해 금액을 입력해 주세요.</div>
+      <div id="laborWages"><div class="c-loading">불러오는 중...</div></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;">
+        <input id="lwYear" type="number" placeholder="연도 (예: 2028)" style="width:130px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;">
+        <input id="lwWage" type="number" placeholder="시급 (원)" style="width:130px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;">
+        <button class="refresh-btn" onclick="saveLaborWage()">저장</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -7368,7 +7378,7 @@
   // 문서가 없으면 학생 앱은 기본값을 쓴다: 보강 켜짐, 나머지 꺼짐.
   const FEATURE_LIST = [
     { key:'makeup',   name:'보강', desc:'재학생 "오늘 할 일"에 보강 과제 표시', def:true },
-    { key:'helper',   name:'사회생활 도우미', desc:'재학생 홈 카드 — 메시지 코치(AI) + 센터 알리기. 나머지는 준비 중으로 표시됨', def:false },
+    { key:'helper',   name:'사회생활 도우미', desc:'재학생 홈 카드 — 메시지 코치·직장생활 리허설(AI), 일하는 사람의 권리, 센터 알리기', def:false },
     { key:'jobTaste', name:'직무 미리 체험', desc:'예비신입생 홈 카드 — 호텔·외식업체·일반기업 소개', def:false },
   ];
   let _features = {};
@@ -7390,7 +7400,50 @@
         </div>`;
       }).join('') + `<div style="font-size:11.5px;color:#a0aec0;margin-top:8px;">만족도 조사는 📋 만족도 탭에서 회차별로 열고 닫습니다. 열려 있으면 재학생 "오늘 할 일"에 자동으로 뜹니다.</div>`;
     } catch (e) { box.innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + escapeHtmlSafe(e.message) + '</div>'; }
+    loadLaborWages();
   }
+
+  // ── 📅 최저임금 — app_config/labor.minWage {"2027":10700} (학생 labor.html 이 읽음) ──
+  // 문서에 없으면 labor.html 안의 기본값(2026·2027)을 쓴다.
+  const LABOR_WAGE_DEFAULT = { '2026': 10320, '2027': 10700 };
+  async function loadLaborWages() {
+    const box = document.getElementById('laborWages'); if (!box) return;
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      const snap = await getDoc(doc(db, 'app_config', 'labor'));
+      const saved = (snap.exists() && snap.data().minWage) || {};
+      const all = Object.assign({}, LABOR_WAGE_DEFAULT, saved);
+      const nowY = new Date().getFullYear();
+      box.innerHTML = Object.keys(all).sort().reverse().map(y => {
+        const v = Number(all[y]);
+        return `<div style="display:flex;gap:12px;padding:8px 0;border-top:1px solid #f0f0f0;font-size:14px;">
+          <b style="width:70px;">${escapeHtmlSafe(y)}년</b><span style="flex:1;">시급 ${v.toLocaleString('ko-KR')}원 <small style="color:#a0aec0;">(월 209시간 ${(v * 209).toLocaleString('ko-KR')}원)</small></span>
+          <small style="color:${saved[y] ? '#059669' : '#a0aec0'};">${saved[y] ? '입력함' : '기본값'}</small></div>`;
+      }).join('') + (all[nowY + 1] ? '' : `<div style="font-size:12px;color:#c05621;margin-top:6px;">⚠️ ${nowY + 1}년 금액이 아직 없습니다. 고시가 나오면 입력해 주세요.</div>`);
+    } catch (e) { box.innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + escapeHtmlSafe(e.message) + '</div>'; }
+  }
+  async function saveLaborWage() {
+    const y = String(document.getElementById('lwYear').value || '').trim();
+    const w = Number(document.getElementById('lwWage').value);
+    if (!/^20\d\d$/.test(y)) return alert('연도를 4자리로 입력해 주세요 (예: 2028)');
+    if (!(w >= 5000 && w <= 50000)) return alert('시급을 원 단위 숫자로 입력해 주세요 (예: 10700)');
+    if (!await customConfirm({ title: '최저임금 저장',
+      message: `<b>${y}년 시급 ${w.toLocaleString('ko-KR')}원</b>으로 저장합니다.<br><small style="color:#718096">학생 앱에 바로 표시됩니다. 고용노동부 고시 금액과 같은지 한 번 더 확인해 주세요.</small>`,
+      confirmText: '저장' })) return;
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      await setDoc(doc(db, 'app_config', 'labor'), { minWage: { [y]: w }, updatedAt: new Date().toISOString() }, { merge: true });
+      await writeLog('update', 'app_config', 'labor', `최저임금 입력: ${y}년 ${w}원`);
+      document.getElementById('lwYear').value = ''; document.getElementById('lwWage').value = '';
+      loadLaborWages();
+    } catch (e) { alert('저장 실패: ' + e.message); }
+  }
+  window.saveLaborWage = saveLaborWage;
+
   async function toggleFeature(key) {
     const f = FEATURE_LIST.find(x => x.key === key); if (!f) return;
     const next = !_features[key];
