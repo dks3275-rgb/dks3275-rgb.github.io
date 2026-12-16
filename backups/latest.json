@@ -1,13 +1,13 @@
 {
-  "lastBackup": "2026-12-16T08:21:24.836Z",
-  "totalDocs": 1218,
-  "sizeKB": 2580.2,
-  "file": "backup-2026-12-16.json",
+  "lastBackup": "2026-12-16T23:44:16.061Z",
+  "totalDocs": 1252,
+  "sizeKB": 2585.4,
+  "file": "backup-2026-12-17.json",
   "note": "전체 백업은 Actions → 해당 실행 → Artifacts 에서 90일간 받을 수 있습니다. 개인정보가 들어 있어 저장소에는 올리지 않습니다.",
   "collections": [
     {
       "name": "users",
-      "count": 105
+      "count": 106
     },
     {
       "name": "notices",
@@ -39,7 +39,7 @@
     },
     {
       "name": "audit_logs",
-      "count": 457
+      "count": 471
     },
     {
       "name": "scheduled_notifications",
@@ -71,6 +71,10 @@
     },
     {
       "name": "companies",
+      "count": 19
+    },
+    {
+      "name": "companyPrivate",
       "count": 19
     },
     {
