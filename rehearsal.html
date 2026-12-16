@@ -55,6 +55,10 @@
   .btn.sub { background: #fff; color: var(--tk-text); border: 1px solid var(--tk-border); }
   .help { background: #FFF1F1; border: 1px solid #FFD6D6; border-radius: var(--tk-radius-lg); padding: 16px; font-size: 14px; line-height: 1.6; color: #7A1F1F; }
   .help a { display: block; text-align: center; background: #C7242E; color: #fff; border-radius: var(--tk-radius); padding: 13px; margin-top: 12px; font-weight: 700; text-decoration: none; }
+  .tracks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .tracks button { border: 1px solid var(--tk-border); background: #fff; border-radius: 12px; padding: 10px 4px; font: inherit; font-size: 13.5px; color: var(--tk-text-sub); cursor: pointer; }
+  .tracks button.on { border-color: #1F2D4A; background: #1F2D4A; color: #fff; font-weight: 700; }
+  .scene .en { font-size: 11px; font-weight: 700; background: #E8F1FB; color: #15537F; border-radius: 6px; padding: 2px 7px; margin-left: 4px; }
   .hide { display: none !important; }
 </style>
 </head>
@@ -67,9 +71,10 @@
 <!-- ① 장면 고르기 -->
 <div class="container" id="vList">
   <div class="info">
-    AI가 선배·매니저 역할을 맡아요. 실제처럼 대화해 보고, 끝나면 잘한 점과 보완할 점을 알려 드려요. 점수는 없어요.<br>
+    <span id="infoLead">AI가 선배·매니저 역할을 맡아요.</span> 실제처럼 대화해 보고, 끝나면 잘한 점과 보완할 점을 알려 드려요. 점수는 없어요.<br>
     ⚠️ AI(구글 Gemini 무료)라 <b>대화 내용이 구글 서비스 개선에 쓰일 수 있어요.</b> 진짜 이름·회사 이름은 말하지 마세요.
   </div>
+  <div class="tracks hide" id="tracks"></div>
   <div id="sceneList"></div>
 </div>
 
@@ -114,9 +119,27 @@
 
 <script>
   const WORKER_URL = 'https://damp-leaf-0c5c.dks3275.workers.dev';
-  const DAILY_MAX = 10, MAX_TURNS = 8;
+  const DAILY_MAX = 15, MAX_TURNS = 8;   // 하루 횟수는 리허설·직무 연습 합쳐서
+  const JOB = new URLSearchParams(location.search).get('mode') === 'job';
+  const BASE_TITLE = JOB ? '직무 연습' : '직장생활 리허설';
   // 장면 설정(상대 성격·숨은 체크리스트)은 서버에 있다. 여기엔 보여 줄 글만.
-  const SCENES = [
+  const TRACKS = [
+    { id: 'hotel', name: '🏨 호텔·식음료' },
+    { id: 'food',  name: '🍳 외식·조리' },
+    { id: 'office', name: '🏢 사무·회계' },
+  ];
+  const JOB_SCENES = [
+    { id: 'h_complain', track: 'hotel', ic: '😠', who: '손님', t: '음식이 늦어 화난 손님 응대', s: '주문한 음식이 30분째 안 나왔다며 손님이 화를 내요.', first: '저기요! 음식 주문한 지가 언젠데 아직도 안 나와요?' },
+    { id: 'h_wine_en',  track: 'hotel', ic: '🍷', who: '외국인 손님', lang: 'en', t: '영어로 와인 추천하기', s: '외국인 손님이 스테이크에 어울리는 와인을 물어요. 영어로 응대해 보세요.', first: "Hi, I'm having the steak tonight. Could you recommend a wine to go with it?" },
+    { id: 'h_banquet',  track: 'hotel', ic: '📞', who: '고객', t: '연회 인원 변경 전화 받기', s: '다음 주 연회 고객이 인원을 50명에서 65명으로 늘리고 싶대요.', first: '여보세요, 다음 주 금요일에 연회 예약한 회사인데요, 인원을 좀 바꾸고 싶어서요.' },
+    { id: 'f_allergy',  track: 'food', ic: '🥜', who: '손님', t: '알레르기 문의 응대', s: '견과류 알레르기가 있는 손님이 파스타를 먹어도 되는지 물어요.', first: '저 견과류 알레르기가 있는데요, 이 바질 파스타 먹어도 괜찮아요?' },
+    { id: 'f_shortage', track: 'food', ic: '🥩', who: '셰프', t: '영업 중 재료 부족 보고', s: '저녁 영업 중, 스테이크용 고기가 3인분밖에 안 남았어요. 셰프에게 알려요.', first: '응, 뭐야? 빨리 말해.' },
+    { id: 'f_redo',     track: 'food', ic: '🍽️', who: '손님', t: '굽기가 다른 스테이크 다시 요청', s: '미디엄으로 주문했는데 웰던으로 나왔대요.', first: '저기, 미디엄으로 주문했는데 이건 완전히 바싹 익었네요.' },
+    { id: 'o_phone',    track: 'office', ic: '☎️', who: '거래처', t: '담당자 없을 때 전화 받기', s: '거래처에서 과장님을 찾는데, 과장님은 외근 중이에요.', first: '안녕하세요, 한빛상사 박민수입니다. 김 과장님 계세요?' },
+    { id: 'o_receipt',  track: 'office', ic: '🧾', who: '영업팀 선배', t: '다른 부서에 영수증 요청하기', s: '월 마감인데 영업팀 선배의 법인카드 영수증 2건이 아직 안 왔어요.', first: '어, 회계팀? 무슨 일이야?' },
+    { id: 'o_invoice',  track: 'office', ic: '📑', who: '거래처 담당자', t: '세금계산서 수정 요청 전화', s: '거래처 세금계산서 금액이 계약 금액과 달라요. 수정 발행을 요청해요.', first: '네, 대성유통 경리팀입니다.' },
+  ];
+  const LIFE_SCENES = [
     { id: 'mistake',    ic: '🙇', who: '선배',   t: '실수를 선배에게 보고하기', s: '방금 업무에서 실수를 했어요. 선배에게 알려야 해요.', first: '응, 왜? 나 지금 좀 바쁜데.' },
     { id: 'absent',     ic: '🤒', who: '매니저', t: '아파서 결근 전화하기', s: '몸이 아파 오늘 출근이 어려워요. 출근 1시간 전이에요.', first: '여보세요, 이른 시간에 무슨 일이에요?' },
     { id: 'askAgain',   ic: '❓', who: '선배',   t: '이해 안 된 지시 다시 묻기', s: '선배가 빠르게 지시했는데 일부를 이해 못 했어요.', first: '아까 말한 거 다 했지? 이제 다음 거 하면 돼.' },
@@ -124,6 +147,7 @@
     { id: 'firstDay',   ic: '👋', who: '선배',   t: '첫 출근 자기소개', s: '첫 출근 날, 팀원들 앞에서 자기소개를 해요. (가명으로 해도 돼요)', first: '오늘부터 같이 일하는 친구지? 다들 모였을 때 간단하게 소개 좀 해 볼래?' },
     { id: 'afterScold', ic: '🤝', who: '선배',   t: '혼난 뒤 다시 말 걸기', s: '어제 실수로 혼났어요. 오늘 선배에게 먼저 말을 걸어 봐요.', first: '...어, 왔어?' },
   ];
+  const SCENES = JOB ? JOB_SCENES : LIFE_SCENES;
   const PERSONAL = [/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/, /\d{6}[-\s]?[1-4]\d{6}/, /[\w.+-]+@[\w-]+\.[\w.]+/];
   const $ = id => document.getElementById(id);
   let cur = null, hist = [], busy = false;
@@ -135,7 +159,7 @@
   function view(v) {
     ['vList', 'vChat', 'vReview'].forEach(id => $(id).classList.toggle('hide', id !== v));
     $('bar').classList.toggle('hide', v !== 'vChat');
-    $('hTitle').textContent = v === 'vList' ? '직장생활 리허설' : cur ? cur.t : '';
+    $('hTitle').textContent = v === 'vList' ? BASE_TITLE : cur ? cur.t : '';
     window.scrollTo(0, 0);
   }
   $('backBtn').addEventListener('click', e => {
@@ -143,10 +167,29 @@
     e.preventDefault(); view('vList');
   });
 
-  $('sceneList').innerHTML = SCENES.map(sc => `
-    <button class="scene" data-id="${sc.id}"><span class="ic">${sc.ic}</span>
-      <span style="flex:1;min-width:0;"><span class="t">${esc(sc.t)}<span class="who">${sc.who}</span></span><span class="s">${esc(sc.s)}</span></span>
-      <span style="color:#B0B8C1;font-size:20px;">›</span></button>`).join('');
+  let track = 'hotel';
+  try { if (TRACKS.some(t => t.id === localStorage.getItem('jobTrack'))) track = localStorage.getItem('jobTrack'); } catch (e) {}
+  function renderScenes() {
+    const list = JOB ? SCENES.filter(sc => sc.track === track) : SCENES;
+    $('sceneList').innerHTML = list.map(sc => `
+      <button class="scene" data-id="${sc.id}"><span class="ic">${sc.ic}</span>
+        <span style="flex:1;min-width:0;"><span class="t">${esc(sc.t)}<span class="who">${sc.who}</span>${sc.lang === 'en' ? '<span class="en">English</span>' : ''}</span><span class="s">${esc(sc.s)}</span></span>
+        <span style="color:#B0B8C1;font-size:20px;">›</span></button>`).join('');
+  }
+  if (JOB) {
+    document.title = '직무 연습 - AU 일학습병행';
+    $('infoLead').textContent = 'AI가 손님·셰프·거래처 역할을 맡아요. 내 분야를 골라 현장 장면을 연습해 보세요.';
+    $('tracks').classList.remove('hide');
+    $('tracks').innerHTML = TRACKS.map(t => `<button data-t="${t.id}" class="${t.id === track ? 'on' : ''}">${t.name}</button>`).join('');
+    $('tracks').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      track = b.dataset.t; try { localStorage.setItem('jobTrack', track); } catch (er) {}
+      $('tracks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      renderScenes();
+    });
+  }
+  $('hTitle').textContent = BASE_TITLE;
+  renderScenes();
   $('sceneList').addEventListener('click', e => { const b = e.target.closest('.scene'); if (b) start(b.dataset.id); });
 
   function start(id) {
@@ -154,7 +197,9 @@
     cur = SCENES.find(s => s.id === id); if (!cur) return;
     addUse();
     hist = [{ role: 'ai', text: cur.first }];
-    $('mission').innerHTML = `<b>상황</b> ${esc(cur.s)}<br><b>상대</b> ${cur.who} · 내 차례에 답해 보세요.`;
+    $('mission').innerHTML = `<b>상황</b> ${esc(cur.s)}<br><b>상대</b> ${cur.who} · 내 차례에 답해 보세요.` +
+      (cur.lang === 'en' ? '<br>🇬🇧 영어로 말해 보세요. 막히는 단어는 한국어로 섞어도 괜찮아요.' : '');
+    $('inp').placeholder = cur.lang === 'en' ? 'Type in English (영어로 써 보세요)' : '내가 할 말을 써 보세요';
     $('err').textContent = ''; $('inp').value = '';
     render(); view('vChat'); $('inp').focus();
   }
@@ -225,7 +270,7 @@
     let rec = null;
     mic.addEventListener('click', () => {
       if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true;
+      rec = new SR(); rec.lang = cur && cur.lang === 'en' ? 'en-US' : 'ko-KR'; rec.interimResults = true;
       mic.classList.add('rec'); mic.textContent = '⏺';
       rec.onresult = e => { $('inp').value = Array.from(e.results).map(r => r[0].transcript).join(''); };
       rec.onerror = () => { $('err').textContent = '음성을 알아듣지 못했어요. 글로 써 주세요.'; };
