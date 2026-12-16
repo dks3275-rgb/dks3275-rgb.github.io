@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>직무 미리 체험 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<script src="device-check.js" data-auto-block></script>
+<script src="dark-mode.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root {
+    --tk-bg: #F2F4F6; --tk-surface: #FFFFFF; --tk-text: #191F28; --tk-text-sub: #4E5968; --tk-text-muted: #8B95A1;
+    --tk-border: #E5E8EB; --tk-primary: #1A6FB3; --tk-primary-dark: #15537F; --tk-primary-soft: #E9F1F8;
+    --tk-radius: 14px; --tk-radius-lg: 20px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--tk-bg); min-height: 100vh; color: var(--tk-text); }
+  .header { background: #1F2D4A; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .back-btn { background: var(--tk-bg); color: var(--tk-text); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .header h1 { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: -0.4px; }
+  .container { max-width: 600px; margin: 0 auto; padding: 20px 16px 80px; }
+  .lead { font-size: 14px; color: var(--tk-text-sub); line-height: 1.6; margin-bottom: 14px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #E5E8EB; padding: 4px; border-radius: 14px; margin-bottom: 14px; position: sticky; top: 0; z-index: 5; }
+  .tab { border: none; background: none; border-radius: 10px; padding: 11px 4px; font: inherit; font-size: 14px; font-weight: 700; color: var(--tk-text-sub); cursor: pointer; }
+  .tab.on { background: #fff; color: var(--tk-text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .pane { display: none; }
+  .pane.on { display: block; }
+  .card { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 18px; margin-bottom: 10px; }
+  .card h2 { font-size: 15px; margin-bottom: 10px; }
+  .card p, .card li { font-size: 14px; line-height: 1.7; color: var(--tk-text-sub); }
+  .card ul { padding-left: 18px; }
+  .flow { list-style: none; padding: 0 !important; }
+  .flow li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #F1F3F5; }
+  .flow li:first-child { border-top: none; }
+  .flow .tm { font-weight: 700; color: var(--tk-primary-dark); min-width: 58px; font-size: 13px; }
+  .note { font-size: 11.5px; color: var(--tk-text-muted); margin-top: 8px; }
+  .dept { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #F1F3F5; font-size: 14px; }
+  .dept:first-of-type { border-top: none; }
+  .dept b { flex: 1; }
+  .badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; background: var(--tk-primary-soft); color: var(--tk-primary-dark); }
+  .soon { background: #F8F9FA; border-style: dashed; color: var(--tk-text-muted); text-align: center; font-size: 13.5px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .actions a { display: block; text-align: center; border-radius: var(--tk-radius); padding: 14px; font-weight: 700; font-size: 14px; text-decoration: none; }
+  .a1 { background: var(--tk-primary); color: #fff; }
+  .a2 { background: #fff; color: var(--tk-text); border: 1px solid var(--tk-border); }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="index.html" class="back-btn" aria-label="홈으로">←</a>
+  <h1>직무 미리 체험</h1>
+</div>
+<div class="container">
+  <p class="lead">일학습병행은 학교에서 배우면서 실제 일터에서 일해요.<br>어떤 일터가 나와 맞을지 미리 살펴보세요.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-p="hotel" role="tab">🏨 호텔</button>
+    <button class="tab" data-p="food" role="tab">🍳 외식업체</button>
+    <button class="tab" data-p="office" role="tab">🏢 일반기업</button>
+  </div>
+
+  <!-- 호텔 -->
+  <section class="pane on" id="p-hotel">
+    <div class="card">
+      <h2>어떤 일을 하나요?</h2>
+      <p>호텔 레스토랑·연회장·바에서 손님을 맞이하고 음식과 음료를 서비스해요. 결혼식·행사 같은 연회 준비와 진행도 함께해요.</p>
+    </div>
+    <div class="card">
+      <h2>하루 흐름 (예시)</h2>
+      <ul class="flow">
+        <li><span class="tm">출근</span><span>복장 점검, 오늘 예약·행사 확인 (브리핑)</span></li>
+        <li><span class="tm">준비</span><span>테이블 세팅, 식기·음료 준비</span></li>
+        <li><span class="tm">영업</span><span>손님 안내, 주문 받기, 음식·음료 서비스</span></li>
+        <li><span class="tm">마감</span><span>정리, 다음 영업 준비, 인수인계</span></li>
+      </ul>
+      <p class="note">근무 시간과 순서는 일터마다 달라요.</p>
+    </div>
+    <div class="card">
+      <h2>이런 사람에게 잘 맞아요</h2>
+      <ul><li>사람을 만나고 응대하는 게 즐거운 사람</li><li>깔끔하고 단정한 것을 좋아하는 사람</li><li>여럿이 손발을 맞춰 일하는 게 좋은 사람</li></ul>
+    </div>
+    <div class="card">
+      <h2>미리 알아 두세요</h2>
+      <ul><li>저녁·주말·공휴일에 근무하는 날이 많아요</li><li>오래 서서 일하고, 손님이 몰리는 시간엔 바빠요</li></ul>
+    </div>
+    <div class="card">
+      <h2>연결된 학과</h2>
+      <div class="dept"><b>글로벌호텔관광학과</b><span class="badge">P-TECH · 호텔식음료서비스</span></div>
+      <div class="dept"><b>호텔관광학과</b><span class="badge">식음료서비스</span></div>
+    </div>
+  </section>
+
+  <!-- 외식업체 -->
+  <section class="pane" id="p-food">
+    <div class="card">
+      <h2>어떤 일을 하나요?</h2>
+      <p>레스토랑·호텔 주방에서 재료를 손질하고 요리를 만들어요. 위생과 안전을 지키며 메뉴가 같은 맛으로 나가도록 준비해요.</p>
+    </div>
+    <div class="card">
+      <h2>하루 흐름 (예시)</h2>
+      <ul class="flow">
+        <li><span class="tm">출근</span><span>위생 복장, 재료 입고·상태 확인</span></li>
+        <li><span class="tm">준비</span><span>재료 손질, 소스·밑준비 (미장플라스)</span></li>
+        <li><span class="tm">영업</span><span>주문에 맞춰 조리, 담기</span></li>
+        <li><span class="tm">마감</span><span>주방 청소, 재고 정리, 다음 날 준비</span></li>
+      </ul>
+      <p class="note">근무 시간과 순서는 일터마다 달라요.</p>
+    </div>
+    <div class="card">
+      <h2>이런 사람에게 잘 맞아요</h2>
+      <ul><li>손으로 무언가를 만드는 게 즐거운 사람</li><li>정해진 순서와 기준을 꼼꼼히 지키는 사람</li><li>바쁜 시간에도 침착하게 집중하는 사람</li></ul>
+    </div>
+    <div class="card">
+      <h2>미리 알아 두세요</h2>
+      <ul><li>주방은 덥고, 칼·불을 다뤄 안전 수칙이 중요해요</li><li>식사 시간대에 주문이 몰려 바빠요</li></ul>
+    </div>
+    <div class="card">
+      <h2>연결된 학과</h2>
+      <div class="dept"><b>글로벌호텔조리학과<small style="display:block;font-weight:400;font-size:12px;color:var(--tk-text-muted);">2027학년도 학과명 · 기존 호텔조리학과</small></b><span class="badge">P-TECH · 양식조리</span></div>
+    </div>
+  </section>
+
+  <!-- 일반기업 -->
+  <section class="pane" id="p-office">
+    <div class="card">
+      <h2>어떤 일을 하나요?</h2>
+      <p>회사 사무실에서 일해요. 총무·인사는 문서·일정·직원 관련 업무를, 세무·회계는 회사 돈의 흐름을 장부와 자료로 정리하는 일을 해요.</p>
+    </div>
+    <div class="card">
+      <h2>하루 흐름 (예시)</h2>
+      <ul class="flow">
+        <li><span class="tm">출근</span><span>메일·일정 확인, 오늘 할 일 정리</span></li>
+        <li><span class="tm">오전</span><span>문서 작성, 자료 입력·정리</span></li>
+        <li><span class="tm">오후</span><span>전화·거래처 응대, 서류 확인, 회의</span></li>
+        <li><span class="tm">마감</span><span>업무 보고, 내일 일정 정리</span></li>
+      </ul>
+      <p class="note">근무 시간과 순서는 일터마다 달라요.</p>
+    </div>
+    <div class="card">
+      <h2>이런 사람에게 잘 맞아요</h2>
+      <ul><li>꼼꼼하게 확인하고 정리하는 게 편한 사람</li><li>컴퓨터·문서 작업이 익숙하거나 배우고 싶은 사람</li><li>숫자나 규칙을 다루는 게 싫지 않은 사람</li></ul>
+    </div>
+    <div class="card">
+      <h2>미리 알아 두세요</h2>
+      <ul><li>오래 앉아서 화면을 보며 일해요</li><li>월말·연말 같은 마감 시기에는 일이 몰려요</li></ul>
+    </div>
+    <div class="card">
+      <h2>연결된 학과</h2>
+      <div class="dept"><b>마케팅경영학과</b><span class="badge">총무·인사</span></div>
+      <div class="dept"><b>회계세무학과</b><span class="badge">세무·회계정보관리</span></div>
+    </div>
+  </section>
+
+  <div class="card soon">🎭 이 일터의 하루를 대화로 체험해 보는 기능을 준비하고 있어요</div>
+
+  <div class="actions">
+    <a class="a2" href="departments.html">학과 자세히 보기</a>
+    <a class="a1" href="apply.html">참여 신청하기</a>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p));
+  }));
+</script>
+</body>
+</html>

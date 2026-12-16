@@ -7368,8 +7368,8 @@
   // 문서가 없으면 학생 앱은 기본값을 쓴다: 보강 켜짐, 나머지 꺼짐.
   const FEATURE_LIST = [
     { key:'makeup',   name:'보강', desc:'재학생 "오늘 할 일"에 보강 과제 표시', def:true },
-    { key:'helper',   name:'사회생활 도우미', desc:'재학생 홈 카드 (준비 중 — 화면이 완성되면 켜세요)', def:false, soon:true },
-    { key:'jobTaste', name:'직무 미리 체험', desc:'예비신입생 홈 카드 (준비 중)', def:false, soon:true },
+    { key:'helper',   name:'사회생활 도우미', desc:'재학생 홈 카드 — 메시지 코치(AI) + 센터 알리기. 나머지는 준비 중으로 표시됨', def:false },
+    { key:'jobTaste', name:'직무 미리 체험', desc:'예비신입생 홈 카드 — 호텔·외식업체·일반기업 소개', def:false },
   ];
   let _features = {};
   async function loadFeatureToggles() {

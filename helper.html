@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회생활 도우미 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<script src="device-check.js" data-auto-block></script>
+<script src="dark-mode.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root {
+    --tk-bg: #F2F4F6; --tk-surface: #FFFFFF; --tk-text: #191F28; --tk-text-sub: #4E5968; --tk-text-muted: #8B95A1;
+    --tk-border: #E5E8EB; --tk-primary: #1A6FB3; --tk-primary-dark: #15537F; --tk-primary-soft: #E9F1F8;
+    --tk-radius: 14px; --tk-radius-lg: 20px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--tk-bg); min-height: 100vh; color: var(--tk-text); }
+  .header { background: #1F2D4A; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .back-btn { background: var(--tk-bg); color: var(--tk-text); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .header h1 { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: -0.4px; }
+  .container { max-width: 600px; margin: 0 auto; padding: 20px 16px 80px; }
+  .lead { font-size: 14px; color: var(--tk-text-sub); line-height: 1.6; margin-bottom: 18px; }
+  .sec { font-size: 12px; font-weight: 700; color: var(--tk-text-muted); margin: 18px 4px 8px; }
+  .item { display: flex; align-items: center; gap: 12px; background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 16px; text-decoration: none; color: inherit; margin-bottom: 8px; }
+  a.item:hover { border-color: #C9D3DE; }
+  .item .ic { width: 42px; height: 42px; border-radius: 12px; background: var(--tk-primary-soft); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .item .tt { flex: 1; min-width: 0; }
+  .item .t { font-size: 15px; font-weight: 700; }
+  .item .s { font-size: 12.5px; color: var(--tk-text-sub); margin-top: 3px; line-height: 1.5; }
+  .item .chev { color: #B0B8C1; font-size: 20px; }
+  .item.soon { opacity: 0.55; }
+  .tag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
+  .tag.soon { background: #F1F3F5; color: #6B7684; }
+  .tag.ai { background: #E8F1FB; color: #15537F; }
+  .alert { background: #FFF1F1; border-color: #FFD6D6; }
+  .alert .ic { background: #FFE1E1; }
+  .alert .t { color: #B42318; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="index.html" class="back-btn" aria-label="홈으로">←</a>
+  <h1>사회생활 도우미</h1>
+</div>
+<div class="container">
+  <p class="lead">처음 하는 직장 생활, 말 한마디가 어려울 때 도와드려요.<br>하나씩 계속 추가될 예정이에요.</p>
+
+  <div class="sec">소통</div>
+  <a class="item" href="message-coach.html">
+    <span class="ic">💬</span>
+    <span class="tt"><span class="t">보내기 전에 한 번 보기<span class="tag ai">AI</span></span>
+      <span class="s">매니저님·선배님께 보낼 카톡을 정중하게 다듬어 드려요<br>지각·결근 연락, 휴무 요청, 실수 보고 등</span></span>
+    <span class="chev">›</span>
+  </a>
+
+  <div class="sec">연습</div>
+  <div class="item soon">
+    <span class="ic">🎭</span>
+    <span class="tt"><span class="t">직장생활 리허설<span class="tag soon">준비 중</span></span>
+      <span class="s">선배·매니저와의 대화를 미리 연습해요</span></span>
+  </div>
+  <div class="item soon">
+    <span class="ic">🍽️</span>
+    <span class="tt"><span class="t">직무 연습<span class="tag soon">준비 중</span></span>
+      <span class="s">내 종목의 손님 응대 장면을 연습해요</span></span>
+  </div>
+
+  <div class="sec">권리</div>
+  <div class="item soon">
+    <span class="ic">⚖️</span>
+    <span class="tt"><span class="t">일하는 사람의 권리<span class="tag soon">준비 중</span></span>
+      <span class="s">근로계약서·근로시간·휴게시간 등 자주 묻는 질문</span></span>
+  </div>
+
+  <div class="sec">사람</div>
+  <div class="item soon">
+    <span class="ic">🙋</span>
+    <span class="tt"><span class="t">선배에게 물어보기<span class="tag soon">준비 중</span></span>
+      <span class="s">먼저 일해 본 졸업생 선배가 익명으로 답해요</span></span>
+  </div>
+  <a class="item alert" href="consulting.html">
+    <span class="ic">🆘</span>
+    <span class="tt"><span class="t">힘든 일이 있나요? 센터에 바로 알리기</span>
+      <span class="s">폭언·괴롭힘, 월급 문제, 다쳤을 때, 그만두고 싶을 만큼 힘들 때<br>센터 담당자가 직접 확인하고 연락드려요</span></span>
+    <span class="chev">›</span>
+  </a>
+</div>
+</body>
+</html>
