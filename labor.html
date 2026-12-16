@@ -71,6 +71,19 @@
   label.f { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 6px; }
   .in { width: 100%; padding: 12px 14px; border: 1px solid var(--tk-border); border-radius: 12px; font: inherit; font-size: 16px; background: var(--tk-bg); }
   .tel:first-of-type { border-top: none; }
+  .ask { background: var(--tk-surface); border: 1.5px solid #C9DDF0; border-radius: var(--tk-radius-lg); padding: 16px; margin-bottom: 14px; }
+  .ask-t { font-size: 15px; font-weight: 800; }
+  .tag-ai { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; margin-left: 4px; background: #E8F1FB; color: #15537F; vertical-align: 1px; }
+  .ask-s { font-size: 12.5px; color: var(--tk-text-sub); line-height: 1.6; margin: 4px 0 10px; }
+  .ask-row { display: flex; gap: 6px; }
+  .ask-row .in { flex: 1; font-size: 15px; }
+  .ask-btn { border: none; border-radius: 12px; background: var(--tk-primary); color: #fff; font: inherit; font-size: 15px; font-weight: 700; padding: 0 18px; cursor: pointer; flex-shrink: 0; }
+  .ask-btn:disabled { opacity: .6; }
+  .ask-note { font-size: 11.5px; color: var(--tk-text-muted); margin-top: 6px; }
+  .ask-msg { font-size: 13px; margin: 12px 2px 8px; color: var(--tk-text-sub); }
+  .ask-msg.err { color: #C7242E; }
+  #askOut .faq { border-color: #C9DDF0; }
+  .or { text-align: center; font-size: 12px; color: var(--tk-text-muted); margin: 4px 0 10px; }
   .hide { display: none !important; }
 </style>
 </head>
@@ -90,6 +103,17 @@
   <section id="v-faq">
     <div class="info">학습근로자도 <b>근로자</b>예요. 근로기준법의 보호를 똑같이 받아요.<br>
       여기 내용은 일반적인 안내예요. 회사 규모·계약 내용에 따라 다를 수 있으니, 내 상황이 걱정되면 센터에 물어보세요.</div>
+    <div class="ask">
+      <div class="ask-t">💬 내 상황으로 물어보기 <span class="tag-ai">AI</span></div>
+      <div class="ask-s">편하게 써 보세요. 아래 질문 중 맞는 답을 AI가 찾아 드려요.<br>AI는 답을 새로 만들지 않고, 센터가 확인한 답만 보여 줘요.</div>
+      <div class="ask-row">
+        <input class="in" id="askIn" maxlength="200" placeholder="예: 사장님이 접시 깬 값을 월급에서 뺀대요" autocomplete="off">
+        <button class="ask-btn" id="askBtn">찾기</button>
+      </div>
+      <div class="ask-note">이름·회사명·전화번호는 빼고 써 주세요. 질문은 저장하지 않아요.</div>
+      <div id="askOut"></div>
+    </div>
+    <div class="or">또는 단어로 찾기 · 분류로 보기</div>
     <input class="search" id="q" type="search" placeholder="검색 (예: 주휴, 수습, 야간, 다쳤어요)" autocomplete="off">
     <div class="chips" id="chips"></div>
     <div id="list"></div>
@@ -340,14 +364,79 @@
     });
     var box = document.getElementById('list');
     if (!items.length) { box.innerHTML = '<div class="empty">찾는 내용이 없어요.<br>센터 상담으로 직접 물어보세요.</div>' + CENTER; return; }
-    box.innerHTML = items.map(function (f) {
-      var act = f.act === 'center' ? CENTER : f.act === 'coach' ? COACH : '';
-      if (f.go) act = '<a class="act coach" href="#" data-go="' + f.go + '">내 시급 확인하러 가기 ›</a>';
-      return '<details class="faq"><summary><span class="q"><span class="cat">' + CAT_NAME[f.cat] + '</span>' + f.q + '</span><span class="arr">›</span></summary>' +
-        '<div class="body"><div class="short">' + f.a + '</div>' + f.d + '<div class="law">근거: ' + f.law + '</div>' + act + '</div></details>';
-    }).join('');
+    box.innerHTML = items.map(function (f) { return faqHtml(f, false); }).join('');
     renderWage();
   }
+  function faqHtml(f, open) {
+    var act = f.act === 'center' ? CENTER : f.act === 'coach' ? COACH : '';
+    if (f.go) act = '<a class="act coach" href="#" data-go="' + f.go + '">내 시급 확인하러 가기 ›</a>';
+    return '<details class="faq"' + (open ? ' open' : '') + '><summary><span class="q"><span class="cat">' + CAT_NAME[f.cat] + '</span>' + f.q + '</span><span class="arr">›</span></summary>' +
+      '<div class="body"><div class="short">' + f.a + '</div>' + f.d + '<div class="law">근거: ' + f.law + '</div>' + act + '</div></details>';
+  }
+
+  // ── 내 상황으로 물어보기 — AI 는 FAQ 번호만 고른다 (Worker /labor). 안 되면 단어 검색으로 대신 ──
+  var WORKER_URL = 'https://damp-leaf-0c5c.dks3275.workers.dev';
+  var ASK_DAILY = 30;
+  var PERSONAL = [
+    [/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/, '휴대폰 번호'],
+    [/\d{6}[-\s]?[1-4]\d{6}/, '주민등록번호'],
+    [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일 주소']
+  ];
+  var DANGER = /체불|안\s*줘|안\s*줌|못\s*받|괴롭|폭언|욕설|욕을|때리|맞았|성희롱|추행|다쳤|다침|화상|베였|부상|잘렸|해고|나오지\s*마|그만\s*두고|죽고|힘들어/;
+  function askUsed() {
+    try { var d = JSON.parse(localStorage.getItem('laborAsk') || '{}'); return d.day === new Date().toDateString() ? d.n : 0; } catch (e) { return 0; }
+  }
+  function askAdd() {
+    try { localStorage.setItem('laborAsk', JSON.stringify({ day: new Date().toDateString(), n: askUsed() + 1 })); } catch (e) {}
+  }
+  function localMatch(text) {
+    var words = String(text).replace(/[^\w가-힣\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 2; });
+    return FAQ.map(function (f, i) {
+      var hay = norm(f.q + f.k);
+      var s = 0; words.forEach(function (w) { if (hay.indexOf(norm(w).slice(0, 3)) >= 0) s++; });
+      return { i: i, s: s };
+    }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3).map(function (x) { return x.i; });
+  }
+  function showAsk(ids, needHuman, note) {
+    var out = document.getElementById('askOut'), h = '';
+    if (needHuman) h += '<div class="result no" style="margin-top:12px;"><b>혼자 감당하지 않아도 돼요.</b><br>센터 담당자가 이야기를 듣고 함께 방법을 찾아요.' + CENTER + '</div>';
+    if (ids.length) h += '<div class="ask-msg">' + (note || '이 답이 도움이 될 것 같아요.') + '</div>' + ids.map(function (i, n) { return faqHtml(FAQ[i], n === 0); }).join('');
+    else h += '<div class="ask-msg">' + (note || '딱 맞는 답을 찾지 못했어요.') + ' 센터에 직접 물어보시면 담당자가 확인해 드려요.</div>' + (needHuman ? '' : CENTER);
+    out.innerHTML = h;
+    renderWage();
+  }
+  function ask() {
+    var text = document.getElementById('askIn').value.trim(), out = document.getElementById('askOut');
+    function err(m) { out.innerHTML = '<div class="ask-msg err">' + m + '</div>'; }
+    if (text.length < 3) return err('질문을 조금 더 써 주세요.');
+    var found = PERSONAL.filter(function (p) { return p[0].test(text); }).map(function (p) { return p[1]; });
+    if (found.length) return err('개인정보(' + found.join(', ') + ')는 빼고 써 주세요.');
+    var danger = DANGER.test(text);
+    if (askUsed() >= ASK_DAILY) return showAsk(localMatch(text), danger, '오늘 AI 찾기는 다 썼어요. 단어로 찾아봤어요.');
+    var btn = document.getElementById('askBtn'); btn.disabled = true; btn.textContent = '찾는 중';
+    out.innerHTML = '<div class="ask-msg">비슷한 질문을 찾고 있어요…</div>';
+    fetch(WORKER_URL + '/labor', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: text, items: FAQ.map(function (f) { return (f.q + ' / ' + f.k).slice(0, 150); }) })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !Array.isArray(res.j.ids)) throw new Error((res.j && res.j.error) || '');
+        askAdd();
+        showAsk(res.j.ids.filter(function (i) { return FAQ[i]; }), res.j.needHuman === true);   // 단어 판단(danger)은 AI 가 안 될 때만
+      })
+      .catch(function (e) {
+        var m = e && e.message;
+        if (m && /개인정보|자 이하|조금 더/.test(m)) return err(m);
+        showAsk(localMatch(text), danger, 'AI 연결이 잠시 안 돼서 단어로 찾아봤어요.');
+      })
+      .then(function () { btn.disabled = false; btn.textContent = '찾기'; });
+  }
+  document.getElementById('askBtn').addEventListener('click', ask);
+  document.getElementById('askIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) ask(); });
+  document.getElementById('askOut').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]'); if (!g) return;
+    e.preventDefault(); showTab(g.dataset.go);
+  });
   function showTab(t) {
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     ['faq', 'check', 'wage'].forEach(function (x) { document.getElementById('v-' + x).classList.toggle('hide', x !== t); });
