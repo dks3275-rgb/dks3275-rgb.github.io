@@ -2,6 +2,9 @@
 // ※ 다크모드는 2026-05 디자인 리뉴얼과 함께 제거됨 (라이트 모드 단일)
 // 모든 페이지에서 <script src="dark-mode.js"></script> 한 줄만 추가하면 자동 적용됨
 (function() {
+  // 채팅처럼 아래쪽에 입력칸이 붙은 화면은 <script src="dark-mode.js" data-no-fab> 로 🔠 버튼을 숨긴다
+  // (저장된 글자 크기는 그대로 적용됨)
+  const NO_FAB = !!(document.currentScript && document.currentScript.hasAttribute('data-no-fab'));
   const FONT_KEY = 'au_font_size';
   const LEGACY_DARK_KEY = 'au_dark_mode';
 
@@ -55,6 +58,11 @@
     .au-font-btn {
       background: #F2F4F6; border: 1px solid #E5E8EB; border-radius: 8px;
       width: 32px; height: 32px; cursor: pointer; font-weight: 700;
+    }
+    .au-fab-group.typing { display: none; }
+    /* 아이폰은 16px 보다 작은 입력칸을 누르면 화면을 저절로 확대했다가 되돌린다 → 휴대폰에서는 입력칸 글자를 16px 이상으로 */
+    @media (hover: none) and (pointer: coarse) {
+      input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select { font-size: max(16px, 1em) !important; }
     }
   `;
   document.head.appendChild(style);
@@ -119,8 +127,17 @@
 
     group.appendChild(fontWrap);
     document.body.appendChild(group);
+
+    // 글을 쓰는 동안에는 버튼을 숨긴다 (보내기 버튼·자판을 가리지 않게)
+    const isField = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' ||
+      (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/i.test(el.type)) || el.isContentEditable);
+    document.addEventListener('focusin', e => { if (isField(e.target)) { group.classList.add('typing'); popup.style.display = 'none'; } });
+    document.addEventListener('focusout', () => setTimeout(() => {
+      if (!isField(document.activeElement)) group.classList.remove('typing');
+    }, 100));
   }
 
+  if (NO_FAB) return;
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', addToggle);
   } else {
