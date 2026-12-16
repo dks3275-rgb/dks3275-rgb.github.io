@@ -748,6 +748,11 @@
 <div class="tab-content active" id="tab-stats">
   <div class="container">
     <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">⚙️ 앱 기능 켜기·끄기</div>
+      <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 홈에 보일지 정합니다. 코드 수정 없이 바로 반영됩니다(학생이 앱을 다시 열 때).</div>
+      <div id="featureToggles"><div class="c-loading">불러오는 중...</div></div>
+    </div>
+    <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <div class="card-title" style="margin:0;">📊 통계 대시보드</div>
         <button class="refresh-btn" onclick="loadStats()">🔄 새로고침</button>
@@ -7042,6 +7047,7 @@
   // (관리자 권한 상태 카드는 🔔 알림 탭의 '관리자 알림 받기'로 통합됨)
 
   async function loadStats() {
+    loadFeatureToggles();
     document.getElementById('statsContent').innerHTML = '<div class="c-loading">📊 데이터 불러오는 중...</div>';
     try {
       const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
@@ -7234,6 +7240,49 @@
     } catch(e) {
       document.getElementById('statsContent').innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + e.message + '</div>';
     }
+  }
+
+  // ── ⚙️ 앱 기능 켜기·끄기 — app_config/features (학생 앱 index.html 이 읽음) ──
+  // 문서가 없으면 학생 앱은 기본값을 쓴다: 보강 켜짐, 나머지 꺼짐.
+  const FEATURE_LIST = [
+    { key:'makeup',   name:'보강', desc:'재학생 "오늘 할 일"에 보강 과제 표시', def:true },
+    { key:'helper',   name:'사회생활 도우미', desc:'재학생 홈 카드 (준비 중 — 화면이 완성되면 켜세요)', def:false, soon:true },
+    { key:'jobTaste', name:'직무 미리 체험', desc:'예비신입생 홈 카드 (준비 중)', def:false, soon:true },
+  ];
+  let _features = {};
+  async function loadFeatureToggles() {
+    const box = document.getElementById('featureToggles'); if (!box) return;
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      const snap = await getDoc(doc(db, 'app_config', 'features'));
+      const d = snap.exists() ? snap.data() : {};
+      _features = {}; FEATURE_LIST.forEach(f => { _features[f.key] = typeof d[f.key] === 'boolean' ? d[f.key] : f.def; });
+      box.innerHTML = FEATURE_LIST.map(f => {
+        const on = _features[f.key];
+        return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f0f0f0;">
+          <div style="flex:1;"><div style="font-weight:700;font-size:14px;">${f.name}</div><div style="font-size:12px;color:#718096;margin-top:2px;">${f.desc}</div></div>
+          <span style="font-size:12px;font-weight:700;color:${on ? '#059669' : '#a0aec0'};">● ${on ? '켜짐' : '꺼짐'}</span>
+          <button class="refresh-btn" onclick="toggleFeature('${f.key}')"${f.soon && !on ? ' disabled title="화면을 만든 뒤 켤 수 있습니다"' : ''}>${on ? '끄기' : '켜기'}</button>
+        </div>`;
+      }).join('') + `<div style="font-size:11.5px;color:#a0aec0;margin-top:8px;">만족도 조사는 📋 만족도 탭에서 회차별로 열고 닫습니다. 열려 있으면 재학생 "오늘 할 일"에 자동으로 뜹니다.</div>`;
+    } catch (e) { box.innerHTML = '<div class="empty-history">⚠️ 불러오기 실패: ' + escapeHtmlSafe(e.message) + '</div>'; }
+  }
+  async function toggleFeature(key) {
+    const f = FEATURE_LIST.find(x => x.key === key); if (!f) return;
+    const next = !_features[key];
+    if (!await customConfirm({ title: `${f.name} ${next ? '켜기' : '끄기'}`,
+      message: `학생 앱에서 <b>${f.name}</b>을(를) ${next ? '보이게' : '숨기게'} 합니다.<br><small style="color:#718096">기록·데이터는 그대로 남습니다.</small>`,
+      confirmText: next ? '켜기' : '끄기' })) return;
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      await setDoc(doc(db, 'app_config', 'features'), { [key]: next, updatedAt: new Date().toISOString() }, { merge: true });
+      await writeLog('update', 'app_config', 'features', `앱 기능 ${next ? '켬' : '끔'}: ${f.name}`);
+      loadFeatureToggles();
+    } catch (e) { alert('저장 실패: ' + e.message); }
   }
 
   // ── 🏆 운영 성과 (보고서·공모전용) — 버튼을 누를 때만 집계 ──

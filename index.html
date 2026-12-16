@@ -232,6 +232,29 @@
     .btn-subscribe:active { transform: scale(0.98); }
     .btn-unsubscribe { background: var(--tk-surface); color: var(--tk-text-sub); border: 1px solid var(--tk-border); }
     .btn-unsubscribe:hover { background: var(--tk-bg); }
+    /* 오늘 할 일 — 할 일이 있을 때만 줄이 생긴다 (applyFeatures / showExamDday 가 .on 을 붙임) */
+    .todo-card { display: none; background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 12px 16px 4px; margin: 14px 0; }
+    .todo-card.on { display: block; }
+    .todo-k { font-size: 12px; color: var(--tk-text-sub); font-weight: 600; margin-bottom: 4px; }
+    .todo-row { display: none; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--tk-border); text-decoration: none; color: inherit; }
+    .todo-row.on { display: flex; }
+    .todo-k + .todo-row.on, .todo-card .todo-row.first { border-top: none; }
+    .todo-badge { font-size: 12px; font-weight: 800; border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
+    .todo-badge.red { background: #FDECEC; color: #B42318; }
+    .todo-badge.amber { background: #FEF3C7; color: #92400E; }
+    .todo-badge.blue { background: #E8F1FB; color: #15537F; }
+    .todo-t { flex: 1; font-size: 14px; font-weight: 600; min-width: 0; }
+    .todo-d { font-size: 12px; color: var(--tk-text-sub); white-space: nowrap; }
+    .todo-row .chev { color: #9CA3AF; }
+    /* 설정 시트 — 알림 상태·켜기/끄기·앱 설치·알림 진단을 여기로 모음 */
+    .settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .settings-head b { font-size: 18px; }
+    .settings-x { border: none; background: none; font-size: 18px; color: var(--tk-text-sub); cursor: pointer; padding: 4px 8px; }
+    .settings-list { border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); overflow: hidden; margin: 14px 0; }
+    .settings-row { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 13px 16px; background: var(--tk-surface); border: none; border-top: 1px solid var(--tk-border); font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: none; cursor: pointer; text-align: left; }
+    .settings-row:first-child { border-top: none; }
+    #settingsOverlay #installBanner { padding: 13px 16px; }
+    .footer a { color: inherit; }
     .notice { background: var(--tk-primary-soft); border: none; border-radius: var(--tk-radius); padding: 14px 16px; margin: 14px 0; font-size: 13px; line-height: 1.7; color: var(--tk-text-sub); }
     .notice strong { color: var(--tk-primary-dark); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; }
     .steps { margin: 14px 0; background: var(--tk-surface); border-radius: var(--tk-radius-lg); padding: 8px 18px; border: 1px solid var(--tk-border); }
@@ -593,256 +616,57 @@
       <div class="user-name" id="userNameDisplay"></div>
       <div class="user-grade" id="userGradeDisplay"></div>
     </div>
-    <button class="edit-btn" onclick="showModal()">정보 수정</button>
+    <button class="edit-btn" onclick="openSettings()">⚙️ 설정</button>
   </div>
-</div>
-<div class="user-float" id="installBanner" style="margin-top:10px;">
-  <button class="install-banner-btn" onclick="checkAndShowInstallGuide(true)">
-    <svg class="ico" viewBox="0 0 24 24" style="stroke:#fff;"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
-    <span class="install-banner-text">
-      <strong>앱으로 설치하기</strong>
-      <small>홈화면에 추가하면 더 편해요</small>
-    </span>
-    <span class="install-banner-arrow">›</span>
-  </button>
 </div>
 <div class="container">
-  <div class="status-card" style="margin-top:14px;">
-    <div class="status-dot-wrap"><div class="status-dot" id="statusDot"></div></div>
-    <div class="status-info">
-      <div class="status-label">알림 수신 상태</div>
-      <div class="status-text" id="statusText">확인 중...</div>
-      <div class="status-sub" id="statusSub">잠시만 기다려주세요</div>
-    </div>
+  <!-- 오늘 할 일 — 할 일이 있을 때만 보인다.
+       D-day 줄은 아래 showExamDday 가 채우고(.on), 보강·설문 줄은 applyFeatures 가 켠다. -->
+  <div class="todo-card" id="todoCard">
+    <div class="todo-k">오늘 할 일</div>
+    <a class="todo-row" id="ddayCard" href="exam-schedule.html">
+      <span class="todo-badge red" id="ddayNum"></span><span class="todo-t" id="ddayTitle">-</span><span class="todo-d" id="ddayDate"></span></a>
+    <a class="todo-row" id="todoMakeup" href="makeup.html">
+      <span class="todo-badge amber">보강</span><span class="todo-t">보강 과제 · 응시와 과제 제출</span><span class="chev">›</span></a>
+    <a class="todo-row" id="todoSurvey" href="survey.html">
+      <span class="todo-badge blue">설문</span><span class="todo-t">만족도 조사가 열렸어요</span><span class="chev">›</span></a>
   </div>
-  <!-- 가장 가까운 일정 — 재학생 메뉴일 때만 보인다 (JS가 .on 을 붙인다) -->
-  <a class="dday-card" id="ddayCard" href="exam-schedule.html">
-    <div class="k">가장 가까운 일정</div>
-    <div class="t" id="ddayTitle">-</div>
-    <div class="r"><div class="d" id="ddayDate"></div><div class="num" id="ddayNum"></div></div>
-  </a>
 
   <div class="section-title">메뉴</div>
-  <!-- 재학생 메뉴
-       ⚠️ 아이콘은 이모지 대신 인라인 SVG 를 쓴다.
-          이모지는 안드로이드·아이폰·윈도우가 각각 다르게 그려서 화면이 통제되지 않고,
-          3D 광택과 높은 채도 때문에 캐주얼하게 읽힌다.
-          외부 아이콘 라이브러리를 부르면 로딩이 하나 늘어나므로 코드에 직접 넣었다. -->
-  <div id="menuStudent" style="display:none;">
-    <div class="info-grid">
-      <a class="info-card" href="notice.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span>
-        <div class="label">공지사항</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="library.html">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-library"/></svg></span>
-        <div class="label">자료실</div><div class="value">바로가기</div></a>
-      <a class="info-card calendar-card" href="calendar.html">
-        <span class="ibox t-time"><svg class="ico"><use href="#i-calendar"/></svg></span>
-        <div class="label">학사 일정</div><div class="value">캘린더</div></a>
-      <a class="info-card exam-card" href="exam.html">
-        <span class="ibox t-eval"><svg class="ico"><use href="#i-exam"/></svg></span>
-        <div class="label">모의시험</div><div class="value">외부평가 대비</div></a>
-    </div>
-
-    <div class="section-title">참여 · 문의</div>
-    <div class="menu-rows">
-      <a class="menu-row" href="survey.html">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-survey"/></svg></span>
-        <div><div class="label">훈련 만족도 조사</div><div class="value">설문 참여하기</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="consulting.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-chat"/></svg></span>
-        <div><div class="label">1:1 상담</div><div class="value">궁금한 점이나 어려운 점을 알려주세요</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="feedback.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-inbox"/></svg></span>
-        <div><div class="label">익명 의견함</div><div class="value">이름 없이 의견·건의 보내기</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="notification-check.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-bell"/></svg></span>
-        <div><div class="label">알림 진단</div><div class="value">알림이 안 올 때</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-school"/></svg></span>
-        <div><div class="label">안산대학교 홈페이지</div><div class="value">입학 안내</div></div>
-        <span class="chev">›</span></a>
-    </div>
-  </div>
-  <!-- 교·강사 메뉴 -->
-  <div id="menuTeacher" style="display:none;">
-    <a class="info-card full lead-card" href="library.html">
-      <span class="ibox t-lead"><svg class="ico"><use href="#i-docs"/></svg></span>
-      <div class="label">수업 운영 · 평가 안내</div><div class="value">교·강사 자료실</div></a>
-    <div class="info-grid">
-      <a class="info-card" href="notice.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span>
-        <div class="label">공지사항</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="calendar.html">
-        <span class="ibox t-time"><svg class="ico"><use href="#i-calendar"/></svg></span>
-        <div class="label">학사 일정</div><div class="value">캘린더</div></a>
-      <a class="info-card" href="exam.html">
-        <span class="ibox t-eval"><svg class="ico"><use href="#i-exam"/></svg></span>
-        <div class="label">외부평가 문제</div><div class="value">출제 범위·난이도</div></a>
-      <a class="info-card examsched-card" href="exam-schedule.html">
-        <span class="ibox t-time"><svg class="ico"><use href="#i-dday"/></svg></span>
-        <div class="label">다가오는 일정</div><div class="value">D-day 확인</div></a>
-    </div>
-    <div class="section-title">참여 · 문의</div>
-    <div class="menu-rows">
-      <a class="menu-row" href="consulting.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-chat"/></svg></span>
-        <div><div class="label">센터에 문의하기</div><div class="value">수업 운영 중 필요한 사항을 알려주세요</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="feedback.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-inbox"/></svg></span>
-        <div><div class="label">익명 의견함</div><div class="value">이름 없이 의견·건의 보내기</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="notification-check.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-bell"/></svg></span>
-        <div><div class="label">알림 진단</div><div class="value">알림이 안 올 때</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-school"/></svg></span>
-        <div><div class="label">안산대학교 홈페이지</div><div class="value">입학 안내</div></div>
-        <span class="chev">›</span></a>
-    </div>
-  </div>
-  <!-- 졸업생 메뉴 -->
-  <div id="menuGraduate" style="display:none;">
-    <div class="info-grid">
-      <a class="info-card" href="notice.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span>
-        <div class="label">공지사항</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="library.html">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-library"/></svg></span>
-        <div class="label">자료실</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="calendar.html">
-        <span class="ibox t-time"><svg class="ico"><use href="#i-calendar"/></svg></span>
-        <div class="label">학사 일정</div><div class="value">학교·동문 행사</div></a>
-      <a class="info-card" href="exam.html">
-        <span class="ibox t-eval"><svg class="ico"><use href="#i-exam"/></svg></span>
-        <div class="label">외부평가 문제</div><div class="value">풀이 · 복습하기</div></a>
-      <a class="info-card" href="companies.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-building"/></svg></span>
-        <div class="label">학습기업</div><div class="value">디렉토리</div></a>
-      <a class="info-card" href="jobs.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-job"/></svg></span>
-        <div class="label">취업 정보</div><div class="value">바로가기</div></a>
-    </div>
-    <div class="section-title">참여 · 문의</div>
-    <div class="menu-rows">
-      <a class="menu-row" href="consulting.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-chat"/></svg></span>
-        <div><div class="label">1:1 상담</div><div class="value">궁금한 점이나 어려운 점을 알려주세요</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="feedback.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-inbox"/></svg></span>
-        <div><div class="label">익명 의견함</div><div class="value">이름 없이 의견·건의 보내기</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="notification-check.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-bell"/></svg></span>
-        <div><div class="label">알림 진단</div><div class="value">알림이 안 올 때</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-school"/></svg></span>
-        <div><div class="label">안산대학교 홈페이지</div><div class="value">입학 안내</div></div>
-        <span class="chev">›</span></a>
-    </div>
-  </div>
-  <!-- 예비 신입생 메뉴 -->
-  <div id="menuProspect" style="display:none;">
-    <a class="info-card full lead-card" href="apply.html">
-      <span class="ibox t-lead"><svg class="ico"><use href="#i-apply"/></svg></span>
-      <div class="label">일학습병행 참여 신청</div><div class="value">온라인으로 신청서 제출하기</div></a>
-    <div class="info-grid">
-      <a class="info-card" href="files/ebook/안산대학교_일학습병행_학생용_배포본.html">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-ebook"/></svg></span>
-        <div class="label">소개 자료</div><div class="value">일학습병행이란</div></a>
-      <a class="info-card" href="departments.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-school"/></svg></span>
-        <div class="label">학과 소개</div><div class="value">어떤 학과가 있나</div></a>
-      <a class="info-card" href="notice.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span>
-        <div class="label">공지사항</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="library.html">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-library"/></svg></span>
-        <div class="label">자료실</div><div class="value">바로가기</div></a>
-    </div>
-    <div class="section-title">참여 · 문의</div>
-    <div class="menu-rows">
-      <a class="menu-row" href="consulting.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-chat"/></svg></span>
-        <div><div class="label">1:1 상담</div><div class="value">궁금한 점이 있으면 편하게 문의해주세요</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="notification-check.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-bell"/></svg></span>
-        <div><div class="label">알림 진단</div><div class="value">알림이 안 올 때</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-school"/></svg></span>
-        <div><div class="label">안산대학교 홈페이지</div><div class="value">입학 안내</div></div>
-        <span class="chev">›</span></a>
-    </div>
-  </div>
-  <!-- 학습기업 전담인력 메뉴 -->
-  <div id="menuCompany" style="display:none;">
-    <a class="info-card full lead-card" href="company.html">
-      <span class="ibox t-lead"><svg class="ico"><use href="#i-docs"/></svg></span>
-      <div class="label">학습기업 학습일지 관리</div><div class="value">의견서 · 면담일지 · 월별 확인서 · 내부평가지</div></a>
-    <div class="info-grid">
-      <a class="info-card" href="notice.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span>
-        <div class="label">공지사항</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="library.html">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-library"/></svg></span>
-        <div class="label">자료실</div><div class="value">바로가기</div></a>
-      <a class="info-card" href="calendar.html">
-        <span class="ibox t-time"><svg class="ico"><use href="#i-calendar"/></svg></span>
-        <div class="label">학사 일정</div><div class="value">캘린더</div></a>
-      <a class="info-card examsched-card" href="exam-schedule.html">
-        <span class="ibox t-time"><svg class="ico"><use href="#i-dday"/></svg></span>
-        <div class="label">다가오는 일정</div><div class="value">D-day 확인</div></a>
-    </div>
-    <div class="section-title">안내 · 문의</div>
-    <div class="menu-rows">
-      <a class="menu-row" href="files/ebook/안산대학교_일학습병행_기업용_배포본.html" target="_blank" rel="noopener noreferrer">
-        <span class="ibox t-learn"><svg class="ico"><use href="#i-ebook"/></svg></span>
-        <div><div class="label">기업용 소개 자료</div><div class="value">학습기업 안내를 한눈에</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="consulting.html">
-        <span class="ibox t-info"><svg class="ico"><use href="#i-chat"/></svg></span>
-        <div><div class="label">센터에 문의하기</div><div class="value">궁금한 점을 남겨주세요</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="notification-check.html">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-bell"/></svg></span>
-        <div><div class="label">알림 진단</div><div class="value">알림이 안 올 때</div></div>
-        <span class="chev">›</span></a>
-      <a class="menu-row" href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">
-        <span class="ibox t-etc"><svg class="ico"><use href="#i-school"/></svg></span>
-        <div><div class="label">안산대학교 홈페이지</div><div class="value">입학 안내</div></div>
-        <span class="chev">›</span></a>
-    </div>
-  </div>
-  <button class="btn-main btn-subscribe" id="subscribeBtn" onclick="subscribeNotification()">알림 받기 시작</button>
-  <button class="btn-main btn-unsubscribe" id="unsubscribeBtn" onclick="unsubscribeNotification()" style="display:none;">알림 끄기</button>
-  <div class="notice"><strong>안내</strong>알림을 허용하면 학교 공지사항 및 안내 사항 알림을 보내드립니다.</div>
-  <div class="section-title" style="margin-top:20px;">사용 방법</div>
-  <div class="steps">
-    <div class="step-item"><div class="step-num">1</div><div class="step-text"><strong>알림 받기 시작</strong> 버튼을 누르고 알림을 허용해주세요</div></div>
-    <div class="step-item"><div class="step-num">2</div><div class="step-text">학교 공지사항 및 안내사항이 <strong>핸드폰 알림창</strong>에 알림이 옵니다</div></div>
-    <div class="step-item"><div class="step-num">3</div><div class="step-text">문의사항은 <strong>센터 담당자</strong>에게 연락주세요</div></div>
-  </div>
-  <div class="footer">AU 일학습병행 공동훈련센터 · Powered by OneSignal</div>
+  <!-- 카테고리별 메뉴 — 내용은 스크립트의 MENU_CONFIG 한 곳에서 그린다 (renderMenus).
+       ⚠️ 메뉴를 고칠 때는 여기 말고 MENU_CONFIG 를 고친다.
+       ⚠️ 아이콘은 이모지 대신 인라인 SVG(#i-…)를 쓴다. 기기마다 다르게 그려지는 걸 막기 위해. -->
+  <div id="menuStudent" style="display:none;"></div>
+  <div id="menuTeacher" style="display:none;"></div>
+  <div id="menuGraduate" style="display:none;"></div>
+  <div id="menuProspect" style="display:none;"></div>
+  <div id="menuCompany" style="display:none;"></div>
+  <div class="footer"><a href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">안산대학교 홈페이지</a> · AU 일학습병행 공동훈련센터</div>
 </div>
 <div class="toast" id="toast"></div>
 
-<!-- 보강 과제 — 알림 종 바로 아래 뜨는 동그란 버튼.
-     재학생에게만 보이고(applyMenuByCategory 에서 켬), 보강이 끝나면
-     아래 MAKEUP_ON 을 false 로 바꾸면 사라진다. -->
-<a class="fab-makeup" id="makeupFab" href="makeup.html" aria-label="보강 과제" title="보강 과제">
-  <span class="fab-ico"><svg viewBox="0 0 24 24"><use href="#i-exam"/></svg></span>
-  <span class="fab-cap">보강</span>
-</a>
+<!-- ⚙️ 설정 시트 — 알림 상태·켜기/끄기, 내 정보 수정, 앱 설치, 알림 진단 -->
+<div class="modal-overlay" id="settingsOverlay" style="display:none;" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="settings-head"><b>설정</b><button class="settings-x" onclick="closeSettings()" aria-label="닫기">✕</button></div>
+    <div class="status-card">
+      <div class="status-dot-wrap"><div class="status-dot" id="statusDot"></div></div>
+      <div class="status-info">
+        <div class="status-label">알림 수신 상태</div>
+        <div class="status-text" id="statusText">확인 중...</div>
+        <div class="status-sub" id="statusSub">잠시만 기다려주세요</div>
+      </div>
+    </div>
+    <button class="btn-main btn-subscribe" id="subscribeBtn" onclick="subscribeNotification()">알림 받기 시작</button>
+    <button class="btn-main btn-unsubscribe" id="unsubscribeBtn" onclick="unsubscribeNotification()" style="display:none;">알림 끄기</button>
+    <div class="settings-list">
+      <button class="settings-row" onclick="closeSettings(); showModal()">내 정보 수정<span>›</span></button>
+      <button class="settings-row" id="installBanner" onclick="closeSettings(); checkAndShowInstallGuide(true)">앱으로 설치하기 <small style="font-weight:400;color:var(--tk-text-sub);">홈화면에 추가하면 더 편해요</small><span>›</span></button>
+      <a class="settings-row" href="notification-check.html">알림이 안 올 때 (알림 진단)<span>›</span></a>
+    </div>
+    <div class="notice" style="margin:0;"><strong>안내</strong>알림을 허용하면 학교 공지사항과 안내 사항을 핸드폰 알림으로 보내드립니다. 문의는 센터 담당자에게 연락주세요.</div>
+  </div>
+</div>
 <script>
   let selectedGrade = null;
 
@@ -1379,42 +1203,160 @@
     document.getElementById('userGradeDisplay').innerHTML = badgeHtml + gradeText;
   }
 
-  // ============ 카테고리별 메뉴 표시 ============
-  // 보강 기간이 끝나면 이 값만 false 로 바꾸면 버튼이 사라진다.
-  const MAKEUP_ON = true;
+  // ============ 카테고리별 메뉴 — 한 곳(MENU_CONFIG)에서 관리 ============
+  // 메뉴를 추가·수정할 때는 여기만 고친다. 화면은 renderMenus() 가 그린다.
+  //  lead : 맨 위 큰 카드 / grid : 4칸 타일 / extra : 타일 아래 넓은 카드 / rows : 아래 목록
+  //  feature : 관리자 "기능 켜기·끄기"에서 켜져 있을 때만 보임 (app_config/features)
+  const MI = {
+    notice:   { href:'notice.html',  box:'t-info',  icon:'i-notice',   label:'공지사항', value:'바로가기' },
+    library:  { href:'library.html', box:'t-learn', icon:'i-library',  label:'자료실',   value:'바로가기' },
+    calendar: { href:'calendar.html', box:'t-time', icon:'i-calendar', label:'일정',     value:'캘린더', cls:'calendar-card' },
+    dday:     { href:'exam-schedule.html', box:'t-time', icon:'i-dday', label:'다가오는 일정', value:'D-day 확인', cls:'examsched-card' },
+    consult:  { href:'consulting.html', box:'t-info', icon:'i-chat',   label:'1:1 상담', value:'궁금한 점이나 어려운 점을 알려주세요' },
+    feedback: { href:'feedback.html', box:'t-etc',  icon:'i-inbox',   label:'익명 의견함', value:'이름 없이 의견·건의 보내기' },
+  };
+  const MENU_CONFIG = {
+    student: {
+      grid: [ MI.notice, MI.library, MI.calendar,
+              { href:'exam.html', box:'t-eval', icon:'i-exam', label:'외부평가 연습', value:'모의시험', cls:'exam-card' } ],
+      extra: [ { feature:'helper', href:'helper.html', box:'t-info', icon:'i-chat', label:'사회생활 도우미', value:'말 다듬기 · 직장생활 연습 · 내 권리 · 선배에게 묻기', isNew:true } ],
+      rowsTitle: '센터에 말하기',
+      rows: [ MI.consult, MI.feedback ],
+    },
+    teacher: {
+      lead: { href:'library.html', box:'t-lead', icon:'i-docs', label:'수업 운영 · 평가 안내', value:'교·강사 자료실' },
+      grid: [ MI.notice, MI.calendar,
+              { href:'exam.html', box:'t-eval', icon:'i-exam', label:'외부평가 문제', value:'출제 범위·난이도' }, MI.dday ],
+      rowsTitle: '센터에 말하기',
+      rows: [ { ...MI.consult, label:'센터에 문의하기', value:'수업 운영 중 필요한 사항을 알려주세요' }, MI.feedback ],
+    },
+    graduate: {
+      grid: [ MI.notice, MI.library, { ...MI.calendar, value:'학교·동문 행사', cls:'' },
+              { href:'exam.html', box:'t-eval', icon:'i-exam', label:'외부평가 문제', value:'풀이 · 복습하기' },
+              { href:'companies.html', box:'t-etc', icon:'i-building', label:'학습기업', value:'디렉토리' },
+              { href:'jobs.html', box:'t-etc', icon:'i-job', label:'취업 정보', value:'바로가기' } ],
+      rowsTitle: '센터에 말하기',
+      rows: [ MI.consult, MI.feedback ],
+    },
+    prospect: {
+      lead: { href:'apply.html', box:'t-lead', icon:'i-apply', label:'일학습병행 참여 신청', value:'온라인으로 신청서 제출하기' },
+      grid: [ { href:'files/ebook/안산대학교_일학습병행_학생용_배포본.html', box:'t-learn', icon:'i-ebook', label:'소개 자료', value:'일학습병행이란' },
+              { href:'departments.html', box:'t-etc', icon:'i-school', label:'학과 소개', value:'어떤 학과가 있나' },
+              MI.notice, MI.library ],
+      extra: [ { feature:'jobTaste', href:'job-taste.html', box:'t-learn', icon:'i-ebook', label:'직무 미리 체험', value:'호텔 · 외식업체 · 일반기업 — 나와 맞는 일터 찾기', isNew:true } ],
+      rowsTitle: '센터에 말하기',
+      rows: [ { ...MI.consult, label:'입학 상담', value:'궁금한 점을 편하게 물어보세요' } ],
+    },
+    company: {
+      lead: { href:'company.html', box:'t-lead', icon:'i-docs', label:'학습기업 학습일지 관리', value:'의견서 · 면담일지 · 월별 확인서 · 내부평가지' },
+      grid: [ MI.notice, MI.library, MI.calendar, MI.dday ],
+      rowsTitle: '안내 · 문의',
+      rows: [ { href:'files/ebook/안산대학교_일학습병행_기업용_배포본.html', box:'t-learn', icon:'i-ebook', label:'기업용 소개 자료', value:'학습기업 안내를 한눈에', blank:true },
+              { ...MI.consult, label:'센터에 문의하기', value:'궁금한 점을 남겨주세요' } ],
+    },
+  };
+  const MENU_IDS = { student:'menuStudent', graduate:'menuGraduate', prospect:'menuProspect', company:'menuCompany', teacher:'menuTeacher' };
+
+  function _menuAttrs(it) {
+    const blank = it.blank ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const feat = it.feature ? ` data-feature="${it.feature}" style="display:none;"` : '';
+    return `href="${it.href}"${blank}${feat}`;
+  }
+  function _ico(it) { return `<span class="ibox ${it.box}"><svg class="ico"><use href="#${it.icon}"/></svg></span>`; }
+  const _newTag = '<span style="font-size:11px;background:#E8F1FB;color:#15537F;border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:700;">NEW</span>';
+
+  function renderMenus() {
+    Object.entries(MENU_CONFIG).forEach(([cat, m]) => {
+      const box = document.getElementById(MENU_IDS[cat]);
+      if (!box) { console.warn('[menu] 상자 없음:', cat); return; }
+      let h = '';
+      if (m.lead) h += `<a class="info-card full lead-card" ${_menuAttrs(m.lead)}>${_ico(m.lead)}<div class="label">${m.lead.label}</div><div class="value">${m.lead.value}</div></a>`;
+      h += '<div class="info-grid">' + m.grid.map(it =>
+        `<a class="info-card${it.cls ? ' ' + it.cls : ''}" ${_menuAttrs(it)}>${_ico(it)}<div class="label">${it.label}</div><div class="value">${it.value}</div></a>`).join('') + '</div>';
+      (m.extra || []).forEach(it => {
+        h += `<a class="info-card full" ${_menuAttrs(it)}><div style="display:flex;align-items:center;gap:10px;">${_ico(it)}<div style="flex:1;min-width:0;"><div class="label">${it.label}${it.isNew ? _newTag : ''}</div><div class="value">${it.value}</div></div><span class="chev">›</span></div></a>`;
+      });
+      if (m.rows && m.rows.length) {
+        h += `<div class="section-title">${m.rowsTitle}</div><div class="menu-rows">` + m.rows.map(it =>
+          `<a class="menu-row" ${_menuAttrs(it)}>${_ico(it)}<div><div class="label">${it.label}</div><div class="value">${it.value}</div></div><span class="chev">›</span></a>`).join('') + '</div>';
+      }
+      box.innerHTML = h;
+    });
+  }
+  // ⚠️ 아래 모듈 스크립트(showExamDday)가 .examsched-card 를 찾기 전에 그려야 하므로 즉시 실행한다.
+  try { renderMenus(); } catch (e) { console.error('[menu] 그리기 실패', e); }
+
+  // ============ 기능 켜기·끄기 (관리자 → app_config/features) ============
+  // 문서가 없거나 못 읽으면 기본값을 쓴다. 보강은 2026-12 현재 기본 '켜짐'.
+  const FEATURES_DEFAULT = { makeup: true, helper: false, jobTaste: false };
+  let FEATURES = { ...FEATURES_DEFAULT };
+  try { Object.assign(FEATURES, JSON.parse(localStorage.getItem('appFeatures') || '{}')); } catch (e) {}
+  let SURVEY_OPEN = false;
+  let CURRENT_CAT = '';
+
+  function refreshTodo() {
+    const card = document.getElementById('todoCard');
+    if (!card) return;
+    const rows = [...card.querySelectorAll('.todo-row')];
+    rows.forEach(r => r.classList.remove('first'));
+    const on = rows.filter(r => r.classList.contains('on'));
+    if (on[0]) on[0].classList.add('first');
+    card.classList.toggle('on', on.length > 0);
+  }
+  window.refreshTodo = refreshTodo;
+
+  function applyFeatures() {
+    document.querySelectorAll('[data-feature]').forEach(el => {
+      el.style.display = FEATURES[el.dataset.feature] ? '' : 'none';
+    });
+    const isStudent = CURRENT_CAT === 'student';
+    document.getElementById('todoMakeup')?.classList.toggle('on', isStudent && !!FEATURES.makeup);
+    document.getElementById('todoSurvey')?.classList.toggle('on', isStudent && SURVEY_OPEN);
+    refreshTodo();
+  }
+
+  async function loadFeatures() {
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      const f = await getDoc(doc(db, 'app_config', 'features'));
+      if (f.exists()) {
+        const d = f.data(); FEATURES = { ...FEATURES_DEFAULT };
+        Object.keys(FEATURES_DEFAULT).forEach(k => { if (typeof d[k] === 'boolean') FEATURES[k] = d[k]; });
+        try { localStorage.setItem('appFeatures', JSON.stringify(FEATURES)); } catch (e) {}
+      }
+      // 만족도 조사 — 관리자 📋 만족도 탭에서 하나라도 '열기' 되어 있으면 오늘 할 일에 띄운다
+      const ids = ['initial', 'round1', 'round2', 'round3', 'round4'];
+      const docs = await Promise.all(ids.map(id => getDoc(doc(db, 'surveyConfig', id)).catch(() => null)));
+      SURVEY_OPEN = docs.some(x => x && x.exists() && x.data().open === true);
+    } catch (e) { console.warn('[features] 불러오기 실패 — 기본값 사용', e); }
+    applyFeatures();
+  }
 
   function applyMenuByCategory(category) {
     // ⚠️ 메뉴 하나가 없어도 나머지가 멈추면 안 된다.
-    //    예전에 요소 하나가 빠져 여기서 오류가 나는 바람에
-    //    "숨기기"까지만 실행되고 "보여주기"에 도달하지 못해
-    //    모든 카테고리가 빈 화면이 된 적이 있다.
-    const MENUS = {
-      student:  'menuStudent',
-      graduate: 'menuGraduate',
-      prospect: 'menuProspect',
-      company:  'menuCompany',
-      teacher:  'menuTeacher'
-    };
-    Object.values(MENUS).forEach(id => {
+    //    예전에 요소 하나가 빠져 여기서 오류가 나는 바람에 모든 카테고리가 빈 화면이 된 적이 있다.
+    Object.values(MENU_IDS).forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
       else console.warn('[menu] 요소 없음:', id);
     });
-    // ⚠️ 'grid' 로 못 박지 않는다. 재학생 메뉴는 타일(info-grid)과 목록(menu-rows)을
-    //    같이 담는 바깥 상자라 block 이어야 하고, 나머지는 CSS 에서 이미 grid 다.
-    //    인라인 display 를 지워서 각자의 CSS 가 결정하게 둔다.
-    const mine = document.getElementById(MENUS[category] || '');
+    // ⚠️ 'grid' 로 못 박지 않는다. 바깥 상자는 block 이고 안쪽 info-grid 가 CSS 에서 grid 다.
+    const mine = document.getElementById(MENU_IDS[category] || '');
     if (mine) mine.style.display = '';
     else console.warn('[menu] 표시할 메뉴를 찾지 못함:', category);
+    CURRENT_CAT = category;
 
-    // 가장 가까운 일정 카드는 재학생 화면에서만 (다른 유형은 메뉴 안 타일로 본다)
+    // 가장 가까운 일정(D-day)은 재학생의 "오늘 할 일"에만 (다른 유형은 메뉴 타일로 본다)
     const dd = document.getElementById('ddayCard');
     if (dd) dd.classList.toggle('on', category === 'student' && !!dd.dataset.filled);
-
-    // 보강 과제 버튼 — 재학생에게만. 보강이 끝나면 MAKEUP_ON 을 false 로.
-    const fab = document.getElementById('makeupFab');
-    if (fab) fab.classList.toggle('on', MAKEUP_ON && category === 'student');
+    applyFeatures();
   }
+
+  // ============ ⚙️ 설정 시트 ============
+  function openSettings() { document.getElementById('settingsOverlay').style.display = 'flex'; }
+  function closeSettings() { document.getElementById('settingsOverlay').style.display = 'none'; }
 
   function showToast(msg, type = 'info') {
     const t = document.getElementById('toast');
@@ -1423,17 +1365,9 @@
     setTimeout(() => t.classList.remove('show'), 3500);
   }
 
-  // Phase B: 알림 OFF 배너 클릭 핸들러 — 알림 받기 버튼으로 스크롤 + 강조
-  window.handleNotifBannerClick = function() {
-    const btn = document.getElementById('subscribeBtn');
-    if (!btn) return;
-    btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    // 빨간 테두리 깜빡임 효과
-    btn.style.transition = 'box-shadow 0.3s';
-    btn.style.boxShadow = '0 0 0 4px #FF3B30';
-    setTimeout(() => { btn.style.boxShadow = '0 0 0 8px rgba(255,59,48,0.2)'; }, 400);
-    setTimeout(() => { btn.style.boxShadow = ''; }, 2200);
-  };
+  // 알림 OFF 띠를 누르면 곧바로 알림 허용을 요청한다.
+  // (예전엔 아래쪽 "알림 받기 시작" 버튼으로 스크롤했는데, 그 버튼은 ⚙️ 설정 안으로 옮겼다)
+  window.handleNotifBannerClick = function() { subscribeNotification(); };
 
   // ============ 알림 상태 ============
   function updateStatus(subscribed) {
@@ -1564,6 +1498,7 @@
     //    설치 안 하면 공지·자료실·상담까지 전부 못 보게 되어 이탈이 컸다.
     //    이제는 막지 않는다. 설치 안내는 위쪽 띠(device-check.js)로만 한다.
     updateInstallBanner();
+    loadFeatures();
     const saved = localStorage.getItem('userInfo');
     if (saved) {
       const info = JSON.parse(saved);
@@ -1664,6 +1599,7 @@
         ddayCard.dataset.filled = '1';
         // 메뉴 표시가 이미 끝난 뒤에 자료가 도착할 수 있다 → 재학생이면 여기서 켠다
         if (document.getElementById('menuStudent')?.style.display !== 'none') ddayCard.classList.add('on');
+        if (window.refreshTodo) window.refreshTodo();
       }
     } catch(e) { /* 실패해도 카드는 그대로 노출 */ }
   })();
