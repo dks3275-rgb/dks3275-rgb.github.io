@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>직장생활 리허설 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<script src="device-check.js" data-auto-block></script>
+<script src="dark-mode.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root {
+    --tk-bg: #F2F4F6; --tk-surface: #FFFFFF; --tk-text: #191F28; --tk-text-sub: #4E5968; --tk-text-muted: #8B95A1;
+    --tk-border: #E5E8EB; --tk-primary: #1A6FB3; --tk-primary-dark: #15537F; --tk-primary-soft: #E9F1F8;
+    --tk-radius: 14px; --tk-radius-lg: 20px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--tk-bg); min-height: 100vh; color: var(--tk-text); }
+  .header { background: #1F2D4A; padding: 14px 16px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  .back-btn { background: var(--tk-bg); color: var(--tk-text); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; text-decoration: none; border: none; cursor: pointer; }
+  .header h1 { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: -0.4px; }
+  .container { max-width: 600px; margin: 0 auto; padding: 18px 16px 120px; }
+  .info { background: var(--tk-primary-soft); color: var(--tk-primary-dark); border-radius: var(--tk-radius); padding: 13px 16px; font-size: 12.5px; line-height: 1.65; margin-bottom: 14px; }
+  .scene { display: flex; gap: 12px; align-items: center; background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 15px; margin-bottom: 8px; cursor: pointer; width: 100%; text-align: left; font: inherit; color: inherit; }
+  .scene:hover { border-color: #C9D3DE; }
+  .scene .ic { width: 42px; height: 42px; border-radius: 12px; background: var(--tk-primary-soft); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .scene .t { display: block; font-size: 15px; font-weight: 700; }
+  .scene .s { display: block; font-size: 12.5px; color: var(--tk-text-sub); margin-top: 3px; }
+  .scene .who { font-size: 11px; font-weight: 700; background: #F1F3F5; color: #4E5968; border-radius: 6px; padding: 2px 7px; margin-left: 6px; }
+  .mission { background: #FFF8E6; border: 1px solid #F5E3B3; border-radius: var(--tk-radius); padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #6B4E0A; margin-bottom: 12px; }
+  .chat { display: flex; flex-direction: column; gap: 8px; }
+  .b { max-width: 82%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .b.ai { background: #fff; border: 1px solid var(--tk-border); align-self: flex-start; border-top-left-radius: 4px; }
+  .b.me { background: var(--tk-primary); color: #fff; align-self: flex-end; border-top-right-radius: 4px; }
+  .b .nm { display: block; font-size: 11px; font-weight: 700; color: var(--tk-text-muted); margin-bottom: 2px; }
+  .typing { color: var(--tk-text-muted); font-size: 13px; padding: 4px 6px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--tk-border); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .bar-in { max-width: 600px; margin: 0 auto; }
+  .bar-row { display: flex; gap: 6px; align-items: flex-end; }
+  .bar textarea { flex: 1; min-height: 42px; max-height: 110px; padding: 10px 12px; border: 1px solid var(--tk-border); border-radius: 12px; font: inherit; font-size: 15px; resize: none; background: var(--tk-bg); }
+  .ibtn { width: 42px; height: 42px; border-radius: 12px; border: none; background: var(--tk-bg); font-size: 18px; cursor: pointer; flex-shrink: 0; }
+  .ibtn.send { background: var(--tk-primary); color: #fff; }
+  .ibtn.rec { background: #FDECEC; }
+  .bar-sub { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 12px; color: var(--tk-text-muted); }
+  .link { border: none; background: none; color: var(--tk-primary); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .err { color: #C7242E; font-size: 12.5px; margin-top: 6px; }
+  .card { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 18px; margin-bottom: 10px; }
+  .card h2 { font-size: 15px; margin-bottom: 8px; }
+  .card li { font-size: 14px; line-height: 1.7; color: var(--tk-text-sub); margin-left: 18px; }
+  .try { background: #FEE500; border-radius: 4px 16px 16px 16px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+  .ck { display: flex; gap: 8px; font-size: 13.5px; padding: 6px 0; border-top: 1px solid #F1F3F5; color: var(--tk-text-sub); }
+  .ck:first-of-type { border-top: none; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { border: none; border-radius: var(--tk-radius); padding: 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: var(--tk-primary); color: #fff; }
+  .btn.sub { background: #fff; color: var(--tk-text); border: 1px solid var(--tk-border); }
+  .help { background: #FFF1F1; border: 1px solid #FFD6D6; border-radius: var(--tk-radius-lg); padding: 16px; font-size: 14px; line-height: 1.6; color: #7A1F1F; }
+  .help a { display: block; text-align: center; background: #C7242E; color: #fff; border-radius: var(--tk-radius); padding: 13px; margin-top: 12px; font-weight: 700; text-decoration: none; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="helper.html" class="back-btn" id="backBtn" aria-label="뒤로">←</a>
+  <h1 id="hTitle">직장생활 리허설</h1>
+</div>
+
+<!-- ① 장면 고르기 -->
+<div class="container" id="vList">
+  <div class="info">
+    AI가 선배·매니저 역할을 맡아요. 실제처럼 대화해 보고, 끝나면 잘한 점과 보완할 점을 알려 드려요. 점수는 없어요.<br>
+    ⚠️ AI(구글 Gemini 무료)라 <b>대화 내용이 구글 서비스 개선에 쓰일 수 있어요.</b> 진짜 이름·회사 이름은 말하지 마세요.
+  </div>
+  <div id="sceneList"></div>
+</div>
+
+<!-- ② 대화 -->
+<div class="container hide" id="vChat">
+  <div class="mission" id="mission"></div>
+  <div class="chat" id="chat"></div>
+  <div class="typing hide" id="typing">상대가 말하는 중...</div>
+</div>
+<div class="bar hide" id="bar">
+  <div class="bar-in">
+    <div class="bar-row">
+      <button class="ibtn hide" id="micBtn" aria-label="말로 하기">🎤</button>
+      <textarea id="inp" rows="1" maxlength="300" placeholder="내가 할 말을 써 보세요"></textarea>
+      <button class="ibtn send" id="sendBtn" aria-label="보내기">↑</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="bar-sub"><span id="turnInfo"></span><button class="link" id="endBtn">끝내고 돌아보기</button></div>
+  </div>
+</div>
+
+<!-- ③ 돌아보기 -->
+<div class="container hide" id="vReview">
+  <div class="typing" id="reviewLoading">돌아보는 중...</div>
+  <div id="reviewBody" class="hide">
+    <div class="card"><h2>👍 잘한 점</h2><ul id="rGood"></ul></div>
+    <div class="card"><h2>🌱 보완할 점</h2><ul id="rImprove"></ul></div>
+    <div class="card"><h2>💬 다음엔 이렇게 말해 보기</h2><div class="try" id="rTry"></div></div>
+    <div class="card"><h2>✅ 확인한 것</h2><div id="rCheck"></div></div>
+  </div>
+  <div class="help hide" id="helpCard">
+    연습이 아니라 실제로 힘든 일이 있는 것 같아요. 혼자 감당하지 말고 <b>센터 담당자</b>와 이야기해 보세요.
+    센터 담당자가 이야기를 듣고 함께 방법을 찾아요.
+    <a href="consulting.html">센터에 알리기</a>
+  </div>
+  <div class="btns" style="margin-top:6px;">
+    <button class="btn sub" id="againBtn">다시 도전</button>
+    <button class="btn" id="otherBtn">다른 장면</button>
+  </div>
+  <p style="font-size:11.5px;color:var(--tk-text-muted);text-align:center;margin-top:10px;">AI의 조언은 연습용이에요. 실제 일터의 방식은 선배·현장교사에게 꼭 확인하세요.</p>
+</div>
+
+<script>
+  const WORKER_URL = 'https://damp-leaf-0c5c.dks3275.workers.dev';
+  const DAILY_MAX = 10, MAX_TURNS = 8;
+  // 장면 설정(상대 성격·숨은 체크리스트)은 서버에 있다. 여기엔 보여 줄 글만.
+  const SCENES = [
+    { id: 'mistake',    ic: '🙇', who: '선배',   t: '실수를 선배에게 보고하기', s: '방금 업무에서 실수를 했어요. 선배에게 알려야 해요.', first: '응, 왜? 나 지금 좀 바쁜데.' },
+    { id: 'absent',     ic: '🤒', who: '매니저', t: '아파서 결근 전화하기', s: '몸이 아파 오늘 출근이 어려워요. 출근 1시간 전이에요.', first: '여보세요, 이른 시간에 무슨 일이에요?' },
+    { id: 'askAgain',   ic: '❓', who: '선배',   t: '이해 안 된 지시 다시 묻기', s: '선배가 빠르게 지시했는데 일부를 이해 못 했어요.', first: '아까 말한 거 다 했지? 이제 다음 거 하면 돼.' },
+    { id: 'refuse',     ic: '🙅', who: '매니저', t: '추가 근무 정중하게 거절하기', s: '퇴근 직전, 2시간 더 해 달래요. 오늘은 학교 일정이 있어요.', first: '오늘 사람이 너무 부족해서 그런데, 2시간만 더 하고 갈 수 있지?' },
+    { id: 'firstDay',   ic: '👋', who: '선배',   t: '첫 출근 자기소개', s: '첫 출근 날, 팀원들 앞에서 자기소개를 해요. (가명으로 해도 돼요)', first: '오늘부터 같이 일하는 친구지? 다들 모였을 때 간단하게 소개 좀 해 볼래?' },
+    { id: 'afterScold', ic: '🤝', who: '선배',   t: '혼난 뒤 다시 말 걸기', s: '어제 실수로 혼났어요. 오늘 선배에게 먼저 말을 걸어 봐요.', first: '...어, 왔어?' },
+  ];
+  const PERSONAL = [/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/, /\d{6}[-\s]?[1-4]\d{6}/, /[\w.+-]+@[\w-]+\.[\w.]+/];
+  const $ = id => document.getElementById(id);
+  let cur = null, hist = [], busy = false;
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function usedToday() { try { const d = JSON.parse(localStorage.getItem('rehearseUse') || '{}'); return d.day === new Date().toDateString() ? d.n : 0; } catch (e) { return 0; } }
+  function addUse() { try { localStorage.setItem('rehearseUse', JSON.stringify({ day: new Date().toDateString(), n: usedToday() + 1 })); } catch (e) {} }
+
+  function view(v) {
+    ['vList', 'vChat', 'vReview'].forEach(id => $(id).classList.toggle('hide', id !== v));
+    $('bar').classList.toggle('hide', v !== 'vChat');
+    $('hTitle').textContent = v === 'vList' ? '직장생활 리허설' : cur ? cur.t : '';
+    window.scrollTo(0, 0);
+  }
+  $('backBtn').addEventListener('click', e => {
+    if (!$('vList').classList.contains('hide')) return;   // 목록에서는 허브로
+    e.preventDefault(); view('vList');
+  });
+
+  $('sceneList').innerHTML = SCENES.map(sc => `
+    <button class="scene" data-id="${sc.id}"><span class="ic">${sc.ic}</span>
+      <span style="flex:1;min-width:0;"><span class="t">${esc(sc.t)}<span class="who">${sc.who}</span></span><span class="s">${esc(sc.s)}</span></span>
+      <span style="color:#B0B8C1;font-size:20px;">›</span></button>`).join('');
+  $('sceneList').addEventListener('click', e => { const b = e.target.closest('.scene'); if (b) start(b.dataset.id); });
+
+  function start(id) {
+    if (usedToday() >= DAILY_MAX) { alert('오늘은 여기까지 연습할 수 있어요. 내일 다시 해 주세요.'); return; }
+    cur = SCENES.find(s => s.id === id); if (!cur) return;
+    addUse();
+    hist = [{ role: 'ai', text: cur.first }];
+    $('mission').innerHTML = `<b>상황</b> ${esc(cur.s)}<br><b>상대</b> ${cur.who} · 내 차례에 답해 보세요.`;
+    $('err').textContent = ''; $('inp').value = '';
+    render(); view('vChat'); $('inp').focus();
+  }
+  function render() {
+    $('chat').innerHTML = hist.map(m => m.role === 'ai'
+      ? `<div class="b ai"><span class="nm">${cur.who}</span>${esc(m.text)}</div>`
+      : `<div class="b me">${esc(m.text)}</div>`).join('');
+    const mine = hist.filter(m => m.role === 'me').length;
+    $('turnInfo').textContent = `${mine} / ${MAX_TURNS}번 말함`;
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  async function send() {
+    if (busy) return;
+    const t = $('inp').value.trim(); $('err').textContent = '';
+    if (!t) return;
+    if (PERSONAL.some(re => re.test(t))) { $('err').textContent = '전화번호·이메일 같은 개인정보는 빼고 말해 주세요.'; return; }
+    hist.push({ role: 'me', text: t }); $('inp').value = ''; render();
+    busy = true; $('typing').classList.remove('hide');
+    try {
+      const r = await fetch(WORKER_URL + '/rehearse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scene: cur.id, history: hist }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '다시 해 주세요.');
+      if (d.needHuman) { showHelp(); return; }
+      hist.push({ role: 'ai', text: d.reply }); render();
+      if (d.done) setTimeout(review, 900);
+    } catch (e) {
+      hist.pop(); render(); $('inp').value = t; $('err').textContent = e.message;
+    } finally { busy = false; $('typing').classList.add('hide'); }
+  }
+
+  async function review() {
+    if (!hist.some(m => m.role === 'me')) { view('vList'); return; }
+    view('vReview');
+    $('reviewLoading').classList.remove('hide'); $('reviewBody').classList.add('hide'); $('helpCard').classList.add('hide');
+    try {
+      const r = await fetch(WORKER_URL + '/rehearse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scene: cur.id, mode: 'review', history: hist }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '돌아보기에 실패했어요.');
+      $('rGood').innerHTML = (d.good || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>끝까지 대화를 이어 갔어요.</li>';
+      $('rImprove').innerHTML = (d.improve || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>크게 보완할 점이 없어요.</li>';
+      $('rTry').textContent = d.tryThis || '';
+      $('rCheck').innerHTML = (d.check || []).map(c => `<div class="ck"><span>${c.ok ? '✅' : '⬜'}</span><span>${esc(c.item)}</span></div>`).join('');
+      $('reviewBody').classList.remove('hide');
+    } catch (e) {
+      $('rGood').innerHTML = ''; $('reviewBody').classList.add('hide');
+      $('reviewLoading').textContent = '⚠️ ' + e.message; return;
+    }
+    $('reviewLoading').classList.add('hide');
+  }
+  function showHelp() {
+    view('vReview');
+    $('reviewLoading').classList.add('hide'); $('reviewBody').classList.add('hide'); $('helpCard').classList.remove('hide');
+  }
+
+  $('sendBtn').addEventListener('click', send);
+  $('inp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  $('endBtn').addEventListener('click', review);
+  $('againBtn').addEventListener('click', () => start(cur.id));
+  $('otherBtn').addEventListener('click', () => view('vList'));
+
+  // 🎤 말로 하기 — 휴대폰 음성 인식이 되는 기기에서만 버튼이 보인다
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    const mic = $('micBtn'); mic.classList.remove('hide');
+    let rec = null;
+    mic.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true;
+      mic.classList.add('rec'); mic.textContent = '⏺';
+      rec.onresult = e => { $('inp').value = Array.from(e.results).map(r => r[0].transcript).join(''); };
+      rec.onerror = () => { $('err').textContent = '음성을 알아듣지 못했어요. 글로 써 주세요.'; };
+      rec.onend = () => { rec = null; mic.classList.remove('rec'); mic.textContent = '🎤'; };
+      rec.start();
+    });
+  }
+</script>
+</body>
+</html>
