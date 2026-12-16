@@ -61,6 +61,20 @@
                       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
     .tab-nav button:hover { background: var(--light); color: var(--navy); }
     .tab-nav button.active { background: var(--ink-navy); color: white; font-weight: 700; }
+    .tab-group { font-size: 11px; font-weight: 700; color: #a0aec0; padding: 12px 12px 3px; letter-spacing: 0.3px; flex-shrink: 0; }
+    .tab-nav button.off { color: #a0aec0; }
+    /* 처리할 일 */
+    .home-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .home-metric { background: #F4F6FA; border-radius: 12px; padding: 14px; cursor: pointer; border: 2px solid transparent; transition: border-color .15s; }
+    .home-metric:hover { border-color: #CBD5E1; }
+    .home-metric .k { font-size: 12px; color: #718096; font-weight: 600; }
+    .home-metric .v { font-size: 26px; font-weight: 800; color: #1E293B; margin-top: 2px; }
+    .home-metric.hot .v { color: #B42318; }
+    .home-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0f0f0; font-size: 13.5px; }
+    .home-row:first-child { border-top: none; }
+    .home-row .t { flex: 1; font-weight: 600; }
+    .home-pill { font-size: 12px; font-weight: 700; border-radius: 100px; padding: 4px 10px; white-space: nowrap; }
+    @media (max-width: 600px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .header { margin-left: var(--sidebar-w); }
     .tab-content { margin-left: var(--sidebar-w); }
     /* 좁은 화면에서는 상단 가로 메뉴로 되돌린다 */
@@ -70,6 +84,7 @@
                  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
                  border-right: none; border-bottom: 2px solid var(--light); padding: 8px; }
       .tab-nav::before { display: none; }
+      .tab-group { display: none !important; }
       .tab-nav button { text-align: center; padding: 10px 4px; font-size: 12px; background: var(--light); }
       .header, .tab-content { margin-left: 0; }
     }
@@ -727,31 +742,56 @@
   <button class="fold-all-btn" id="foldAllBtn" onclick="toggleFoldAll()">⇅ 전체 접기</button>
 </div>
 <div class="tab-nav">
-  <button class="active" onclick="switchTab('stats', this)">📊 통계</button>
-  <button onclick="switchTab('push', this)">🔔 알림</button>
+  <button class="active" onclick="switchTab('home', this)">🏠 처리할 일</button>
+  <div class="tab-group">소통</div>
   <button onclick="switchTab('notice', this)">📢 공지</button>
+  <button onclick="switchTab('push', this)">🔔 알림</button>
   <button onclick="switchTab('scheduled', this)">⏰ 예약</button>
-  <button onclick="switchTab('survey', this)">📋 만족도</button>
   <button onclick="switchTab('consulting', this)">💬 상담<span class="tab-badge" id="badgeConsulting"></span></button>
+  <div class="tab-group">학생</div>
+  <button onclick="switchTab('members', this)">👥 가입자</button>
+  <button onclick="switchTab('apply', this)">📝 신청<span class="tab-badge" id="badgeApply"></span></button>
+  <button onclick="switchTab('survey', this)">📋 만족도</button>
+  <button onclick="switchTab('makeup', this)" id="navMakeup">🧪 보강</button>
+  <div class="tab-group">기업</div>
   <button onclick="switchTab('company', this)">🏢 기업</button>
   <button onclick="switchTab('docs', this)">📝 서류<span class="tab-badge" id="badgeDocs"></span></button>
   <button onclick="switchTab('training', this)">🗓️ 훈련운영</button>
-  <button onclick="switchTab('makeup', this)">🧪 보강</button>
-  <button onclick="switchTab('calendar', this)">📅 캘린더</button>
-  <button onclick="switchTab('members', this)">👥 가입자</button>
-  <button onclick="switchTab('apply', this)">📝 신청<span class="tab-badge" id="badgeApply"></span></button>
+  <div class="tab-group">자료</div>
   <button onclick="switchTab('library', this)">📚 자료실</button>
-  <button onclick="switchTab('logs', this)">📜 로그</button>
+  <button onclick="switchTab('calendar', this)">📅 캘린더</button>
+  <div class="tab-group">운영</div>
+  <button onclick="switchTab('stats', this)">📊 통계·성과</button>
+  <button onclick="switchTab('logs', this)">📜 로그·보안</button>
+  <button onclick="switchTab('features', this)">⚙️ 앱 메뉴·기능</button>
+  <div class="tab-group" id="navOffGroup" style="display:none;">꺼진 기능</div>
 </div>
 
 <!-- 통계 대시보드 탭 -->
-<div class="tab-content active" id="tab-stats">
+<!-- 🏠 처리할 일 — 관리자 첫 화면 -->
+<div class="tab-content active" id="tab-home">
   <div class="container">
     <div class="card">
-      <div class="card-title" style="margin-bottom:6px;">⚙️ 앱 기능 켜기·끄기</div>
-      <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 홈에 보일지 정합니다. 코드 수정 없이 바로 반영됩니다(학생이 앱을 다시 열 때).</div>
-      <div id="featureToggles"><div class="c-loading">불러오는 중...</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="card-title" style="margin:0;">🏠 처리할 일</div>
+        <button class="refresh-btn" onclick="loadHome(true)">🔄 새로고침</button>
+      </div>
+      <div class="home-grid">
+        <div class="home-metric" onclick="openTabByName('docs')"><div class="k">확인 안 한 기업 서류</div><div class="v" id="homeDocs">–</div></div>
+        <div class="home-metric" onclick="openTabByName('consulting')"><div class="k">답변 대기 상담</div><div class="v" id="homeConsult">–</div></div>
+        <div class="home-metric" onclick="openTabByName('apply')"><div class="k">새 입학 신청</div><div class="v" id="homeApply">–</div></div>
+        <div class="home-metric" onclick="openTabByName('scheduled')"><div class="k">예약 발송 대기</div><div class="v" id="homeSched">–</div></div>
+      </div>
     </div>
+    <div class="card">
+      <div class="card-title">🗓️ 정기 업무 · 약속한 기한</div>
+      <div id="homeRoutine"><div class="c-loading">불러오는 중...</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-stats">
+  <div class="container">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <div class="card-title" style="margin:0;">📊 통계 대시보드</div>
@@ -769,6 +809,17 @@
       </div>
       <div style="font-size:12px;color:#718096;margin-bottom:12px;">앱이 쌓아 온 기록으로 업무 성과를 숫자로 뽑습니다. 버튼을 누를 때만 집계합니다.</div>
       <div id="perfStats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ⚙️ 앱 메뉴·기능 탭 -->
+<div class="tab-content" id="tab-features">
+  <div class="container">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">⚙️ 앱 기능 켜기·끄기</div>
+      <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 홈에 보일지 정합니다. 코드 수정 없이 바로 반영됩니다(학생이 앱을 다시 열 때).</div>
+      <div id="featureToggles"><div class="c-loading">불러오는 중...</div></div>
     </div>
   </div>
 </div>
@@ -2575,7 +2626,9 @@
     if (!_tabFromHash && location.hash.replace('#', '') !== tab) {
       try { location.hash = tab; } catch (e) {}
     }
+    if (tab === 'home') tabLoad('home', loadHome);
     if (tab === 'stats') tabLoad('stats', loadStats);
+    if (tab === 'features') loadFeatureToggles();
     if (tab === 'push') tabLoad('push', loadAdminNotifySetup);
     if (tab === 'notice') tabLoad('notice', loadNotices);
     if (tab === 'scheduled') tabLoad('scheduled', loadScheduledItems);
@@ -2618,7 +2671,8 @@
   }
   // 페이지 첫 진입 시 통계 자동 로드 (인증 후)
   runAfterAuth(() => {
-    setTimeout(() => { if (document.getElementById('tab-stats')?.classList.contains('active')) loadStats(); }, 500);
+    setTimeout(() => { if (document.getElementById('tab-home')?.classList.contains('active')) loadHome(); }, 500);
+    setTimeout(placeFeatureTabs, 700);
     setTimeout(refreshTabBadges, 900);
     // 10분마다 다시 센다. 배지 숫자가 3분 만에 바뀔 일은 거의 없고,
     // 자동으로 도는 것이라 주기를 줄이면 그만큼 읽기 비용이 그대로 줄어든다.
@@ -7047,7 +7101,6 @@
   // (관리자 권한 상태 카드는 🔔 알림 탭의 '관리자 알림 받기'로 통합됨)
 
   async function loadStats() {
-    loadFeatureToggles();
     document.getElementById('statsContent').innerHTML = '<div class="c-loading">📊 데이터 불러오는 중...</div>';
     try {
       const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
@@ -7242,6 +7295,77 @@
     }
   }
 
+  // ── 🏠 처리할 일 ──
+  function setHomeNum(id, n) {
+    const el = document.getElementById(id); if (!el) return;
+    el.textContent = n;
+    el.parentElement.classList.toggle('hot', n > 0);
+  }
+  // 약속한 기한 (보안점검 개선 조치 계획서, 2026-12-15 제출) — 끝나면 done: true 로
+  const HOME_DEADLINES = [
+    { t: '보안: 조회 건수 제한 (보안점검표 11번)', d: '2027-02-28' },
+    { t: '보안: 업로드 관리자 인증·기록 (웹쉘 점검 ④-2)', d: '2027-02-28' },
+    { t: '미사용 계정 정리 (연 1회, 정기 보안점검 절차서)', d: '2027-02-28' },
+    { t: '보안: 관리자 접근 통제 App Check (1번·⑤-2)', d: '2027-03-31' },
+    { t: '보안: 이상 징후 경보 (보안점검표 12번)', d: '2027-03-31' },
+  ];
+  async function loadHome(force) {
+    refreshTabBadges(true);
+    const box = document.getElementById('homeRoutine');
+    const rows = [];
+    try {
+      const db = await wkDb();
+      const { collection, getDocs, query, where } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const [schSnap, chkSnap] = await Promise.all([
+        getDocs(collection(db, 'scheduled_notifications')),
+        getDocs(query(collection(db, 'audit_logs'), where('action', '==', 'check'))),
+      ]);
+      setHomeNum('homeSched', schSnap.docs.filter(d => d.data().sent !== true).length);
+      const ym = v => { const x = new Date(v); return x.getFullYear() * 100 + x.getMonth(); };
+      const done = chkSnap.docs.some(d => { const x = d.data(); return x.target === 'logs' && x.timestamp && ym(x.timestamp) === ym(Date.now()); });
+      const mon = new Date().getMonth() + 1;
+      rows.push(`<div class="home-row"><span class="t">${mon}월 로그 점검</span>
+        <span class="home-pill" style="background:${done ? '#d1fae5' : '#fee2e2'};color:${done ? '#065f46' : '#991b1b'};">${done ? '✅ 완료' : '⚠️ 아직 안 함'}</span>
+        ${done ? '' : `<button class="refresh-btn" onclick="openTabByName('logs')">하러 가기</button>`}</div>`);
+    } catch (e) {
+      rows.push(`<div class="home-row"><span class="t" style="color:#991b1b;">⚠️ 불러오기 실패: ${escapeHtmlSafe(e.message)}</span></div>`);
+    }
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    HOME_DEADLINES.filter(x => !x.done).forEach(x => {
+      const [y, m, d] = x.d.split('-').map(Number);
+      const left = Math.round((new Date(y, m - 1, d) - t0) / 86400000);
+      const col = left < 0 ? ['#fee2e2', '#991b1b'] : left <= 30 ? ['#FEF3C7', '#92400E'] : ['#F1F5F9', '#475569'];
+      rows.push(`<div class="home-row"><span class="t">${x.t}</span>
+        <span style="font-size:12px;color:#718096;">${y}. ${m}. ${d}.</span>
+        <span class="home-pill" style="background:${col[0]};color:${col[1]};">${left < 0 ? '기한 지남' : 'D-' + left}</span></div>`);
+    });
+    box.innerHTML = rows.join('');
+    placeFeatureTabs();
+  }
+  window.loadHome = loadHome;
+
+  // 꺼진 기능(예: 보강)은 사이드바 맨 아래 "꺼진 기능" 으로 내린다
+  async function placeFeatureTabs() {
+    try {
+      if (!Object.keys(_features).length) {
+        const db = await wkDb();
+        const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+        const snap = await getDoc(doc(db, 'app_config', 'features'));
+        const d = snap.exists() ? snap.data() : {};
+        FEATURE_LIST.forEach(f => { _features[f.key] = typeof d[f.key] === 'boolean' ? d[f.key] : f.def; });
+      }
+      const btn = document.getElementById('navMakeup'), off = document.getElementById('navOffGroup');
+      if (!btn || !off) return;
+      if (_features.makeup) {
+        const anchor = Array.from(document.querySelectorAll('.tab-nav button')).find(b => (b.getAttribute('onclick') || '').includes("'survey'"));
+        if (anchor) anchor.after(btn);
+        btn.classList.remove('off'); off.style.display = 'none';
+      } else {
+        off.after(btn); btn.classList.add('off'); off.style.display = '';
+      }
+    } catch (e) { console.warn('[기능 배치] 실패', e); }
+  }
+
   // ── ⚙️ 앱 기능 켜기·끄기 — app_config/features (학생 앱 index.html 이 읽음) ──
   // 문서가 없으면 학생 앱은 기본값을 쓴다: 보강 켜짐, 나머지 꺼짐.
   const FEATURE_LIST = [
@@ -7281,7 +7405,9 @@
       const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
       await setDoc(doc(db, 'app_config', 'features'), { [key]: next, updatedAt: new Date().toISOString() }, { merge: true });
       await writeLog('update', 'app_config', 'features', `앱 기능 ${next ? '켬' : '끔'}: ${f.name}`);
+      _features[key] = next;
       loadFeatureToggles();
+      placeFeatureTabs();
     } catch (e) { alert('저장 실패: ' + e.message); }
   }
 
@@ -10748,11 +10874,11 @@
   ];
 
   let _badgeLastAt = 0;
-  async function refreshTabBadges() {
+  async function refreshTabBadges(force) {
     // 다른 탭을 보고 있거나 창을 내려놨으면 쉰다 (안 보이는 숫자를 갱신할 이유가 없다)
-    if (document.visibilityState !== 'visible') return;
-    // 탭을 자주 왔다 갔다 해도 1분에 한 번만 센다
-    if (Date.now() - _badgeLastAt < 60 * 1000) return;
+    if (!force && document.visibilityState !== 'visible') return;
+    // 탭을 자주 왔다 갔다 해도 1분에 한 번만 센다 (처리할 일 새로고침은 예외)
+    if (!force && Date.now() - _badgeLastAt < 60 * 1000) return;
     _badgeLastAt = Date.now();
     try {
       const db = await wkDb();
@@ -10770,9 +10896,12 @@
           getDocs(query(collection(db, col), where('status', '==', st))))
       ]);
 
-      setBadge('badgeConsulting', cSnap.docs.filter(d => !d.data().deleted).length);
+      const nConsult = cSnap.docs.filter(d => !d.data().deleted).length;
+      const nDocs = docSnaps.reduce((sum, s) => sum + s.size, 0);
+      setBadge('badgeConsulting', nConsult);
       setBadge('badgeApply', aSnap.size);
-      setBadge('badgeDocs', docSnaps.reduce((sum, s) => sum + s.size, 0));
+      setBadge('badgeDocs', nDocs);
+      setHomeNum('homeConsult', nConsult); setHomeNum('homeApply', aSnap.size); setHomeNum('homeDocs', nDocs);
     } catch(e) {
       // 배지는 보조 장치라 실패해도 넘어간다.
       // 다만 왜 안 뜨는지 알 수 없으면 곤란하니 콘솔에는 남긴다.
