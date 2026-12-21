@@ -32,6 +32,7 @@ const COLLECTIONS = [
   'surveyConfig',
   'audit_logs',
   'scheduled_notifications',
+  'recurring_notifications',   // 2026-12-21 — 센터 반복 공지 예약 (매월·매주 등)
   'applications',
   'feedback',
   'jobs',

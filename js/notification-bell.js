@@ -18,7 +18,7 @@
  */
 
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getFirestore, collection, query, orderBy, getDocs, limit }
+import { getFirestore, collection, query, orderBy, getDocs, limit, where }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const FB_CFG = {
@@ -149,8 +149,9 @@ async function fetchAllItems(db, userInfo) {
 
   // 3) 관리자 푸시 알림 (notifications)
   try {
-    const snap = await getDocs(query(collection(db, 'notifications'), orderBy('displayAt', 'desc'), limit(MAX_ITEMS)));
+    // 미래 예약분(반복 예약은 1주일치를 미리 넣어 둠)이 최근 50개 자리를 차지하지 않게 지금까지 것만 가져온다
     const now = Date.now();
+    const snap = await getDocs(query(collection(db, 'notifications'), where('displayAt', '<=', now), orderBy('displayAt', 'desc'), limit(MAX_ITEMS)));
     snap.docs.forEach(d => {
       const data = d.data();
       const ts = data.displayAt || data.createdAt || 0;
