@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 알림 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<!-- 내 알림 (2026-12-21)
+     · 문장으로 쓰면 Worker /remind(parse)가 날짜·시간·반복을 뽑아 확인 카드로 보여 준다 → [맞춰 주세요] 를 눌러야 저장
+     · 알림과 상관없는 질문은 답하지 않고 갈 곳(일정·권리·상담 등)만 안내
+     · 보내는 곳 = 이 기기의 OneSignal 구독 ID 하나. 주인 확인 = 이 기기에서 만든 비밀 열쇠(localStorage remKey)
+     · 홈 맨 위 띠는 localStorage remCache 를 읽는다 (목록을 불러올 때마다 갱신) -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6bed6730-b167-48a8-a98d-83cdcb1cbc10",
+      serviceWorkerPath: "OneSignalSDKWorker.js",
+      serviceWorkerUpdaterPath: "OneSignalSDKWorker.js",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+  });
+</script>
+<script src="device-check.js"></script>
+<script src="dark-mode.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root {
+    --tk-bg: #F2F4F6; --tk-surface: #FFFFFF; --tk-text: #191F28; --tk-text-sub: #4E5968; --tk-text-muted: #8B95A1;
+    --tk-border: #E5E8EB; --tk-primary: #1A6FB3; --tk-primary-dark: #15537F; --tk-primary-soft: #E9F1F8;
+    --tk-radius: 14px; --tk-radius-lg: 20px; --navy: #1F2D4A; --yellow: #FEE500;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--tk-bg); min-height: 100vh; color: var(--tk-text); }
+  .header { background: var(--navy); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .back-btn { background: var(--tk-bg); color: var(--tk-text); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .header h1 { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: -0.4px; }
+  .container { max-width: 600px; margin: 0 auto; padding: 18px 16px 80px; }
+  .card { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 18px; margin-bottom: 12px; }
+  .label { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block; }
+  .warn { background: #FFF6DB; border: 1px solid #F5D77A; color: #6B4E00; border-radius: var(--tk-radius); padding: 13px 15px; font-size: 13px; line-height: 1.6; margin-bottom: 12px; display: none; }
+  .warn a, .warn button { display: inline-block; margin-top: 8px; background: var(--navy); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .ask-row { display: flex; gap: 8px; align-items: flex-end; }
+  textarea { flex: 1; min-height: 76px; max-height: 140px; overflow-y: auto; scrollbar-width: none; padding: 13px 14px; border: 1px solid var(--tk-border); border-radius: var(--tk-radius); font: inherit; font-size: 15px; line-height: 1.5; resize: none; background: var(--tk-bg); color: var(--tk-text); }
+  textarea:focus, input:focus, select:focus { outline: none; border-color: var(--tk-primary); }
+  .send { width: 52px; height: 76px; flex-shrink: 0; border: none; border-radius: var(--tk-radius); background: var(--navy); color: var(--yellow); font-size: 20px; font-weight: 800; cursor: pointer; }
+  .send:disabled { opacity: .5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { border: 1px solid var(--tk-border); background: var(--tk-primary-soft); color: var(--tk-primary-dark); border-radius: 100px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left; }
+  .msg { font-size: 13px; margin-top: 10px; line-height: 1.5; }
+  .msg.err { color: #C7242E; }
+  .linkbtn { border: none; background: none; color: var(--tk-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 10px 0 0; text-decoration: underline; }
+  #result { display: none; }
+  .confirm { border: 2px solid #E0B400; background: #FFFBE6; border-radius: var(--tk-radius-lg); padding: 16px; margin-bottom: 12px; }
+  .confirm .k { font-size: 12px; color: #7A5B00; font-weight: 700; }
+  .confirm .when { font-size: 18px; font-weight: 800; margin-top: 6px; color: #191F28; }
+  .confirm input { width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid #E8D58A; border-radius: 12px; font: inherit; font-size: 15px; background: #fff; color: #191F28; }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { flex: 1; background: var(--navy); color: #fff; border: none; padding: 14px; border-radius: var(--tk-radius); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn.sub { background: var(--tk-bg); color: var(--tk-text); border: 1px solid var(--tk-border); }
+  .btn:disabled { opacity: .5; }
+  .bubble { background: var(--tk-primary-soft); color: var(--tk-primary-dark); border-radius: 4px 16px 16px 16px; padding: 13px 15px; font-size: 14.5px; line-height: 1.6; margin-bottom: 12px; }
+  .guide { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 15px 16px; font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+  .guide a { display: block; text-align: center; background: var(--tk-primary); color: #fff; border-radius: var(--tk-radius); padding: 12px; margin-top: 10px; font-weight: 700; text-decoration: none; }
+  .guide.help { background: #FFF1F1; border-color: #FFD6D6; color: #7A1F1F; }
+  .guide.help a { background: #C7242E; }
+  #manual { display: none; }
+  .fld { margin-top: 12px; }
+  .fld input, .fld select { width: 100%; padding: 11px 12px; border: 1px solid var(--tk-border); border-radius: 12px; font: inherit; font-size: 15px; background: var(--tk-bg); color: var(--tk-text); }
+  .dows { display: flex; gap: 5px; }
+  .dows button { flex: 1; padding: 10px 0; border: 1px solid var(--tk-border); background: var(--tk-bg); color: var(--tk-text-sub); border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .dows button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .list-h { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 8px; }
+  .list-h b { font-size: 15px; }
+  .list-h span { font-size: 12px; color: var(--tk-text-muted); }
+  .item { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--tk-border); }
+  .item:last-child { border-bottom: none; }
+  .ico { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; background: var(--tk-bg); }
+  .ico.rep { background: var(--tk-primary-soft); }
+  .it { flex: 1; min-width: 0; }
+  .it b { display: block; font-size: 15px; word-break: break-word; }
+  .it small { display: block; font-size: 12.5px; color: var(--tk-text-sub); margin-top: 2px; }
+  .it em { font-style: normal; color: var(--tk-primary); font-weight: 700; }
+  .del { border: none; background: none; color: var(--tk-text-muted); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 4px; }
+  .empty { padding: 22px 16px; text-align: center; font-size: 13.5px; color: var(--tk-text-muted); line-height: 1.6; }
+  .foot { font-size: 11.5px; color: var(--tk-text-muted); line-height: 1.7; margin: 14px 4px 0; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="index.html" class="back-btn" aria-label="홈으로">←</a>
+  <h1>⏰ 내 알림</h1>
+</div>
+<div class="container">
+  <div class="warn" id="subWarn"></div>
+
+  <div class="card">
+    <span class="label">언제, 무엇을 알려 드릴까요?</span>
+    <div class="ask-row">
+      <textarea id="q" rows="2" maxlength="200" placeholder="예: 매일 밤 10시에 학습일지 쓰라고 알려줘"></textarea>
+      <button class="send" id="goBtn" aria-label="알림 맞추기">↑</button>
+    </div>
+    <div class="chips" id="exChips"></div>
+    <div class="msg" id="msg"></div>
+    <button class="linkbtn" id="manualBtn">직접 날짜·시간 고르기</button>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="card" id="manual">
+    <span class="label">직접 고르기</span>
+    <div class="fld"><input id="mText" maxlength="40" placeholder="알림 문구 (예: 학습일지 쓰기)"></div>
+    <div class="fld"><select id="mKind">
+      <option value="once">한 번</option><option value="daily">매일</option><option value="weekdays">평일(월~금)</option>
+      <option value="weekly">매주</option><option value="monthly">매월</option>
+    </select></div>
+    <div class="fld" id="mDateBox"><input type="date" id="mDate"></div>
+    <div class="fld dows" id="mDows" style="display:none;">
+      <button data-d="1">월</button><button data-d="2">화</button><button data-d="3">수</button><button data-d="4">목</button><button data-d="5">금</button><button data-d="6">토</button><button data-d="0">일</button>
+    </div>
+    <div class="fld" id="mDayBox" style="display:none;"><select id="mDay"></select></div>
+    <div class="fld"><input type="time" id="mTime" value="09:00"></div>
+    <div class="row"><button class="btn" id="mSave">알림 맞추기</button></div>
+    <div class="msg" id="mMsg"></div>
+  </div>
+
+  <div class="list-h"><b>예정된 알림</b><span id="cnt"></span></div>
+  <div class="card" style="padding:0;" id="list"><div class="empty">불러오는 중…</div></div>
+
+  <p class="foot">
+    · 알림은 이 휴대폰으로만 와요. 다른 기기에서 맞춘 알림은 그 기기에서 보여요.<br>
+    · 알림은 10개까지, 그중 반복 알림은 5개까지 맞출 수 있어요. 한 번짜리 알림은 90일 안쪽으로 맞춰 주세요.<br>
+    · 이름·연락처는 쓰지 마세요. 알림 문구는 알림을 보내는 데만 쓰고, 120일 동안 이 화면을 열지 않으면 자동으로 지워져요.
+  </p>
+</div>
+
+<script>
+  const WORKER_URL = 'https://damp-leaf-0c5c.dks3275.workers.dev';
+  const DAILY_MAX = 20;
+  const PERSONAL = [[/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/, '휴대폰 번호'], [/\d{6}[-\s]?[1-4]\d{6}/, '주민등록번호'], [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일 주소']];
+  const EXAMPLES = {
+    student: ['매일 밤 10시에 학습일지 쓰라고 알려줘', '평일 아침 8시에 출근 준비 알려줘', '내일 저녁 7시에 외부평가 공부 알려줘'],
+    teacher: ['매주 화요일 오전 9시에 수업 자료 올리기 알려줘', '내일 오후 2시에 평가지 확인 알려줘', '매월 말일 오후 5시에 출결 확인 알려줘'],
+    company: ['매월 25일 오전 10시에 월별 확인서 제출 알려줘', '매주 금요일 오후 4시에 학습일지 확인 알려줘', '내일 오전 11시에 현장교사 의견서 쓰기 알려줘'],
+  };
+  const GO = {
+    calendar: { href: 'calendar.html', t: '일정은 「일정」에서 확인할 수 있어요.', b: '일정 보기' },
+    exam: { href: 'exam.html', t: '외부평가는 「외부평가 연습」에서 문제를 풀어 볼 수 있어요.', b: '외부평가 연습' },
+    labor: { href: 'labor.html', t: '월급·근로시간·계약 같은 궁금증은 「일하는 사람의 권리」에서 찾아보세요.', b: '일하는 사람의 권리' },
+    consult: { href: 'consulting.html', t: '혼자 고민하지 말고 센터 선생님과 이야기해 보세요. 비밀은 지켜져요.', b: '1:1 상담하기', help: true },
+    helper: { href: 'helper.html', t: '회사에 보낼 말 다듬기나 직장 생활 연습은 「사회생활 도우미」에서 할 수 있어요.', b: '사회생활 도우미' },
+  };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const userInfo = (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch (e) { return {}; } })();
+
+  // 이 기기만의 비밀 열쇠 — 내 알림 목록을 볼 수 있는 유일한 증표
+  function remKey() {
+    let k = localStorage.getItem('remKey');
+    if (!/^[A-Za-z0-9_-]{24,64}$/.test(k || '')) {
+      const a = crypto.getRandomValues(new Uint8Array(24));
+      k = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      localStorage.setItem('remKey', k);
+    }
+    return k;
+  }
+  // 이 기기의 알림 구독 ID (알림이 꺼져 있으면 '')
+  let _subP = null;
+  function getSub() {
+    if (_subP) return _subP;
+    return (_subP = new Promise(res => {
+      let fin = false;
+      const done = v => { if (!fin) { fin = true; res(v); } };
+      setTimeout(() => done(''), 6000);
+      (window.OneSignalDeferred = window.OneSignalDeferred || []).push(async OneSignal => {
+        try {
+          for (let i = 0; i < 10 && !OneSignal.User.PushSubscription.id; i++) await new Promise(r => setTimeout(r, 300));
+          done(OneSignal.User.PushSubscription.optedIn ? (OneSignal.User.PushSubscription.id || '') : '');
+        } catch (e) { done(''); }
+      });
+    }));
+  }
+  async function api(body) {
+    const r = await fetch(WORKER_URL + '/remind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(d.error || '잠시 후 다시 해 주세요.'); e.data = d; throw e; }
+    return d;
+  }
+  function usedToday() { try { const d = JSON.parse(localStorage.getItem('remindUse') || '{}'); return d.day === new Date().toDateString() ? d.n : 0; } catch (e) { return 0; } }
+  function addUse() { try { localStorage.setItem('remindUse', JSON.stringify({ day: new Date().toDateString(), n: usedToday() + 1 })); } catch (e) {} }
+
+  // ── 다음 알림까지 남은 때 ("오늘 22:00", "내일 08:30", "12/28(월) 20:00")
+  function whenText(ms) {
+    const d = new Date(ms), now = new Date();
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day0(d) - day0(now)) / 86400000);
+    if (diff === 0) return '오늘 ' + hm;
+    if (diff === 1) return '내일 ' + hm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + '(' + '일월화수목금토'[d.getDay()] + ') ' + hm;
+  }
+
+  // ── 알림 받기 상태 안내
+  async function checkSub() {
+    const w = $('subWarn');
+    if (window.DeviceCheck && DeviceCheck.needsInstallForPush && DeviceCheck.needsInstallForPush()) {
+      w.innerHTML = '아이폰은 <b>앱을 홈 화면에 추가</b>해야 알림을 받을 수 있어요.<br><button type="button" id="instBtn">추가하는 방법 보기</button>';
+      w.style.display = 'block';
+      $('instBtn').onclick = () => DeviceCheck.showInstallGuide && DeviceCheck.showInstallGuide();
+      return;
+    }
+    const sub = await getSub();
+    if (!sub) {
+      w.innerHTML = '이 휴대폰은 <b>알림 받기가 꺼져 있어요.</b> 알림을 켜야 내 알림이 와요.<br><a href="index.html#settings">알림 켜러 가기</a>';
+      w.style.display = 'block';
+    } else w.style.display = 'none';
+  }
+
+  // ── 목록
+  async function loadList() {
+    const box = $('list');
+    try {
+      const d = await api({ action: 'list', key: remKey(), sub: await getSub() });
+      const items = d.items || [];
+      try { localStorage.setItem('remCache', JSON.stringify({ at: Date.now(), items: items.map(x => ({ text: x.text, next: x.next, repeat: x.repeat })) })); } catch (e) {}
+      $('cnt').textContent = items.length ? items.length + '개 · 반복 ' + items.filter(x => x.repeat).length + '개' : '';
+      box.innerHTML = items.length ? items.map(x => `
+        <div class="item">
+          <div class="ico${x.repeat ? ' rep' : ''}">${x.repeat ? '🔁' : '⏰'}</div>
+          <div class="it"><b>${esc(x.text)}</b><small>${esc(x.label)}${x.repeat ? '' : ' · 한 번'}</small><small>다음 알림 <em>${whenText(x.next)}</em></small></div>
+          <button class="del" data-id="${esc(x.id)}">지우기</button>
+        </div>`).join('')
+        : '<div class="empty">아직 맞춘 알림이 없어요.<br>위에 "매일 밤 10시에 학습일지 알려줘"처럼 써 보세요.</div>';
+    } catch (e) {
+      box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    }
+  }
+  $('list').addEventListener('click', async e => {
+    const b = e.target.closest('.del'); if (!b) return;
+    if (!confirm('이 알림을 지울까요?')) return;
+    b.disabled = true;
+    try { await api({ action: 'del', key: remKey(), id: b.dataset.id }); } catch (err) { alert(err.message); }
+    loadList();
+  });
+
+  // ── 저장 (확인 카드·직접 고르기 둘 다 여기로)
+  async function save(text, rule, msgEl, btn) {
+    msgEl.className = 'msg'; msgEl.textContent = '';
+    const sub = await getSub();
+    if (!sub) { _subP = null; msgEl.className = 'msg err'; msgEl.textContent = '알림 받기가 꺼져 있어서 맞출 수 없어요. 위 안내에서 알림을 먼저 켜 주세요.'; checkSub(); return false; }
+    btn.disabled = true;
+    try {
+      const d = await api({ action: 'add', key: remKey(), sub, text, rule });
+      msgEl.textContent = '✓ 맞췄어요 · ' + d.label;
+      loadList();
+      return true;
+    } catch (e) {
+      msgEl.className = 'msg err'; msgEl.textContent = e.message; return false;
+    } finally { btn.disabled = false; }
+  }
+
+  // ── 문장 → AI 해석
+  function guideHtml(go) {
+    const g = GO[go]; if (!g) return '';
+    return `<div class="guide${g.help ? ' help' : ''}">${esc(g.t)}<a href="${g.href}">${esc(g.b)}</a></div>`;
+  }
+  async function ask() {
+    const q = $('q').value.trim(), msg = $('msg'), res = $('result');
+    msg.className = 'msg'; msg.textContent = '';
+    if (q.length < 2) { msg.className = 'msg err'; msg.textContent = '언제, 무엇을 알려 드릴지 써 주세요.'; return; }
+    const found = PERSONAL.filter(([re]) => re.test(q)).map(([, n]) => n);
+    if (found.length) { msg.className = 'msg err'; msg.textContent = '개인정보(' + found.join(', ') + ')는 빼고 써 주세요.'; return; }
+    if (usedToday() >= DAILY_MAX) { msg.className = 'msg err'; msg.textContent = '오늘은 문장으로 맞추기를 많이 썼어요. 아래 "직접 날짜·시간 고르기"로 맞춰 주세요.'; return; }
+    const btn = $('goBtn'); btn.disabled = true; btn.textContent = '…';
+    try {
+      const d = await api({ action: 'parse', q });
+      addUse();
+      let h = '';
+      if (d.kind === 'reminder') {
+        h = `<div class="confirm"><div class="k">이렇게 맞출까요?</div>
+          <div class="when">${d.repeat ? '🔁 ' : '⏰ '}${esc(d.label)}${d.repeat ? '' : ' · 한 번'}</div>
+          <input id="cText" maxlength="40" value="${esc(d.text)}" aria-label="알림 문구">
+          <div class="row"><button class="btn" id="cOk">맞춰 주세요</button><button class="btn sub" id="cEdit">고치기</button></div>
+          <div class="msg" id="cMsg"></div></div>`;
+        if (d.go && d.go !== 'none') h += '<div class="bubble">알림 말고 다른 내용도 있었어요. 그건 여기서 답하지 않고 알맞은 곳을 알려 드릴게요.</div>' + guideHtml(d.go);
+      } else if (d.kind === 'ask') {
+        h = `<div class="bubble">${esc(d.ask)}</div>`;
+        if (d.go && d.go !== 'none') h += guideHtml(d.go);
+      } else {
+        h = (GO[d.go] ? guideHtml(d.go) : '') +
+          '<div class="bubble">여기서는 알림만 맞출 수 있어요.<br>예: "내일 아침 9시에 서류 제출 알려줘", "매주 월요일 8시에 주간 계획 알려줘"</div>';
+      }
+      res.innerHTML = h; res.style.display = 'block';
+      if (d.kind === 'reminder') {
+        $('cOk').onclick = async () => {
+          const t = $('cText').value.trim();
+          if (!t) { $('cMsg').className = 'msg err'; $('cMsg').textContent = '알림 문구를 써 주세요.'; return; }
+          if (await save(t, d.rule, $('cMsg'), $('cOk'))) { $('q').value = ''; $('cOk').style.display = 'none'; $('cEdit').style.display = 'none'; $('cText').disabled = true; }
+        };
+        $('cEdit').onclick = () => { $('q').focus(); };
+      }
+      res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) {
+      msg.className = 'msg err'; msg.textContent = e.message + ' "직접 날짜·시간 고르기"로도 맞출 수 있어요.';
+    } finally { btn.disabled = false; btn.textContent = '↑'; }
+  }
+  $('goBtn').addEventListener('click', ask);
+  $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+  $('q').addEventListener('input', () => { const t = $('q'); t.style.height = 'auto'; t.style.height = Math.max(76, Math.min(t.scrollHeight, 140)) + 'px'; });
+
+  const ex = EXAMPLES[userInfo.category] || EXAMPLES.student;
+  $('exChips').innerHTML = ex.map(t => `<button class="chip" type="button">${esc(t)}</button>`).join('');
+  $('exChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { $('q').value = b.textContent; $('q').focus(); } });
+
+  // ── 직접 고르기
+  $('manualBtn').addEventListener('click', () => {
+    const m = $('manual'); m.style.display = m.style.display === 'block' ? 'none' : 'block';
+    if (m.style.display === 'block') m.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('mDay').innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">매월 ${i + 1}일${i >= 28 ? ' (없는 달은 말일)' : ''}</option>`).join('');
+  (function () { const t = new Date(Date.now() + 86400000); $('mDate').value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
+  $('mKind').addEventListener('change', () => {
+    const k = $('mKind').value;
+    $('mDateBox').style.display = k === 'once' ? '' : 'none';
+    $('mDows').style.display = k === 'weekly' ? 'flex' : 'none';
+    $('mDayBox').style.display = k === 'monthly' ? '' : 'none';
+  });
+  $('mDows').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.classList.toggle('on'); });
+  $('mSave').addEventListener('click', async () => {
+    const k = $('mKind').value, hm = $('mTime').value, text = $('mText').value.trim(), m = $('mMsg');
+    m.className = 'msg err';
+    if (!text) { m.textContent = '알림 문구를 써 주세요.'; return; }
+    if (!/^\d{2}:\d{2}$/.test(hm)) { m.textContent = '시간을 골라 주세요.'; return; }
+    let rule = { t: k, hm };
+    if (k === 'once') {
+      if (!$('mDate').value) { m.textContent = '날짜를 골라 주세요.'; return; }
+      if (new Date($('mDate').value + 'T' + hm).getTime() <= Date.now()) { m.textContent = '이미 지난 시간이에요.'; return; }
+      rule.d = $('mDate').value;
+    }
+    if (k === 'weekly') {
+      rule.dows = [...$('mDows').querySelectorAll('button.on')].map(b => +b.dataset.d);
+      if (!rule.dows.length) { m.textContent = '요일을 하나 이상 골라 주세요.'; return; }
+    }
+    if (k === 'monthly') rule.day = +$('mDay').value;
+    if (await save(text, rule, m, $('mSave'))) $('mText').value = '';
+  });
+
+  checkSub();
+  loadList();
+</script>
+</body>
+</html>
