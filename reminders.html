@@ -349,6 +349,9 @@
 
   checkSub();
   loadList();
+  // 「무엇이든 물어보세요」에서 넘어온 문장(?q=)이면 바로 해석해 확인 카드를 띄운다 (저장은 학생이 눌러야 함)
+  const q0 = new URLSearchParams(location.search).get('q');
+  if (q0) { $('q').value = q0.slice(0, 200); ask(); }
 </script>
 </body>
 </html>

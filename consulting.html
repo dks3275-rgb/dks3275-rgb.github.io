@@ -654,6 +654,14 @@
     if (co) {
       co.addEventListener('click', (e) => { if (e.target === co) closeChat(); });
     }
+    // 「무엇이든 물어보세요」에서 넘어온 질문(?q=)은 상담 내용 칸에 미리 적어 둔다 (보내기는 직접)
+    const q0 = new URLSearchParams(location.search).get('q');
+    if (q0) {
+      [['inputContent', 300, updateCharCount], ['cInputContent', 500, updateCompanyCharCount]].forEach(([id, max, fn]) => {
+        const el = document.getElementById(id);
+        if (el && !el.value) { el.value = q0.slice(0, max); try { fn(); } catch (_) {} }
+      });
+    }
   });
 </script>
 <!-- 알림 종 위젯 -->

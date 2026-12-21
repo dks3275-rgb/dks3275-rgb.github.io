@@ -432,6 +432,11 @@
       .then(function () { btn.disabled = false; btn.textContent = '찾기'; });
   }
   document.getElementById('askBtn').addEventListener('click', ask);
+  // 「무엇이든 물어보세요」에서 넘어온 질문(?q=)이면 바로 찾아 준다
+  (function () {
+    var q0 = new URLSearchParams(location.search).get('q');
+    if (q0) { document.getElementById('askIn').value = q0.slice(0, 200); ask(); }
+  })();
   document.getElementById('askIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) ask(); });
   document.getElementById('askOut').addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (!g) return;

@@ -60,6 +60,16 @@
   .tracks button.on { border-color: #1F2D4A; background: #1F2D4A; color: #fff; font-weight: 700; }
   .scene .en { font-size: 11px; font-weight: 700; background: #E8F1FB; color: #15537F; border-radius: 6px; padding: 2px 7px; margin-left: 4px; }
   .hide { display: none !important; }
+  /* ✍️ 내 상황으로 연습하기 (2026-12-21) */
+  .scene.mine { border-style: dashed; border-color: #9DB7D3; background: #F7FAFD; }
+  .cform { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: 16px; padding: 14px; margin: -2px 0 10px; }
+  .cform textarea { width: 100%; min-height: 72px; padding: 12px 13px; border: 1px solid var(--tk-border); border-radius: 12px; font: inherit; font-size: 15px; line-height: 1.5; resize: none; background: var(--tk-bg); color: var(--tk-text); }
+  .cform textarea:focus { outline: none; border-color: #1A6FB3; }
+  .cform .ex { font-size: 12px; color: var(--tk-text-muted); margin-top: 6px; line-height: 1.5; }
+  .cform .cbtn { width: 100%; margin-top: 10px; background: #1F2D4A; color: #fff; border: none; border-radius: 12px; padding: 13px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .cform .cbtn:disabled { opacity: .5; }
+  .cform .cerr { font-size: 13px; color: #C7242E; margin-top: 8px; line-height: 1.5; }
+  .aimade { display: inline-block; font-size: 11px; font-weight: 700; background: #FFF3D6; color: #7A5300; border-radius: 6px; padding: 2px 7px; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -75,6 +85,15 @@
     ⚠️ 진짜 이름·회사 이름·연락처는 말하지 마세요.
   </div>
   <div class="tracks hide" id="tracks"></div>
+  <button class="scene mine" id="customOpen"><span class="ic">✍️</span>
+    <span style="flex:1;min-width:0;"><span class="t">내 상황으로 연습하기<span class="aimade">AI 장면</span></span><span class="s">겪었거나 걱정되는 상황을 한 줄로 쓰면 AI가 연습 장면을 만들어요.</span></span>
+    <span style="color:#B0B8C1;font-size:20px;">›</span></button>
+  <div class="cform hide" id="customForm">
+    <textarea id="customIn" maxlength="150" placeholder=""></textarea>
+    <div class="ex">누가 무엇을 하는 상황인지 써 주세요. 진짜 이름·회사 이름은 빼 주세요.</div>
+    <button class="cbtn" id="customGo">장면 만들기</button>
+    <div class="cerr" id="customErr"></div>
+  </div>
   <div id="sceneList"></div>
 </div>
 
@@ -185,19 +204,54 @@
       const b = e.target.closest('button'); if (!b) return;
       track = b.dataset.t; try { localStorage.setItem('jobTrack', track); } catch (er) {}
       $('tracks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-      renderScenes();
+      renderScenes(); setCustomEx();
     });
   }
   $('hTitle').textContent = BASE_TITLE;
   renderScenes();
   $('sceneList').addEventListener('click', e => { const b = e.target.closest('.scene'); if (b) start(b.dataset.id); });
 
+  // ── ✍️ 내 상황으로 연습하기 — 장면은 서버가 만들고 서명을 붙여 준다(cur.custom). 대화·돌아보기 때 그대로 돌려보낸다
+  const CUSTOM_EX = { hotel: '예: 체크아웃 시간이 지났는데 손님이 2시간 더 있겠대요', food: '예: 예약 안 한 손님이 창가 자리를 달라고 해요',
+    office: '예: 거래처가 견적서를 오늘까지 다시 보내 달래요', life: '예: 점심시간에 선배들 대화에 끼기 어려워요' };
+  function setCustomEx() { $('customIn').placeholder = CUSTOM_EX[JOB ? track : 'life']; }
+  setCustomEx();
+  $('customOpen').addEventListener('click', () => { $('customForm').classList.toggle('hide'); if (!$('customForm').classList.contains('hide')) $('customIn').focus(); });
+  $('customGo').addEventListener('click', async () => {
+    const desc = $('customIn').value.trim(), err = $('customErr'), btn = $('customGo');
+    err.textContent = '';
+    if (desc.length < 5) { err.textContent = '어떤 상황인지 조금 더 써 주세요.'; return; }
+    if (PERSONAL.some(re => re.test(desc))) { err.textContent = '전화번호·이메일 같은 개인정보는 빼고 써 주세요.'; return; }
+    if (usedToday() >= DAILY_MAX) { err.textContent = '오늘은 여기까지 연습할 수 있어요. 내일 다시 해 주세요.'; return; }
+    btn.disabled = true; btn.textContent = '장면 만드는 중...';
+    try {
+      const r = await fetch(WORKER_URL + '/rehearse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'make', desc, track: JOB ? track : 'life' }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '다시 해 주세요.');
+      if (!d.ok) {
+        if (d.reason === 'human') { cur = { t: '내 상황' }; showHelp(); return; }
+        err.textContent = d.reason === 'unsafe' ? '이 상황은 연습 장면으로 만들 수 없어요.' : '직장·직무에서 생기는 상황으로 써 주세요. 예: ' + CUSTOM_EX[JOB ? track : 'life'].slice(3);
+        return;
+      }
+      const sc = d.scene;
+      startScene({ id: 'custom', custom: sc, ic: sc.ic, who: sc.who, lang: sc.lang, t: sc.t, s: sc.s, first: sc.first });
+      $('customIn').value = ''; $('customForm').classList.add('hide');
+    } catch (e) { err.textContent = e.message; }
+    finally { btn.disabled = false; btn.textContent = '장면 만들기'; }
+  });
+  const reqBody = extra => JSON.stringify(Object.assign(cur.custom ? { custom: cur.custom } : { scene: cur.id }, extra));
+
   function start(id) {
+    const sc = SCENES.find(s => s.id === id); if (sc) startScene(sc);
+  }
+  function startScene(sc) {
     if (usedToday() >= DAILY_MAX) { alert('오늘은 여기까지 연습할 수 있어요. 내일 다시 해 주세요.'); return; }
-    cur = SCENES.find(s => s.id === id); if (!cur) return;
+    cur = sc;
     addUse();
     hist = [{ role: 'ai', text: cur.first }];
-    $('mission').innerHTML = `<b>상황</b> ${esc(cur.s)}<br><b>상대</b> ${cur.who} · 내 차례에 답해 보세요.` +
+    $('mission').innerHTML = `<b>상황</b> ${esc(cur.s)}<br><b>상대</b> ${esc(cur.who)} · 내 차례에 답해 보세요.` +
+      (cur.custom ? '<br><span class="aimade" style="margin-left:0;">AI가 만든 연습 장면</span>' : '') +
       (cur.lang === 'en' ? '<br>🇬🇧 영어로 말해 보세요. 막히는 단어는 한국어로 섞어도 괜찮아요.' : '');
     $('inp').placeholder = cur.lang === 'en' ? 'Type in English (영어로 써 보세요)' : '내가 할 말을 써 보세요';
     $('err').textContent = ''; $('inp').value = '';
@@ -205,7 +259,7 @@
   }
   function render() {
     $('chat').innerHTML = hist.map(m => m.role === 'ai'
-      ? `<div class="b ai"><span class="nm">${cur.who}</span>${esc(m.text)}</div>`
+      ? `<div class="b ai"><span class="nm">${esc(cur.who)}</span>${esc(m.text)}</div>`
       : `<div class="b me">${esc(m.text)}</div>`).join('');
     const mine = hist.filter(m => m.role === 'me').length;
     $('turnInfo').textContent = `${mine} / ${MAX_TURNS}번 말함`;
@@ -221,7 +275,7 @@
     busy = true; $('typing').classList.remove('hide');
     try {
       const r = await fetch(WORKER_URL + '/rehearse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scene: cur.id, history: hist }) });
+        body: reqBody({ history: hist }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || '다시 해 주세요.');
       if (d.needHuman) { showHelp(); return; }
@@ -238,7 +292,7 @@
     $('reviewLoading').classList.remove('hide'); $('reviewBody').classList.add('hide'); $('helpCard').classList.add('hide');
     try {
       const r = await fetch(WORKER_URL + '/rehearse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scene: cur.id, mode: 'review', history: hist }) });
+        body: reqBody({ mode: 'review', history: hist }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || '돌아보기에 실패했어요.');
       $('rGood').innerHTML = (d.good || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>끝까지 대화를 이어 갔어요.</li>';
@@ -260,7 +314,7 @@
   $('sendBtn').addEventListener('click', send);
   $('inp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   $('endBtn').addEventListener('click', review);
-  $('againBtn').addEventListener('click', () => start(cur.id));
+  $('againBtn').addEventListener('click', () => { if (cur && cur.first) startScene(cur); else view('vList'); });
   $('otherBtn').addEventListener('click', () => view('vList'));
 
   // 🎤 말로 하기 — 휴대폰 음성 인식이 되는 기기에서만 버튼이 보인다

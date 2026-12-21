@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>무엇이든 물어보세요 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<!-- 무엇이든 물어보세요 (2026-12-21)
+     · AI는 답을 새로 쓰지 않는다. 이 화면이 센터 자료(공지·일정·외부평가 일정)를 목록으로 만들어 Worker /ask 에 보내면,
+       AI는 목록 번호(ids)와 갈 곳(route·go)만 고른다. 화면에 보이는 글은 전부 센터가 등록한 원문
+     · 알림 요청 → reminders.html?q= / 권리 질문 → labor.html?q= / 고민·본인 기록 → consulting.html?q= 로 넘긴다
+     · AI 연결이 안 되면 단어로 찾아 보여 준다 -->
+<script src="dark-mode.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root {
+    --tk-bg: #F2F4F6; --tk-surface: #FFFFFF; --tk-text: #191F28; --tk-text-sub: #4E5968; --tk-text-muted: #8B95A1;
+    --tk-border: #E5E8EB; --tk-primary: #1A6FB3; --tk-primary-dark: #15537F; --tk-primary-soft: #E9F1F8;
+    --tk-radius: 14px; --tk-radius-lg: 20px; --navy: #1F2D4A;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--tk-bg); min-height: 100vh; color: var(--tk-text); }
+  .header { background: var(--navy); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .back-btn { background: var(--tk-bg); color: var(--tk-text); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .header h1 { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: -0.4px; }
+  .container { max-width: 600px; margin: 0 auto; padding: 18px 16px 80px; }
+  .card { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 18px; margin-bottom: 12px; }
+  .label { font-size: 13px; font-weight: 700; margin-bottom: 4px; display: block; }
+  .sub { font-size: 12.5px; color: var(--tk-text-sub); line-height: 1.55; margin-bottom: 10px; }
+  .ask-row { display: flex; gap: 8px; align-items: flex-end; }
+  textarea { flex: 1; min-height: 76px; max-height: 140px; padding: 13px 14px; border: 1px solid var(--tk-border); border-radius: var(--tk-radius); font: inherit; font-size: 15px; line-height: 1.5; resize: none; background: var(--tk-bg); color: var(--tk-text); overflow-y: auto; scrollbar-width: none; }
+  textarea:focus { outline: none; border-color: var(--tk-primary); }
+  .send { width: 52px; height: 76px; flex-shrink: 0; border: none; border-radius: var(--tk-radius); background: var(--navy); color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
+  .send:disabled { opacity: .5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { border: 1px solid var(--tk-border); background: var(--tk-primary-soft); color: var(--tk-primary-dark); border-radius: 100px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .msg { font-size: 13px; margin-top: 10px; line-height: 1.5; }
+  .msg.err { color: #C7242E; }
+  .q { background: var(--navy); color: #fff; border-radius: 16px 16px 4px 16px; padding: 11px 14px; font-size: 14.5px; line-height: 1.5; margin: 6px 0 12px auto; max-width: 85%; width: fit-content; word-break: break-word; }
+  .lead { font-size: 13.5px; color: var(--tk-text-sub); margin: 0 2px 8px; }
+  .it { display: block; background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 15px 16px; margin-bottom: 10px; text-decoration: none; color: inherit; }
+  .it .k { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 8px; margin-right: 6px; }
+  .k.notice { background: #E8F1FB; color: #15537F; } .k.cal { background: #E9F2EC; color: #2F7D5B; } .k.exam { background: #FDF3E1; color: #8A5A00; }
+  .it .d { font-size: 12.5px; color: var(--tk-text-sub); font-weight: 600; }
+  .it b { display: block; font-size: 15.5px; margin-top: 7px; line-height: 1.45; }
+  .it p { font-size: 13px; color: var(--tk-text-sub); line-height: 1.6; margin-top: 5px; }
+  .it .go { display: block; font-size: 13px; font-weight: 700; color: var(--tk-primary); margin-top: 9px; }
+  .route { display: block; background: var(--tk-primary-soft); border-radius: var(--tk-radius-lg); padding: 15px 16px; margin-bottom: 10px; text-decoration: none; color: var(--tk-primary-dark); }
+  .route b { display: block; font-size: 15px; }
+  .route span { display: block; font-size: 13px; margin-top: 4px; line-height: 1.5; opacity: .9; }
+  .route.help { background: #FFF1F1; color: #7A1F1F; }
+  .foot-link { display: block; text-align: center; font-size: 13px; color: var(--tk-text-sub); margin: 14px 0 0; }
+  .foot-link a { color: var(--tk-primary); font-weight: 700; }
+  .note { font-size: 11.5px; color: var(--tk-text-muted); line-height: 1.7; margin: 14px 4px 0; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="index.html" class="back-btn" aria-label="홈으로">←</a>
+  <h1>💬 무엇이든 물어보세요</h1>
+</div>
+<div class="container">
+  <div class="card">
+    <span class="label">무엇이 궁금하세요?</span>
+    <div class="sub">센터가 올린 일정·공지·외부평가 일정에서 찾아 드려요. 없으면 알맞은 메뉴나 센터 선생님께 연결해 드려요.</div>
+    <div class="ask-row">
+      <textarea id="q" rows="2" maxlength="200" placeholder="예: 외부평가 언제예요?"></textarea>
+      <button class="send" id="goBtn" aria-label="물어보기">↑</button>
+    </div>
+    <div class="chips" id="exChips"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <p class="note">
+    · AI는 답을 새로 만들지 않아요. 여기 보이는 글은 모두 센터가 등록한 내용이에요.<br>
+    · 이름·연락처는 쓰지 마세요. 질문은 저장하지 않아요.
+  </p>
+</div>
+
+<script type="module">
+  import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getFirestore, collection, getDocs, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+  const FB_CFG = { apiKey: "AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain: "au-ilhaksub.firebaseapp.com", projectId: "au-ilhaksub", storageBucket: "au-ilhaksub.firebasestorage.app", messagingSenderId: "407960160823", appId: "1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+  const WORKER_URL = 'https://damp-leaf-0c5c.dks3275.workers.dev';
+  const DAILY_MAX = 30;
+  const PERSONAL = [[/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/, '휴대폰 번호'], [/\d{6}[-\s]?[1-4]\d{6}/, '주민등록번호'], [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일 주소']];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const userInfo = (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch (e) { return {}; } })();
+  const CAT = userInfo.category || 'student';
+  const EXAMPLES = {
+    student: ['외부평가 언제예요?', '이번 달 일정 알려줘', '학습일지 양식 어디 있어요?'],
+    teacher: ['외부평가 일정 알려줘', '이번 달 학사 일정', '수업 자료는 어디서 봐요?'],
+    company: ['이번 달 일정 알려줘', '서류 양식은 어디 있어요?', '외부평가 언제예요?'],
+  };
+  const MENUS = {
+    library: { href: 'library.html', b: '📚 자료실', s: '서식·양식·학습 자료를 모아 둔 곳이에요.' },
+    exam: { href: 'exam.html', b: '📝 외부평가 연습', s: '모의시험 문제를 풀고 해설을 볼 수 있어요.' },
+    calendar: { href: 'calendar.html', b: '📅 일정', s: '학사 일정을 달력으로 볼 수 있어요.' },
+    notice: { href: 'notice.html', b: '📢 공지사항', s: '센터 공지를 모두 볼 수 있어요.' },
+    helper: { href: 'helper.html', b: '🤝 사회생활 도우미', s: '회사에 보낼 말 다듬기, 직장생활 연습을 할 수 있어요.', only: 'student' },
+    job: { href: 'rehearsal.html?mode=job', b: '🎭 직무 연습', s: '손님·셰프·거래처 응대를 AI와 연습해요.', only: 'student' },
+    companies: { href: 'companies.html', b: '🏢 학습기업', s: '함께하는 학습기업 목록이에요.' },
+  };
+
+  // ── 센터 자료 모으기 (공개 자료만) ──
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const TODAY = ymd(today), PAST = ymd(new Date(today.getTime() - 14 * 86400000)), FAR = ymd(new Date(today.getTime() + 200 * 86400000));
+  const stripHtml = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  let SOURCES = [];
+  async function loadSources() {
+    const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+    const out = [];
+    const [ex, cal, no] = await Promise.all([
+      getDocs(collection(db, 'exam_schedules')).catch(() => null),
+      getDocs(collection(db, 'calendar_events')).catch(() => null),
+      getDocs(query(collection(db, 'notices'), orderBy('createdAt', 'desc'), limit(40))).catch(() => null),
+    ]);
+    // 외부평가·시험 일정
+    (ex ? ex.docs.map(d => d.data()) : []).filter(e => e.startDate && (e.endDate || e.startDate) >= PAST && e.startDate <= FAR)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate)).slice(0, 25).forEach(e => {
+        const when = e.startDate + (e.endDate && e.endDate !== e.startDate ? '~' + e.endDate.slice(5) : '');
+        const apply = e.applyStart && e.applyEnd ? ' · 접수 ' + e.applyStart.slice(5) + '~' + e.applyEnd.slice(5) : '';
+        out.push({ kind: 'exam', date: when, title: e.title || e.type || '시험 일정', extra: (e.type || '') + apply, href: 'exam-schedule.html',
+          line: `[학사·시험 일정 ${when}${e.type ? ' · ' + e.type : ''}${apply}] ${e.title || ''}` });
+      });
+    // 학사 일정
+    (cal ? cal.docs.map(d => d.data()) : []).map(e => ({ ...e, s: e.startDate || e.date, e2: e.endDate || e.date }))
+      .filter(e => e.s && (e.e2 || e.s) >= PAST && e.s <= FAR).sort((a, b) => a.s.localeCompare(b.s)).slice(0, 40).forEach(e => {
+        const when = e.s + (e.e2 && e.e2 !== e.s ? '~' + e.e2.slice(5) : '');
+        out.push({ kind: 'cal', date: when, title: e.title || '일정', extra: e.category || '', href: 'calendar.html',
+          line: `[일정 ${when}${e.category ? ' · ' + e.category : ''}] ${e.title || ''}` });
+      });
+    // 공지 (내 유형에 보이는 것만 — notice.html 과 같은 기준)
+    const subKey = CAT === 'student' ? (userInfo.grade || '') : CAT === 'graduate' ? (userInfo.dept || '') : CAT === 'prospect' ? (userInfo.interest || '') : '';
+    (no ? no.docs.map(d => d.data()) : []).filter(d => {
+      const t = d.target || 'all';
+      if (t !== 'all' && t !== CAT) return false;
+      const sub = Array.isArray(d.subTarget) ? d.subTarget : [];
+      if (!sub.length || CAT === 'company' || CAT === 'teacher') return true;
+      return subKey && sub.includes(subKey);
+    }).slice(0, 25).forEach(d => {
+      const ms = d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : (typeof d.createdAt === 'number' ? d.createdAt : 0);
+      const when = ms ? ymd(new Date(ms)) : '';
+      const body = stripHtml(d.content);
+      out.push({ kind: 'notice', date: when, title: d.title || '공지', body: body.slice(0, 140) + (body.length > 140 ? '…' : ''), href: 'notice.html',
+        line: `[공지 ${when}] ${d.title || ''} — ${body.slice(0, 60)}` });
+    });
+    SOURCES = out;
+  }
+  const sourcesReady = loadSources().catch(e => { console.warn('[ask] 자료 불러오기 실패', e); });
+
+  function usedToday() { try { const d = JSON.parse(localStorage.getItem('askUse') || '{}'); return d.day === new Date().toDateString() ? d.n : 0; } catch (e) { return 0; } }
+  function addUse() { try { localStorage.setItem('askUse', JSON.stringify({ day: new Date().toDateString(), n: usedToday() + 1 })); } catch (e) {} }
+
+  // AI 연결이 안 될 때: 단어로 찾기
+  function localMatch(q) {
+    const words = q.replace(/[?!.,~]/g, ' ').split(/\s+/).map(w => w.replace(/(은|는|이|가|을|를|에|에서|요|언제예요|언제|알려줘|어디)$/, '')).filter(w => w.length >= 2);
+    return SOURCES.map((s, i) => ({ i, n: words.filter(w => s.line.includes(w)).length })).filter(x => x.n > 0)
+      .sort((a, b) => b.n - a.n).slice(0, 3).map(x => x.i);
+  }
+
+  const KLABEL = { notice: '공지', cal: '일정', exam: '학사 일정' };
+  const GOTXT = { notice: '공지에서 보기 ›', cal: '일정에서 보기 ›', exam: '다가오는 일정에서 보기 ›' };
+  function itemHtml(s) {
+    return `<a class="it" href="${s.href}"><span class="k ${s.kind}">${KLABEL[s.kind]}</span><span class="d">${esc(s.date)}${s.extra ? ' · ' + esc(s.extra) : ''}</span>
+      <b>${esc(s.title)}</b>${s.body ? `<p>${esc(s.body)}</p>` : ''}<span class="go">${GOTXT[s.kind]}</span></a>`;
+  }
+  function routeHtml(href, b, s, help) { return `<a class="route${help ? ' help' : ''}" href="${href}"><b>${b}</b><span>${s}</span></a>`; }
+  function menuHtml(go) {
+    const m = MENUS[go];
+    if (!m || (m.only && m.only !== CAT)) return '';
+    return routeHtml(m.href, m.b + ' 바로 가기 ›', m.s);
+  }
+
+  function show(q, d, note) {
+    const enc = encodeURIComponent(q);
+    let h = `<div class="q">${esc(q)}</div>`;
+    if (d.route === 'items') {
+      // 지난 일정보다 다가오는 일정을 먼저 (공지는 순서 그대로)
+      const endOf = dt => dt.includes('~') ? dt.slice(0, 5) + dt.split('~')[1] : dt.slice(0, 10);
+      const past = i => SOURCES[i] && SOURCES[i].kind !== 'notice' && endOf(SOURCES[i].date) < TODAY;
+      const ids = d.ids.filter(i => !past(i)).concat(d.ids.filter(past));
+      h += `<div class="lead">${note || '센터 자료에서 찾았어요.'}</div>` + ids.map(i => SOURCES[i] ? itemHtml(SOURCES[i]) : '').join('');
+      if (d.go && d.go !== 'none') h += menuHtml(d.go);
+    } else if (d.route === 'reminder') {
+      h += routeHtml('reminders.html?q=' + enc, '⏰ 알림으로 맞춰 드릴까요? ›', '내 알림 화면에서 시간을 확인하고 맞출 수 있어요.');
+    } else if (d.route === 'labor') {
+      h += routeHtml('labor.html?q=' + enc, '⚖️ 일하는 사람의 권리에서 찾아볼게요 ›', '센터가 확인한 답에서 찾아 드려요.');
+    } else if (d.route === 'consult') {
+      h += routeHtml('consulting.html?q=' + enc, '💬 센터 선생님과 이야기해 보세요 ›', '혼자 고민하지 않아도 돼요. 질문을 상담 칸에 미리 적어 둘게요.', true);
+    } else if (d.route === 'menu' && MENUS[d.go] && !(MENUS[d.go].only && MENUS[d.go].only !== CAT)) {
+      h += `<div class="lead">이 메뉴에서 볼 수 있어요.</div>` + menuHtml(d.go);
+    } else if (d.route === 'menu' && d.go === 'consult') {
+      h += routeHtml('consulting.html?q=' + enc, '💬 1:1 상담 ›', '질문을 상담 칸에 미리 적어 둘게요.');
+    } else {
+      h += `<div class="lead">${note || '센터가 올린 자료에서는 답을 찾지 못했어요.'}</div>` + (d.go && d.go !== 'none' ? menuHtml(d.go) : '') +
+        routeHtml('consulting.html?q=' + enc, '💬 센터에 직접 물어보기 ›', '담당자가 확인해서 답해 드려요. 질문을 상담 칸에 미리 적어 둘게요.');
+    }
+    if (d.route === 'items' || d.route === 'menu') h += `<div class="foot-link">찾는 답이 아닌가요? <a href="consulting.html?q=${enc}">센터에 직접 물어보기</a></div>`;
+    $('result').innerHTML = h;
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function ask() {
+    const q = $('q').value.trim(), msg = $('msg');
+    msg.className = 'msg'; msg.textContent = '';
+    if (q.length < 2) { msg.className = 'msg err'; msg.textContent = '궁금한 것을 조금 더 써 주세요.'; return; }
+    const found = PERSONAL.filter(([re]) => re.test(q)).map(([, n]) => n);
+    if (found.length) { msg.className = 'msg err'; msg.textContent = '개인정보(' + found.join(', ') + ')는 빼고 써 주세요.'; return; }
+    const btn = $('goBtn'); btn.disabled = true; btn.textContent = '…';
+    await sourcesReady;
+    const fallback = note => { const ids = localMatch(q); show(q, ids.length ? { route: 'items', ids } : { route: 'none' }, note); };
+    try {
+      if (usedToday() >= DAILY_MAX) { fallback('오늘은 AI 찾기를 많이 썼어요. 단어로 찾아봤어요.'); return; }
+      const r = await fetch(WORKER_URL + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q, items: SOURCES.map(s => s.line) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '');
+      addUse();
+      show(q, d);
+      $('q').value = '';
+    } catch (e) {
+      fallback('AI 연결이 잠시 안 돼서 단어로 찾아봤어요.');
+    } finally { btn.disabled = false; btn.textContent = '↑'; }
+  }
+  $('goBtn').addEventListener('click', ask);
+  $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+  $('exChips').innerHTML = (EXAMPLES[CAT] || EXAMPLES.student).map(t => `<button class="chip" type="button">${esc(t)}</button>`).join('');
+  $('exChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { $('q').value = b.textContent; ask(); } });
+  window.__ask = { ask, sources: () => SOURCES };   // 시험용
+</script>
+</body>
+</html>
