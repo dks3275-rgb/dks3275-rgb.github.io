@@ -820,6 +820,18 @@
       <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 홈에 보일지 정합니다. 코드 수정 없이 바로 반영됩니다(학생이 앱을 다시 열 때).</div>
       <div id="featureToggles"><div class="c-loading">불러오는 중...</div></div>
     </div>
+    <!-- 🤖 「무엇이든 물어보세요」 센터 문서 (2026-12-21) — Claude 가 만든 JSON(문서 목록 + 조각)을 Worker /kb 로 올린다 -->
+    <div class="card" id="kbCard">
+      <div class="card-title" style="margin-bottom:6px;">🤖 무엇이든 물어보세요 — 센터 문서</div>
+      <div style="font-size:12px;color:#718096;margin-bottom:12px;line-height:1.6;">
+        AI가 답할 때 근거로 쓰는 문서입니다(안내 e-book·학습안내서·훈련준비 사항·브로슈어·NCS 학습모듈).
+        공개 사이트가 아니라 알림 서버 저장소에만 들어갑니다.<br>문서를 바꾸려면 새 파일을 고르고 올리면 <b>전부 바뀝니다</b>.
+      </div>
+      <div id="kbStat" style="font-size:13px;font-weight:700;margin-bottom:10px;">확인 중...</div>
+      <input type="file" id="kbFile" accept=".json,application/json" style="font-size:13px;">
+      <button class="refresh-btn" id="kbBtn" onclick="uploadKb()" style="margin-top:8px;">⬆️ 문서 올리기</button>
+      <div id="kbMsg" style="font-size:12.5px;margin-top:8px;color:#4a5568;"></div>
+    </div>
     <div class="card">
       <div class="card-title" style="margin-bottom:6px;">📅 해마다 바뀌는 값 — 최저임금</div>
       <div style="font-size:12px;color:#718096;margin-bottom:12px;">학생 앱 「일하는 사람의 권리」에 표시되고, 시급 확인 계산에 쓰입니다.<br>매년 8월 고용노동부 고시가 나오면 다음 해 금액을 입력해 주세요.</div>
@@ -2669,7 +2681,7 @@
     }
     if (tab === 'home') tabLoad('home', loadHome);
     if (tab === 'stats') tabLoad('stats', loadStats);
-    if (tab === 'features') loadFeatureToggles();
+    if (tab === 'features') { loadFeatureToggles(); loadKbStat(); }
     if (tab === 'push') tabLoad('push', loadAdminNotifySetup);
     if (tab === 'notice') tabLoad('notice', loadNotices);
     if (tab === 'push') tabLoad('scheduled', loadScheduledItems);
@@ -7473,9 +7485,48 @@
     { key:'helper',   name:'사회생활 도우미', desc:'재학생 홈 카드 — 메시지 코치·직장생활 리허설(AI), 일하는 사람의 권리, 센터 알리기', def:false },
     { key:'jobTaste', name:'직무 미리 체험', desc:'예비신입생 홈 카드 — 호텔·외식업체·일반기업 소개', def:false },
     { key:'reminder', name:'내 알림', desc:'재학생·교강사·학습기업 홈 맨 위 왼쪽 칸 — "매일 밤 10시 학습일지 알려줘"처럼 말로 맞추는 개인 알림(반복 가능)', def:false },
-    { key:'ask', name:'무엇이든 물어보세요', desc:'재학생·교강사·학습기업 홈 맨 위 오른쪽 칸 — 질문을 센터 일정·공지·외부평가·권리 FAQ에서 찾아 주고, 없으면 1:1 상담으로 연결(AI가 답을 지어내지 않음)', def:false },
+    { key:'ask', name:'무엇이든 물어보세요', desc:'재학생·교강사·학습기업 홈 맨 위 오른쪽 칸 — 일정·공지는 원문 그대로 찾아 주고, 제도·직무·공부 질문은 아래 「센터 문서」를 근거로 AI가 답함. 잡담은 거절, 고민·권리는 상담·권리 화면으로', def:false },
   ];
   let _features = {};
+  // ── 🤖 무엇이든 물어보세요 — 센터 문서 올리기 (Worker /kb, 관리자 로그인 증표 필요) ──
+  async function _kbCall(body) {
+    const user = window.__fbAdminUser;
+    if (!user) throw new Error('관리자 로그인이 필요합니다.');
+    const r = await fetch(WORKER_URL + '/kb', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await user.getIdToken() }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+  async function loadKbStat() {
+    const el = document.getElementById('kbStat'); if (!el) return;
+    try {
+      const d = await _kbCall({ action: 'stat' });
+      el.textContent = d.docs ? `📚 문서 ${d.docs}개 · 조각 ${d.chunks.toLocaleString()}개 (판: ${d.version || '-'})` : '📭 아직 올린 문서가 없어요 — AI는 일반 지식으로만 답합니다.';
+    } catch (e) { el.textContent = '⚠️ ' + e.message; }
+  }
+  async function uploadKb() {
+    const f = document.getElementById('kbFile').files[0], msg = document.getElementById('kbMsg'), btn = document.getElementById('kbBtn');
+    if (!f) { msg.textContent = '먼저 파일을 골라 주세요.'; return; }
+    let kb;
+    try { kb = JSON.parse(await f.text()); } catch (e) { msg.textContent = '⚠️ 파일을 읽지 못했어요(JSON 아님).'; return; }
+    if (!Array.isArray(kb.docs) || !Array.isArray(kb.chunks) || !kb.docs.length) { msg.textContent = '⚠️ 문서 파일 형식이 아니에요.'; return; }
+    if (!await customConfirm({ title: '센터 문서 바꾸기', message: `문서 <b>${kb.docs.length}개</b> · 조각 <b>${kb.chunks.length.toLocaleString()}개</b>로 <b>전부 바꿉니다</b>.<br><small style="color:#718096">올리는 동안(1~2분) 이 화면을 닫지 마세요.</small>`, confirmText: '올리기' })) return;
+    btn.disabled = true;
+    try {
+      await _kbCall({ action: 'reset', version: kb.version || f.name, docs: kb.docs });
+      const N = 150;
+      for (let i = 0; i < kb.chunks.length; i += N) {
+        await _kbCall({ action: 'add', chunks: kb.chunks.slice(i, i + N) });
+        msg.textContent = `올리는 중... ${Math.min(i + N, kb.chunks.length).toLocaleString()} / ${kb.chunks.length.toLocaleString()}`;
+      }
+      msg.textContent = '✅ 다 올렸어요.';
+      await writeLog('update', 'notification', 'kb', `물어보세요 센터 문서 교체: 문서 ${kb.docs.length}개 · 조각 ${kb.chunks.length}개 (${kb.version || f.name})`);
+      loadKbStat();
+    } catch (e) { msg.textContent = '⚠️ 실패: ' + e.message + ' — 다시 올려 주세요(처음부터 다시 바뀝니다).'; }
+    finally { btn.disabled = false; }
+  }
+
   async function loadFeatureToggles() {
     const box = document.getElementById('featureToggles'); if (!box) return;
     try {

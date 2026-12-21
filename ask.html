@@ -51,6 +51,11 @@
   .route.help { background: #FFF1F1; color: #7A1F1F; }
   .foot-link { display: block; text-align: center; font-size: 13px; color: var(--tk-text-sub); margin: 14px 0 0; }
   .foot-link a { color: var(--tk-primary); font-weight: 700; }
+  .ans { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 16px; margin-bottom: 10px; }
+  .ans .h { font-size: 12px; font-weight: 700; color: #7A5300; background: #FFF3D6; border-radius: 6px; padding: 2px 8px; display: inline-block; }
+  .ans .t { font-size: 15px; line-height: 1.75; margin-top: 10px; white-space: pre-wrap; word-break: break-word; }
+  .ans .src { font-size: 12px; color: var(--tk-text-sub); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--tk-border); line-height: 1.6; }
+  .ans .warn { font-size: 12.5px; color: #8A5A00; margin-top: 8px; }
   .note { font-size: 11.5px; color: var(--tk-text-muted); line-height: 1.7; margin: 14px 4px 0; }
 </style>
 </head>
@@ -62,7 +67,7 @@
 <div class="container">
   <div class="card">
     <span class="label">무엇이 궁금하세요?</span>
-    <div class="sub">센터가 올린 일정·공지·외부평가 일정에서 찾아 드려요. 없으면 알맞은 메뉴나 센터 선생님께 연결해 드려요.</div>
+    <div class="sub">일정·공지는 센터가 올린 그대로 찾아 드리고, 제도·직무·공부·직장생활 질문은 센터 안내 문서와 NCS 학습모듈을 근거로 답해 드려요.</div>
     <div class="ask-row">
       <textarea id="q" rows="2" maxlength="200" placeholder="예: 외부평가 언제예요?"></textarea>
       <button class="send" id="goBtn" aria-label="물어보기">↑</button>
@@ -74,7 +79,7 @@
   <div id="result"></div>
 
   <p class="note">
-    · AI는 답을 새로 만들지 않아요. 여기 보이는 글은 모두 센터가 등록한 내용이에요.<br>
+    · 일정·공지는 센터가 등록한 원문 그대로예요. 🤖 AI 답변은 틀릴 수 있으니 날짜·기준처럼 중요한 건 센터에 꼭 확인하세요.<br>
     · 이름·연락처는 쓰지 마세요. 질문은 저장하지 않아요.
   </p>
 </div>
@@ -91,9 +96,9 @@
   const userInfo = (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch (e) { return {}; } })();
   const CAT = userInfo.category || 'student';
   const EXAMPLES = {
-    student: ['외부평가 언제예요?', '이번 달 일정 알려줘', '학습일지 양식 어디 있어요?'],
-    teacher: ['외부평가 일정 알려줘', '이번 달 학사 일정', '수업 자료는 어디서 봐요?'],
-    company: ['이번 달 일정 알려줘', '서류 양식은 어디 있어요?', '외부평가 언제예요?'],
+    student: ['외부평가 떨어지면 어떻게 돼요?', '스테이크에 어울리는 와인은?', '이번 달 일정 알려줘'],
+    teacher: ['OJT는 어떻게 진행해요?', '이번 달 학사 일정', '수업 자료는 어디서 봐요?'],
+    company: ['기업현장교사는 무슨 일을 해요?', '서류 양식은 어디 있어요?', '이번 달 일정 알려줘'],
   };
   const MENUS = {
     library: { href: 'library.html', b: '📚 자료실', s: '서식·양식·학습 자료를 모아 둔 곳이에요.' },
@@ -186,6 +191,17 @@
       const ids = d.ids.filter(i => !past(i)).concat(d.ids.filter(past));
       h += `<div class="lead">${note || '센터 자료에서 찾았어요.'}</div>` + ids.map(i => SOURCES[i] ? itemHtml(SOURCES[i]) : '').join('');
       if (d.go && d.go !== 'none') h += menuHtml(d.go);
+    } else if (d.route === 'answer') {
+      const src = (d.sources || []).length
+        ? '📄 근거: ' + d.sources.map(esc).join(' · ')
+        : '💡 센터 문서에 없는 내용이라 일반 지식으로 답했어요. 틀릴 수 있어요.';
+      h += `<div class="ans"><span class="h">🤖 AI 답변</span><div class="t">${esc(d.answer)}</div>` +
+        (d.unsure ? '<div class="warn">⚠️ 정확한 기준·날짜는 센터에 확인해 주세요.</div>' : '') + `<div class="src">${src}</div></div>`;
+      if (d.go && d.go !== 'none') h += menuHtml(d.go);
+      if (d.unsure) h += routeHtml('consulting.html?q=' + enc, '💬 센터에 확인하기 ›', '질문을 상담 칸에 미리 적어 둘게요.');
+    } else if (d.route === 'off') {
+      h += `<div class="lead">여기서는 일·학습·학교생활에 관한 질문에 답해 드려요.</div>` +
+        `<div class="foot-link" style="text-align:left;margin:0 2px;">예: "와인 서빙 순서는?", "외부평가는 어떻게 준비해요?", "면접 볼 때 주의할 점"</div>`;
     } else if (d.route === 'reminder') {
       h += routeHtml('reminders.html?q=' + enc, '⏰ 알림으로 맞춰 드릴까요? ›', '내 알림 화면에서 시간을 확인하고 맞출 수 있어요.');
     } else if (d.route === 'labor') {
@@ -200,7 +216,7 @@
       h += `<div class="lead">${note || '센터가 올린 자료에서는 답을 찾지 못했어요.'}</div>` + (d.go && d.go !== 'none' ? menuHtml(d.go) : '') +
         routeHtml('consulting.html?q=' + enc, '💬 센터에 직접 물어보기 ›', '담당자가 확인해서 답해 드려요. 질문을 상담 칸에 미리 적어 둘게요.');
     }
-    if (d.route === 'items' || d.route === 'menu') h += `<div class="foot-link">찾는 답이 아닌가요? <a href="consulting.html?q=${enc}">센터에 직접 물어보기</a></div>`;
+    if (d.route === 'items' || d.route === 'menu' || (d.route === 'answer' && !d.unsure)) h += `<div class="foot-link">찾는 답이 아닌가요? <a href="consulting.html?q=${enc}">센터에 직접 물어보기</a></div>`;
     $('result').innerHTML = h;
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -217,7 +233,7 @@
     try {
       if (usedToday() >= DAILY_MAX) { fallback('오늘은 AI 찾기를 많이 썼어요. 단어로 찾아봤어요.'); return; }
       const r = await fetch(WORKER_URL + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q, items: SOURCES.map(s => s.line) }) });
+        body: JSON.stringify({ q, items: SOURCES.map(s => s.line), cat: CAT }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || '');
       addUse();
