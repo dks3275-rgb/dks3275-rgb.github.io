@@ -2581,6 +2581,13 @@
 <div class="tab-content" id="tab-apply">
   <div class="container">
 
+    <!-- P-TECH 합격통지서 (2026-12-22) — 별도 화면. 가입자·신청서와 연결하지 않음 -->
+    <div class="card">
+      <div class="card-title">🎓 P-TECH 합격통지서</div>
+      <p style="font-size:13px;color:#718096;margin-bottom:12px;">이름·생년월일·고등학교를 넣어 직인이 찍힌 통지서를 인쇄하거나 PDF로 저장합니다. 엑셀에서 여러 명을 한꺼번에 붙여 넣을 수 있습니다.</p>
+      <a href="pass-letter.html" class="send-btn" style="display:block;text-align:center;text-decoration:none;">합격통지서 만들기</a>
+    </div>
+
     <!-- 신청 목록 카드 -->
     <div class="card">
       <div class="card-title">
@@ -7194,7 +7201,7 @@
     const actionColor = { delete:'#dc3545', auto_delete:'#fd7e14', restore:'#28a745', update:'#ffc107', create:'#17a2b8', send:'#7c3aed', view:'#6b7280', check:'#059669', ai:'#0ea5e9' };
     const targetLabel = { consulting:'상담', notice:'공지', calendar:'캘린더', library:'자료', member:'가입자', survey:'만족도', notification:'알림',
                           members:'가입자 명단', apply:'입학 신청서', docs:'기업 서류', company:'학습기업', training:'훈련운영',
-                          makeup:'보강 기록', counseling:'면담일지', logs:'로그 점검' };
+                          makeup:'보강 기록', counseling:'면담일지', logs:'로그 점검', admission:'합격통지서' };
     document.getElementById('logsList').innerHTML = '<div class="list-grid">' + pageItems.map(log => {
       const time = log.timestamp ? new Date(log.timestamp).toLocaleString('ko-KR') : '-';
       const emoji = actionEmoji[log.action] || '📝';
