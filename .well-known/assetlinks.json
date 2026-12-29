@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.aupwa.app",
+        "sha256_cert_fingerprints": ["7E:A0:ED:02:0B:D6:C3:B5:79:72:B3:2A:1B:27:1B:7B:AC:7B:F6:F7:5C:E8:53:9F:72:9A:A0:3E:FA:45:39:AC"]
+      }
+    }]

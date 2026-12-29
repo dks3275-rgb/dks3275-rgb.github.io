@@ -1,0 +1,3012 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학습기업 학습일지 관리 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<meta name="robots" content="noindex, nofollow">
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  /* 학교 공식 파랑 #1A6FB3 · 앱 바탕 네이비 #1F2D4A
+     예전에는 머티리얼 블루(#15537F/#1A6FB3)라 앱의 다른 화면과 톤이 달랐다. */
+  :root { --ink-navy:#1F2D4A; --au-blue:#1A6FB3;
+          --navy:#1F2D4A; --blue:#1A6FB3; --light:#F2F4F6; --gray:#8B95A1;
+          --line:#E5E8EB; --text:#191F28; --sub:#4E5968;
+          --ok:#1F9D6B; --warn:#B8812F; --danger:#B4453C; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'Pretendard Variable','Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,sans-serif; -webkit-font-smoothing:antialiased; letter-spacing:-0.3px; background:var(--light); color:var(--text); min-height:100vh; }
+
+  /* ── 로그인 ── */
+  #gate { position:fixed; inset:0; background:var(--ink-navy); z-index:9999; display:flex;
+          align-items:center; justify-content:center; padding:20px; }
+  .gate-box { background:white; border-radius:12px; padding:30px 26px; width:100%; max-width:390px;
+              box-shadow:0 10px 40px rgba(0,0,0,0.22); }
+  .gate-box h2 { font-size:19px; margin-bottom:6px; }
+  .gate-box p { font-size:13px; color:var(--gray); margin-bottom:20px; line-height:1.55; }
+  .gate-box input { width:100%; padding:13px 14px; border:1px solid var(--line); border-radius:9px;
+                    font-size:15px; font-family:inherit; margin-bottom:10px; }
+  .gate-box button { width:100%; padding:14px; background:var(--ink-navy); color:white; border:none;
+                     border-radius:10px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .gate-box button:disabled { background:var(--gray); }
+  .gate-err { color:var(--danger); font-size:13px; margin-bottom:10px; display:none; line-height:1.5; }
+
+  /* ── 헤더 ── */
+  .header { background:var(--ink-navy); padding:12px 16px; display:flex; align-items:center; gap:11px;
+            position:sticky; top:0; z-index:50; }
+  .header .au-logo { height:19px; width:auto; flex-shrink:0; }
+  .header h1 { color:white; font-size:15px; font-weight:600; letter-spacing:-0.4px; }
+  .header .sub { color:#A9B6CC; font-size:11px; margin-top:1px; }
+  .hdr-right { margin-left:auto; display:flex; gap:6px; }
+  .hdr-btn { background:rgba(255,255,255,0.10); border:1px solid rgba(255,255,255,0.22); color:#DCE4EF;
+             font-size:11px; padding:6px 10px; border-radius:7px; cursor:pointer; font-family:inherit; }
+
+  .tile-ico { width:26px; height:26px; stroke:var(--ink-navy); stroke-width:1.6; fill:none;
+              stroke-linecap:round; stroke-linejoin:round; }
+  .container { max-width:760px; margin:0 auto; padding:16px 14px 60px; }
+  .card { background:white; border-radius:12px; padding:18px; margin-bottom:14px;
+          box-shadow:0 2px 8px rgba(33,150,243,0.07); }
+  .card-title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex;
+                align-items:center; gap:8px; flex-wrap:wrap; }
+  .hint { font-size:11.5px; color:var(--gray); font-weight:400; }
+  .info-box { background:#e3f2fd; border-radius:10px; padding:12px 15px; font-size:13px;
+              color:#0d47a1; line-height:1.6; margin-bottom:14px; }
+  .empty { text-align:center; padding:44px 16px; color:var(--gray); font-size:13.5px; line-height:1.6; }
+
+  /* ── 과정 카드 ── */
+  .course-card { border:1.5px solid var(--line); border-left:4px solid #7c3aed; border-radius:0 12px 12px 0;
+                 padding:15px 16px; margin-bottom:10px; cursor:pointer; transition:all .15s; background:white; }
+  .course-card:hover { border-color:#7c3aed; transform:translateY(-1px); box-shadow:0 3px 10px rgba(124,58,237,0.15); }
+  .course-type { display:inline-block; font-size:11px; font-weight:700; background:#f5f3ff; color:#5b21b6;
+                 padding:3px 9px; border-radius:6px; margin-bottom:7px; }
+  .course-site { font-size:15px; font-weight:700; margin-bottom:4px; }
+  .course-meta { font-size:12.5px; color:var(--sub); line-height:1.55; }
+  .course-go { float:right; color:#7c3aed; font-size:18px; }
+
+  /* ── 학습근로자 ── */
+  .worker-row { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px;
+                background:#f8fafc; margin-bottom:7px; }
+  .worker-name { font-size:14.5px; font-weight:700; }
+  .worker-meta { font-size:12px; color:var(--sub); }
+  .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:5px; background:#e3f2fd; color:#1565c0; }
+
+  /* 훈련운영 — 누가 쓴 글인지 구역으로 가른다 */
+  .sect{border-radius:12px; padding:13px 14px; margin-bottom:12px;}
+  .sect.stu{background:#F4F7FB; border:1.5px solid #D6E2F0;}
+  .sect.tea{background:#F6F4FF; border:1.5px solid #D9CFF5;}
+  .sect-h{font-size:13px; font-weight:800; margin-bottom:9px;}
+  .sect.stu .sect-h{color:#1E4976;} .sect.tea .sect-h{color:#5B21B6;}
+  .sect-b{font-size:13.5px; line-height:1.7; white-space:pre-wrap;}
+  .sect textarea{width:100%; padding:10px 12px; border:1.5px solid var(--line);
+    border-radius:10px; background:white; resize:vertical; line-height:1.65; font-size:14px;}
+  .guide{background:white; border:1px solid #D9CFF5; border-radius:10px;
+    padding:10px 12px; font-size:12.5px; color:#4B3A7A; line-height:1.6; margin-bottom:9px;}
+  .guide b{color:#3B2A66;}
+  .g-row{margin-top:4px;}
+  .g-n{display:inline-block; width:16px; height:16px; border-radius:50%; background:#7C3AED;
+    color:white; font-size:10px; font-weight:700; text-align:center; line-height:16px; margin-right:5px;}
+  .g-ex{margin-top:8px; padding-top:8px; border-top:1px dashed #D9CFF5; color:#6B5A96; font-size:12px;}
+  .chips{display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px;}
+  .chip{background:white; border:1.5px solid #D9CFF5; color:#5B21B6; border-radius:8px;
+    padding:5px 10px; font-size:12px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .chip:active{background:#F3EEFF;}
+
+  /* 훈련운영 달력 */
+  /* ⚠️ 그리드 칸은 min-width:auto 라서 내용 때문에 안 줄어드는 일이 있다.
+         min-width:0 으로 풀어주고, 그래도 넘치면 카드 안에서만 가로로 밀리게 한다. */
+  #trCal{max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .tgrid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px;
+    margin-top:4px; width:100%; min-width:0;}
+  .tdow{text-align:center; font-size:11.5px; color:var(--gray); font-weight:700; padding:4px 0;}
+  .tcell{aspect-ratio:1/1; border:1.5px solid var(--line); border-radius:9px; background:white;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    font-size:13px; font-weight:600; color:var(--text);
+    min-width:0; overflow:hidden; padding:1px;}
+  @media (max-width:400px){
+    .tgrid{gap:3px;}
+    .tcell{font-size:12px; border-width:1.2px; border-radius:7px;}
+    .tcell .tt{font-size:8px;}
+  }
+  .tcell.empty{border:none; background:transparent;}
+  .tcell.sun{color:#C2410C;}
+  .tcell.ojt{background:#F3EEFF; border-color:#C9B6F5; cursor:pointer;}
+  .tcell.done{background:#E9FBF1; border-color:#86EFAC; cursor:pointer;}
+  .tcell.off{background:#F1F5F9; border-color:#CBD5E1; color:#94A3B8;}
+  .tcell.sel{outline:2.5px solid var(--navy); outline-offset:-2px;}
+  .tcell .tt{font-size:9px; font-weight:700; line-height:1;}
+  .tcell.ojt .tt{color:#6D28D9;} .tcell.done .tt{color:#15803D;} .tcell.off .tt{color:#64748B;}
+  .tsw{width:11px; height:11px; border-radius:3px; display:inline-block;
+    vertical-align:-1px; margin-right:3px; border:1.5px solid;}
+
+  /* 홈 — 두 갈래를 가운데 큰 타일로 */
+  .pick-wrap{padding:22px 0 8px;}
+  .pick-h{text-align:center; font-size:17px; font-weight:800; color:var(--text); margin-bottom:18px;}
+  .pick-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:520px; margin:0 auto;}
+  .pick{display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; text-align:center; background:white; border:2px solid var(--line);
+    border-radius:12px; padding:30px 16px; font-family:inherit; cursor:pointer;
+    box-shadow:0 2px 10px rgba(20,40,80,0.05); transition:border-color .12s, box-shadow .12s;}
+  .pick .ico{font-size:40px; line-height:1.1;}
+  .pick .ttl{font-size:17px; font-weight:800; color:var(--text); margin-top:4px;}
+  .pick .sub{font-size:12.5px; color:var(--gray); line-height:1.55;}
+  .pick:active{border-color:var(--navy); box-shadow:0 2px 14px rgba(25,118,210,0.18);}
+  @media (hover:hover){ .pick:hover{border-color:var(--navy); box-shadow:0 4px 16px rgba(25,118,210,0.14);} }
+  /* 좁은 화면에서는 두 칸이 너무 좁아지니 위아래로 쌓는다 (가운데 정렬은 그대로) */
+  @media (max-width:430px){
+    .pick-grid{grid-template-columns:1fr; gap:11px;}
+    .pick{padding:22px 16px;}
+    .pick .ico{font-size:34px;}
+  }
+
+  .back-btn { background:white; border:1.5px solid var(--line); color:var(--sub); font-size:13px;
+              padding:9px 14px; border-radius:10px; cursor:pointer; font-family:inherit; font-weight:600;
+              margin-bottom:12px; }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,30,60,0.6); z-index:600; display:none;
+              align-items:center; justify-content:center; padding:20px; }
+  .modal-bg.show { display:flex; }
+  .modal { background:white; border-radius:12px; padding:24px; width:100%; max-width:380px; }
+  .modal h3 { font-size:16px; margin-bottom:14px; }
+  .modal input { width:100%; padding:12px 13px; border:1.5px solid var(--line); border-radius:10px;
+                 font-size:14px; font-family:inherit; margin-bottom:10px; }
+  .modal-btns { display:flex; gap:8px; margin-top:6px; }
+  .modal-btns button { flex:1; padding:12px; border-radius:10px; font-family:inherit; font-size:14px;
+                       font-weight:700; cursor:pointer; border:none; }
+  .btn-cancel { background:var(--light); color:var(--sub); }
+  .btn-ok { background:var(--navy); color:white; }
+  .toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#1a202c;
+           color:white; padding:12px 22px; border-radius:12px; font-size:13.5px; z-index:900;
+           opacity:0; pointer-events:none; transition:opacity .2s; }
+  .toast.show { opacity:1; }
+
+  /* ══ 기업현장교사 의견서 ══ */
+  .sel-mini { margin-left:auto; padding:6px 10px; border:1.5px solid var(--line); border-radius:8px;
+              font-size:13px; font-family:inherit; background:white; font-weight:600; color:var(--text); }
+  .op-row { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1.5px solid var(--line);
+            border-radius:11px; margin-bottom:8px; background:white; }
+  .op-row .nm { font-size:14.5px; font-weight:700; }
+  .op-row .st { font-size:12px; color:var(--sub); margin-top:2px; }
+  .st-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; white-space:nowrap; }
+  .st-none { background:#f1f5f9; color:#64748b; }
+  .st-draft { background:#fef3c7; color:#92400e; }
+  .st-sub   { background:#dcfce7; color:#166534; }
+  .st-conf  { background:#dbeafe; color:#1e40af; }
+  .op-btn { border:none; border-radius:9px; padding:9px 14px; font-family:inherit; font-size:13px;
+            font-weight:700; cursor:pointer; background:var(--navy); color:white; white-space:nowrap; }
+  .op-btn.ghost { background:var(--light); color:var(--sub); }
+
+  .fld { margin-bottom:16px; }
+  .fld > label { display:block; font-size:13.5px; font-weight:700; margin-bottom:5px; }
+  .fld .help { font-size:11.5px; color:var(--gray); margin-bottom:7px; line-height:1.5; }
+  .fld input[type=text], .fld input[type=number], .fld textarea {
+     width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px;
+     font-size:14px; font-family:inherit; background:white; color:var(--text); }
+  .fld textarea { min-height:86px; resize:vertical; line-height:1.6; }
+  .fld input:disabled, .fld textarea:disabled { background:#f8fafc; color:var(--sub); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .score-item { border:1.5px solid var(--line); border-radius:11px; padding:13px 14px; margin-bottom:9px; }
+  .score-item .q { font-size:13.5px; font-weight:700; }
+  .score-item .qh { font-size:11.5px; color:var(--gray); margin:3px 0 9px; }
+  .score-opts { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  .score-opts button { padding:8px 2px; border:1.5px solid var(--line); background:white; border-radius:8px;
+                       font-family:inherit; font-size:11.5px; font-weight:600; color:var(--sub); cursor:pointer; line-height:1.35; }
+  .score-opts button b { display:block; font-size:14px; color:var(--text); }
+  .score-opts button.on { background:var(--navy); border-color:var(--navy); color:white; }
+  .score-opts button.on b { color:white; }
+  .score-opts button:disabled { opacity:.55; cursor:default; }
+
+  .sign-wrap { border:1.5px dashed #94a3b8; border-radius:12px; background:#fcfdff; padding:10px; }
+  /* ⚠️ 서명 캔버스는 CSS 크기와 좌표 계산이 맞아야 한다.
+     선택자를 한 곳에만 걸면 다른 서명판이 기본 300x150로 잡혀 획이 어긋난다. */
+  .sign-pad { width:100%; height:170px; display:block; touch-action:none; border-radius:8px; background:white; cursor:crosshair; }
+  .sign-tools { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .sign-tools .tip { font-size:11.5px; color:var(--gray); flex:1; }
+  .sign-img { max-width:260px; border-bottom:1.5px solid var(--line); display:block; }
+
+  .lock-bar { background:#ecfdf5; border:1.5px solid #a7f3d0; color:#065f46; border-radius:11px;
+              padding:12px 15px; font-size:13px; line-height:1.6; margin-bottom:14px; }
+  .lock-bar.conf { background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a; }
+  .act-bar { display:flex; gap:9px; margin-top:4px; }
+  .act-bar button { flex:1; padding:14px; border:none; border-radius:11px; font-family:inherit;
+                    font-size:14.5px; font-weight:700; cursor:pointer; }
+  .act-save { background:var(--light); color:var(--sub); }
+  .act-sub  { background:var(--ok); color:white; }
+  .act-print{ background:var(--navy); color:white; }
+  /* ══ 체크리스트 ══ */
+  .ck-item { border:1.5px solid var(--line); border-radius:11px; padding:13px 14px; margin-bottom:8px; }
+  .ck-item.no { border-color:#fca5a5; background:#fff7f7; }
+  .ck-q { font-size:13.5px; font-weight:600; line-height:1.5; margin-bottom:9px; }
+  .ck-opts { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .ck-opts button { padding:9px 4px; border:1.5px solid var(--line); background:white; border-radius:8px;
+                    font-family:inherit; font-size:12.5px; font-weight:700; color:var(--sub); cursor:pointer; }
+  .ck-opts button.on-yes { background:var(--ok); border-color:var(--ok); color:white; }
+  .ck-opts button.on-no  { background:var(--danger); border-color:var(--danger); color:white; }
+  .ck-opts button.on-na  { background:#64748b; border-color:#64748b; color:white; }
+  .ck-opts button:disabled { opacity:.6; cursor:default; }
+  .ck-sum { display:flex; align-items:center; gap:10px; padding:14px 15px; border:1.5px solid var(--line);
+            border-radius:11px; background:#f8fafc; }
+  .dual-box { display:flex; align-items:center; gap:9px; padding:12px 14px; border:1.5px solid var(--line);
+              border-radius:11px; background:#f8fafc; margin-bottom:14px; cursor:pointer; font-size:13.5px; }
+  .dual-box input { width:18px; height:18px; flex-shrink:0; accent-color:var(--navy); cursor:pointer; }
+  .sign-block { border:1.5px solid var(--line); border-radius:12px; padding:14px 15px; margin-bottom:12px; }
+  .sign-block .sb-title { font-size:14px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .sb-tag { background:var(--navy); color:white; font-size:11.5px; font-weight:700;
+            width:22px; height:22px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; }
+
+  /* ══ 센터 알림 (접기/펴기) ══ */
+  .nt-head { display:flex; align-items:center; gap:9px; cursor:pointer; user-select:none; }
+  .nt-peek { flex:1; min-width:0; font-size:12.5px; color:var(--gray);
+             white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nt-arrow { font-size:12px; color:var(--gray); transition:transform .15s; flex-shrink:0; }
+  .nt-head.open .nt-arrow { transform:rotate(180deg); }
+  .nt-item { border:1.5px solid var(--line); border-radius:11px; padding:13px 15px; margin-bottom:8px; background:white; }
+  .nt-item.new { border-color:var(--navy); background:#f8fbff; }
+  .nt-body { font-size:13px; color:var(--sub); line-height:1.7; white-space:pre-wrap; }
+  .nt-body.clip { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .nt-expand { font-size:12px; color:var(--navy); font-weight:700; cursor:pointer; margin-top:5px; display:inline-block; }
+
+  /* ══ 내부평가지 ══ */
+  .file-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--line);
+              border-radius:10px; margin-bottom:7px; background:white; }
+  .file-row .fn { font-size:13.5px; font-weight:600; word-break:break-all; }
+  .file-row .fs { font-size:11.5px; color:var(--gray); margin-top:2px; }
+  .file-row a { color:var(--navy); font-weight:700; font-size:12.5px; text-decoration:none; white-space:nowrap; }
+  .drop { border:2px dashed #94a3b8; border-radius:12px; background:#fcfdff; padding:20px 16px; text-align:center;
+          cursor:pointer; transition:all .15s; }
+  .drop:hover, .drop.over { border-color:var(--navy); background:#f1f6ff; }
+  .drop .big { font-size:26px; }
+  .drop .t { font-size:13.5px; font-weight:700; margin-top:6px; }
+  .drop .s { font-size:11.5px; color:var(--gray); margin-top:4px; line-height:1.5; }
+  .up-track { background:#e2e8f0; height:7px; border-radius:4px; overflow:hidden; margin-top:8px; }
+  .up-fill { height:100%; background:var(--navy); width:0%; transition:width .2s; }
+  .step-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:14px; }
+  .step { text-align:center; padding:9px 3px; border-radius:9px; background:#f1f5f9; color:#94a3b8;
+          font-size:11.5px; font-weight:700; line-height:1.4; }
+  .step.done { background:#dcfce7; color:#166534; }
+  .step.now  { background:var(--navy); color:white; }
+  @media (max-width:420px) { .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ══════ 로그인 ══════ -->
+<div id="gate">
+  <div class="gate-box">
+    <h2>학습기업 학습일지 관리</h2>
+    <p>AU 일학습병행 공동훈련센터<br>센터에서 받으신 아이디로 로그인해주세요.</p>
+    <div style="background:#f8fafc;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;
+                font-size:12.5px;color:var(--sub);line-height:1.6;margin-bottom:14px;">
+      계정을 아직 못 받으셨나요?<br>
+      센터 담당자에게 요청하시면 기업별로 발급해드립니다.
+      <a href="consulting.html" style="color:var(--navy);font-weight:700;text-decoration:none;">문의하기 ›</a>
+    </div>
+    <div class="gate-err" id="gateErr"></div>
+    <input type="email" id="loginId" placeholder="아이디 (이메일)" autocomplete="username">
+    <input type="password" id="loginPw" placeholder="비밀번호" autocomplete="current-password">
+    <button id="loginBtn">로그인</button>
+  </div>
+</div>
+
+<div class="header">
+  <img class="au-logo" src="assets/logo-au-white.png" alt="안산대학교" width="613" height="128">
+  <div>
+    <h1 id="hdrCompany">학습기업 학습일지 관리</h1>
+    <div class="sub" id="hdrEmail">-</div>
+  </div>
+  <div class="hdr-right">
+    <a class="hdr-btn" href="index.html" style="text-decoration:none;">← 앱으로</a>
+    <!-- ⚠️ '비밀번호 변경' 버튼은 일부러 빼두었다.
+         센터가 계정 점검·진행 상황 확인·전화 안내를 하려고 같은 계정으로 들어가는데,
+         기업이 비밀번호를 바꾸면 그 순간 센터가 못 들어간다.
+         그래서 비밀번호는 센터가 발급한 것을 그대로 쓴다.
+         (아래 pwModal 과 관련 코드는 남겨두었다. 다시 열려면 이 버튼만 되살리면 된다.)
+         <button class="hdr-btn" id="pwBtn">비밀번호 변경</button> -->
+    <button class="hdr-btn" id="outBtn">로그아웃</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- 과정 목록 -->
+  <!-- ══════ 홈 — 두 갈래 입구 ══════ -->
+  <div id="homeView">
+    <div class="card" id="noticeCard" style="padding-bottom:14px;">
+      <div class="nt-head" id="ntHead">
+        <span style="font-size:15px;font-weight:700;">센터 알림</span>
+        <span class="st-badge" id="ntBadge" style="display:none;"></span>
+        <span class="nt-peek" id="ntPeek"></span>
+        <span class="nt-arrow" id="ntArrow">▾</span>
+      </div>
+      <div id="ntBody" style="display:none;margin-top:12px;">
+        <div id="ntList"></div>
+        <button type="button" class="op-btn ghost" id="ntMore" style="width:100%;margin-top:4px;display:none;"></button>
+      </div>
+    </div>
+
+    <div class="pick-wrap">
+      <div class="pick-h">무엇을 하시겠어요?</div>
+      <div class="pick-grid">
+        <button class="pick" id="goTraining">
+          <div class="ico"><svg viewBox="0 0 24 24" class="tile-ico"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <div class="ttl">훈련운영</div>
+          <div class="sub">일별 훈련 기록<br>현장교사 의견 · 월 마감</div>
+        </button>
+        <button class="pick" id="goDocs">
+          <div class="ico"><svg viewBox="0 0 24 24" class="tile-ico"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg></div>
+          <div class="ttl">학습관리</div>
+          <div class="sub">의견서 · 면담일지<br>월별 확인서 · 내부평가지</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 과정 목록 -->
+  <div id="courseView" style="display:none;">
+    <button class="back-btn" id="courseBack">← 처음으로</button>
+    <div class="card">
+      <div class="card-title" id="courseTitle">훈련과정 <span class="hint" id="courseCount"></span></div>
+      <div class="info-box" id="courseIntro" data-guide="course_list">
+        관리하실 훈련과정을 선택하세요.
+      </div>
+      <div id="courseList"><div class="empty">불러오는 중...</div></div>
+    </div>
+  </div>
+
+  <!-- ══════ 학습관리 (서류 4종) ══════ -->
+  <div id="docsView" style="display:none;">
+    <button class="back-btn" id="docsBack">← 과정 목록</button>
+    <div class="card">
+      <div class="card-title">학습관리</div>
+      <div id="docsMeta" style="font-size:13px;color:var(--sub);line-height:1.7;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">학습근로자 <span class="hint" id="workerCount"></span></div>
+      <div id="workerList"><div class="empty">불러오는 중...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">기업현장교사 의견서
+        <select class="sel-mini" id="periodSel"></select>
+      </div>
+      <div class="info-box" data-guide="opinion_intro">
+        학습근로자 <b>한 명당 한 달에 한 장</b> 작성합니다.<br>
+        작성 후 <b>서명하고 제출</b>하면 내용이 잠기고 센터에서 확인합니다.
+      </div>
+      <div id="opinionList"><div class="empty">불러오는 중...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">학습근로자 면담일지
+        <span class="hint" id="cnCount"></span>
+      </div>
+      <div class="info-box" data-guide="counsel_intro">
+        학습근로자 <b>한 명당 한 달에 최소 1회</b> 면담하고 기록합니다.<br>
+        한 달에 여러 번 면담하셨으면 그만큼 추가로 작성해주세요.
+      </div>
+      <div id="cnList"><div class="empty">불러오는 중...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">월별 체크리스트
+        <span class="st-badge" id="ckBadge" style="margin-left:auto;">-</span>
+      </div>
+      <div class="info-box" data-guide="checklist_intro">
+        훈련과정마다 <b>한 달에 한 장</b> 작성하는 확인서입니다.<br>
+        이 달에 작성한 서류가 <b>사실과 같은지 확인</b>하고 서명하시면 됩니다.
+      </div>
+      <div id="ckSummary"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">내부평가지
+        <span class="st-badge" id="asBadge" style="margin-left:auto;">-</span>
+      </div>
+      <div class="info-box" data-guide="assess_intro">
+        센터가 평가지를 올리면 여기에서 <b>내려받아 인쇄</b>해 시험을 보시고,<br>
+        작성이 끝난 평가지를 <b>사진으로 찍거나 스캔해서 올려주시면</b> 됩니다.
+      </div>
+      <div id="asBox"><div class="empty">불러오는 중...</div></div>
+    </div>
+  </div>
+
+  <!-- ══════ 면담일지 작성 ══════ -->
+  <div id="counselView" style="display:none;">
+    <button class="back-btn" id="cnBack">← 학습관리</button>
+
+    <div class="card">
+      <div class="card-title" id="cnTitle">학습근로자 면담일지</div>
+      <div id="cnMeta" style="font-size:13px;color:var(--sub);line-height:1.7;"></div>
+    </div>
+
+    <div id="cnLockBar"></div>
+
+    <div class="card">
+      <div class="card-title">면담 기본사항</div>
+      <div class="two">
+        <div class="fld">
+          <label>면담 일시</label>
+          <input type="date" id="cnDate">
+          <!-- 면담일지 날짜는 그 달 내부평가일과 같아야 한다.
+               센터가 평가일을 등록해 두면 여기에 띄워 바로 맞출 수 있게 한다. -->
+          <div id="cnEvalHint" style="display:none;margin-top:6px;"></div>
+        </div>
+        <div class="fld">
+          <label>작성자 성명</label>
+          <input type="text" id="cnName" placeholder="예) 홍길동">
+        </div>
+      </div>
+      <div class="fld" style="margin-bottom:0;">
+        <label>작성자 구분</label>
+        <div class="help">단독기업형은 기업현장교사, 공동훈련센터형은 담당자로 적습니다.</div>
+        <select id="cnRole" style="width:100%;padding:11px 12px;border:1.5px solid var(--line);
+          border-radius:10px;font-size:14px;font-family:inherit;background:white;color:var(--text);">
+          <option value="기업현장교사">기업현장교사</option>
+          <option value="HRD담당자">HRD담당자</option>
+          <option value="담당자">담당자</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">면담 내용</div>
+      <div id="cnFields"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">작성자 서명</div>
+      <div class="fld">
+        <div class="help">아래 칸에 손가락(또는 마우스)으로 서명해주세요. 서명하면 내용이 잠깁니다.</div>
+        <div class="sign-wrap">
+          <canvas id="cnPad" class="sign-pad"></canvas>
+          <div class="sign-tools">
+            <span class="tip" id="cnTip">아직 서명하지 않았습니다.</span>
+            <button type="button" class="op-btn ghost" id="cnClear">지우기</button>
+          </div>
+        </div>
+        <div id="cnShow" style="display:none;margin-top:6px;"></div>
+      </div>
+      <div class="act-bar" id="cnActions"></div>
+    </div>
+
+  </div>
+
+  <!-- ══════ 월별 체크리스트 ══════ -->
+  <div id="checklistView" style="display:none;">
+    <button class="back-btn" id="ckBack">← 학습관리</button>
+
+    <div class="card">
+      <div class="card-title" id="ckTitle">월별 체크리스트</div>
+      <div id="ckMeta" style="font-size:13px;color:var(--sub);line-height:1.7;"></div>
+    </div>
+
+    <div id="ckLockBar"></div>
+
+    <div class="card">
+      <div class="info-box" data-guide="checklist_form" style="margin-bottom:0;">
+        아래는 <b>이번 달에 작성하신 서류가 실제와 같은지</b> 확인하는 항목입니다.<br>
+        해당 사항이 없으면 <b>해당없음</b>을 골라주세요. 평가가 없는 달에는 내부평가 항목이 해당없음입니다.<br>
+        <b>'아니오'가 있으면</b> 아래 특이사항에 이유를 적어야 제출됩니다.
+      </div>
+    </div>
+
+    <div id="ckGroups"></div>
+
+    <div class="card">
+      <div class="card-title">특이사항 · 센터에 알릴 내용</div>
+      <div class="fld" style="margin-bottom:0;">
+        <div class="help">'아니오'로 체크한 항목이 있으면 이유를 함께 적어주세요. 없으면 비워두셔도 됩니다.</div>
+        <textarea id="ckNote" placeholder="예) 학습근로자 1명이 개인 사정으로 면담을 다음 달 초로 미뤘습니다."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">최종 확인 및 서명
+        <span class="hint">HRD담당자 · 기업현장교사 두 분이 각각 서명</span>
+      </div>
+
+      <div class="sign-block" id="ckBlockA">
+        <div class="sb-title"><span class="sb-tag">①</span> <span id="ckLabelA">HRD담당자</span></div>
+        <div class="fld">
+          <label>성명</label>
+          <input type="text" id="ckNameA" placeholder="예) 홍길동">
+        </div>
+        <div class="fld" style="margin-bottom:0;">
+          <label>서명</label>
+          <div class="sign-wrap">
+            <canvas id="ckPadA" class="sign-pad"></canvas>
+            <div class="sign-tools">
+              <span class="tip" id="ckTipA">아직 서명하지 않았습니다.</span>
+              <button type="button" class="op-btn ghost" id="ckClearA">지우기</button>
+            </div>
+          </div>
+          <div id="ckShowA" style="display:none;margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div class="sign-block" id="ckBlockB">
+        <div class="sb-title"><span class="sb-tag">②</span> 기업현장교사</div>
+        <div class="fld">
+          <label>성명</label>
+          <input type="text" id="ckNameB" placeholder="예) 김현장">
+        </div>
+        <div class="fld" style="margin-bottom:0;">
+          <label>서명</label>
+          <div class="sign-wrap">
+            <canvas id="ckPadB" class="sign-pad"></canvas>
+            <div class="sign-tools">
+              <span class="tip" id="ckTipB">아직 서명하지 않았습니다.</span>
+              <button type="button" class="op-btn ghost" id="ckClearB">지우기</button>
+            </div>
+          </div>
+          <div id="ckShowB" style="display:none;margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div class="act-bar" id="ckActions"></div>
+    </div>
+
+    <div class="card" id="ckScanCard" style="display:none;">
+      <div class="card-title">자필 서명본 올리기 <span class="hint">공단 제출용 증빙</span></div>
+      <div class="info-box" data-guide="checklist_scan">
+        이 확인서 <b>한 장</b>으로 그 달 서류 전체를 확인한 것이 됩니다.<br>
+        위 <b>인쇄</b> 버튼으로 출력해 <b>자필로 서명</b>하시고, 사진을 찍어 올려주세요.
+      </div>
+      <div id="ckScanBox"></div>
+    </div>
+  </div>
+
+  <!-- ══════ 의견서 작성 ══════ -->
+  <!-- ══════ 훈련운영관리 — 일별 훈련 기록 ══════
+       센터가 비콘으로 훈련일·시간·학습활동서를 채워두면,
+       기업은 날짜를 눌러 현장교사 의견만 적는다. -->
+  <div id="trainingView" style="display:none;">
+    <button class="back-btn" id="trBack">← 과정 목록</button>
+
+    <div class="card">
+      <div class="card-title">훈련운영관리
+        <select class="sel-mini" id="trPeriodSel"></select>
+      </div>
+      <div id="trMeta" style="font-size:13px;color:var(--sub);line-height:1.7;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">이 달 능력단위</div>
+      <div id="trUnitBox"><div class="empty">불러오는 중...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">학습근로자
+        <select class="sel-mini" id="trWorkerSel"></select>
+      </div>
+      <div class="info-box">
+        보라색 날이 <b>훈련한 날</b>입니다. 센터가 비콘 출결로 넣어드렸습니다.<br>
+        날짜를 누르면 내용이 이미 적혀 있고, <b>현장교사 의견만</b> 쓰시면 됩니다.
+      </div>
+      <div id="trCal"></div>
+    </div>
+
+    <div id="trDayBox"></div>
+    <div id="trCloseBox"></div>
+
+    <div class="card">
+      <div class="card-title">작성 안내</div>
+      <div class="hint" style="font-size:12.5px;line-height:1.75;">
+        · <b>훈련내용</b>은 학습근로자가 쓴 학습활동서를 가져온 것입니다. 사실과 다르면 고쳐주세요.<br>
+        · 비어 있는 날은 학생이 아직 쓰지 않은 것이니 직접 적어주세요.<br>
+        · <b>회색 날(학교)</b>은 Off-JT 수업일이라 기업에서 쓰지 않습니다.<br>
+        · 월말에 <b>현장교사·HRD담당자 두 분이 서명</b>하면 그 달이 마감됩니다.
+      </div>
+    </div>
+  </div>
+
+  <div id="opinionView" style="display:none;">
+    <button class="back-btn" id="opBack">← 학습관리</button>
+
+    <div class="card">
+      <div class="card-title" id="opTitle">기업현장교사 의견서</div>
+      <div id="opMeta" style="font-size:13px;color:var(--sub);line-height:1.7;"></div>
+    </div>
+
+    <div id="opLockBar"></div>
+
+    <div class="card">
+      <!-- ⚠️ data-guide 를 붙이지 않는다. 관리자의 'OJT 훈련강사의견 — 작성 화면'
+           문구는 위 opLockBar 에 들어간다(기본 문구가 그쪽과 일치).
+           여기까지 같은 키를 붙이면 같은 글이 화면에 두 번 나온다. -->
+      <div class="info-box" style="margin-bottom:0;">
+        이번 달 이 학습근로자를 지도하면서 보신 것을 그대로 적어주시면 됩니다.<br>
+        <b>임시저장</b>을 눌러두면 나중에 이어서 쓸 수 있고, <b>서명하고 제출</b>해야 센터로 넘어갑니다.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">① 훈련기간별 의견 <span class="hint">센터 초안을 확인·수정해주세요</span></div>
+      <div id="opRows"></div>
+      <button type="button" class="op-btn ghost" id="opAddRow" style="width:100%;margin-top:4px;">+ 기간 추가</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">② 작성자 확인 및 서명</div>
+      <div class="fld">
+        <label>기업현장교사 성명</label>
+        <input type="text" id="opTeacher" placeholder="예) 홍길동">
+      </div>
+      <div class="fld">
+        <label>서명</label>
+        <div class="help">아래 칸에 손가락(또는 마우스)으로 서명해주세요. 서명하면 내용이 잠깁니다.</div>
+        <div class="sign-wrap">
+          <canvas id="signPad" class="sign-pad"></canvas>
+          <div class="sign-tools">
+            <span class="tip" id="signTip">아직 서명하지 않았습니다.</span>
+            <button type="button" class="op-btn ghost" id="signClear">지우기</button>
+          </div>
+        </div>
+        <div id="signShow" style="display:none;margin-top:6px;"></div>
+      </div>
+      <div class="act-bar" id="opActions"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 비밀번호 변경 -->
+<div class="modal-bg" id="pwModal">
+  <div class="modal">
+    <h3>비밀번호 변경</h3>
+    <input type="password" id="pwNew" placeholder="새 비밀번호 (8자 이상)" autocomplete="new-password">
+    <input type="password" id="pwNew2" placeholder="새 비밀번호 확인" autocomplete="new-password">
+    <div class="gate-err" id="pwErr"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="pwCancel">취소</button>
+      <button class="btn-ok" id="pwSave">변경</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/back-nav.js"></script>
+<script type="module">
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, updatePassword }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, query, where }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const FB_CFG = { apiKey:"AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain:"au-ilhaksub.firebaseapp.com", projectId:"au-ilhaksub", storageBucket:"au-ilhaksub.firebasestorage.app", messagingSenderId:"407960160823", appId:"1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+// ⚠️ 반드시 별도 이름의 앱을 쓴다.
+//    기본 앱을 쓰면 로그인 세션이 admin.html과 같은 칸에 저장되어,
+//    기업 계정으로 로그인하는 순간 관리자가 로그아웃되고 권한 오류가 난다.
+//    이름을 주면 세션이 따로 보관되어 두 페이지를 동시에 열어둘 수 있다.
+const APP_NAME = 'companyPortal';
+const app = getApps().find(a => a.name === APP_NAME) || initializeApp(FB_CFG, APP_NAME);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function showGateErr(msg) { const e = $('gateErr'); e.innerHTML = msg; e.style.display = 'block'; }
+
+// ══════════ 로그인 ══════════
+function authMsg(code) {
+  switch (code) {
+    case 'auth/invalid-email': return '아이디는 이메일 형식으로 입력해주세요.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential': return '아이디 또는 비밀번호가 맞지 않습니다.';
+    case 'auth/too-many-requests': return '시도 횟수를 초과했습니다. 잠시 후 다시 시도해주세요.';
+    case 'auth/network-request-failed': return '네트워크 오류입니다. 인터넷 연결을 확인해주세요.';
+    default: return '로그인 실패 (' + (code || '알 수 없는 오류') + ')';
+  }
+}
+$('loginBtn').onclick = async () => {
+  const btn = $('loginBtn');
+  const email = $('loginId').value.trim().toLowerCase();
+  const pw = $('loginPw').value;
+  if (!email || !pw) { showGateErr('아이디와 비밀번호를 입력해주세요.'); return; }
+  btn.disabled = true; btn.textContent = '확인 중...';
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    $('gateErr').style.display = 'none';
+  } catch(e) {
+    showGateErr(authMsg(e.code));
+    $('loginPw').value = ''; $('loginPw').focus();
+  }
+  btn.disabled = false; btn.textContent = '로그인';
+};
+$('loginPw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
+// ⚠️ 로그아웃하면 페이지를 새로 연다.
+//    훈련운영이 꺼진 기업으로 들어오면 홈 화면을 아예 지워버리기 때문에,
+//    그 상태에서 켜진 기업으로 다시 로그인하면 홈이 없어 화면이 어긋난다.
+//    (간담회처럼 계정을 바꿔 가며 보여줄 때 바로 드러난다)
+$('outBtn').onclick = () => signOut(auth).finally(() => location.reload());
+
+// ══════════ 인증 상태 ══════════
+let myAccount = null;   // companyAccounts 문서
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    myAccount = null;
+    $('gate').style.display = 'flex';
+    return;
+  }
+  // 이 계정이 기업 계정으로 등록돼 있는지 확인
+  try {
+    const snap = await getDoc(doc(db, 'companyAccounts', user.uid));
+    if (!snap.exists()) {
+      await signOut(auth);
+      showGateErr('이 계정은 학습기업 계정이 아닙니다.<br>센터에 문의해주세요.');
+      return;
+    }
+    const a = snap.data();
+    if (a.active === false) {
+      await signOut(auth);
+      showGateErr('접근이 중지된 계정입니다.<br>센터에 문의해주세요.');
+      return;
+    }
+    myAccount = { uid: user.uid, ...a };
+    // 이 기업이 훈련운영을 쓰는지 — 센터가 관리자에서 계정별로 켜 준다
+    TRAINING_ON = a.trainingOn === true;
+    applyTrainingMode();
+    $('gate').style.display = 'none';
+    $('hdrCompany').textContent = a.companyName || '학습기업 학습일지 관리';
+    $('hdrEmail').textContent = (a.name ? a.name + ' · ' : '') + (user.email || '');
+    loadGuides();
+    loadFirmNotices();
+    loadCourses();
+  } catch(e) {
+    await signOut(auth);
+    showGateErr('정보를 불러오지 못했습니다.<br><small>' + (e.message || '') + '</small>');
+  }
+});
+
+// ══════════════════════════════════════════
+//  화면 안내문구 (관리자가 admin에서 직접 수정)
+//   HTML에 적힌 문구가 기본값이고, DB에 값이 있으면 그것으로 덮어쓴다.
+//   → DB가 비어 있거나 못 읽어도 화면은 정상 동작한다.
+// ══════════════════════════════════════════
+//  ⚠️ 서류 화면의 안내문(opinion_form·counsel_form 등)은 서류를 열 때
+//     그 자리에서 새로 그려진다. 로그인 직후 한 번만 바꾸면 그 뒤에 만들어진
+//     것들은 늘 기본 문구만 나왔다. 그래서 읽어온 값을 들고 있다가
+//     화면을 그릴 때마다 다시 입힌다.
+let GUIDES = {};
+async function loadGuides() {
+  try {
+    const snap = await getDoc(doc(db, 'app_config', 'guides'));
+    if (snap.exists()) GUIDES = snap.data() || {};
+  } catch(e) { /* 못 읽으면 기본 문구 그대로 */ }
+  applyGuides();
+}
+// root 안의 안내문만 바꾼다. 비우면 화면 전체.
+function applyGuides(root) {
+  (root || document).querySelectorAll('[data-guide]').forEach(el => {
+    const v = GUIDES[el.dataset.guide];
+    if (v && String(v).trim()) el.innerHTML = guideHtml(String(v));
+  });
+}
+// 관리자가 쓴 글을 안전하게 화면에 올린다.
+// 태그는 전부 글자로 처리하고, 줄바꿈과 **강조**만 살린다.
+function guideHtml(s) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+}
+
+// ══════════════════════════════════════════
+//  📣 센터 알림 내역
+//   푸시는 글자가 잘려서 무슨 말인지 모를 때가 있다.
+//   여기서 제목·내용 전문을 다시 볼 수 있게 남긴다.
+// ══════════════════════════════════════════
+let ntDocs = [], ntLimit = 3, ntOpen = false;
+const NT_SEEN = 'firmNoticeSeenAt';
+
+async function loadFirmNotices() {
+  const card = $('noticeCard'); if (!card || !myAccount) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'firmNotifications'),
+      where('companyId', '==', myAccount.companyId)));
+    ntDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  } catch(e) {
+    // 조용히 숨기면 "기능이 없는 건지 비어 있는 건지" 알 수 없다. 이유를 보여준다.
+    $('ntPeek').textContent = '불러오지 못했습니다';
+    $('ntList').innerHTML = `<div class="empty">${esc(e.message || '')}</div>`;
+    return;
+  }
+  // 안 읽은 게 있을 때만 펼친 채로 시작한다.
+  // 다 읽었으면 한 줄로 접어둬서 과정 목록을 가리지 않는다.
+  ntOpen = ntUnread() > 0;
+  ntLimit = 3;
+  renderFirmNotices();
+}
+
+function ntUnread() {
+  const seen = localStorage.getItem(NT_SEEN) || '';
+  return ntDocs.filter(n => (n.at || '') > seen).length;
+}
+function ntWhen(at) {
+  if (!at) return '';
+  const d = new Date(at), now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return d.toLocaleString('ko-KR', sameYear
+    ? { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }
+    : { year: '2-digit', month: '2-digit', day: '2-digit' });
+}
+
+function renderFirmNotices() {
+  const head = $('ntHead'), body = $('ntBody'), badge = $('ntBadge'), peek = $('ntPeek');
+  const unread = ntUnread();
+
+  head.classList.toggle('open', ntOpen);
+  body.style.display = ntOpen ? 'block' : 'none';
+  head.onclick = () => { ntOpen = !ntOpen; renderFirmNotices(); };
+
+  if (unread) {
+    badge.textContent = `새 알림 ${unread}`;
+    badge.className = 'st-badge st-sub';
+    badge.style.display = 'inline-block';
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // 접혀 있을 때는 가장 최근 것만 한 줄로 귀띔한다
+  peek.textContent = ntOpen ? ''
+    : (ntDocs.length ? `${ntDocs[0].title || ''} · ${ntWhen(ntDocs[0].at)}` : '받은 알림 없음');
+
+  if (!ntOpen) return;
+
+  if (!ntDocs.length) {
+    $('ntList').innerHTML = `<div class="empty">
+      아직 받은 알림이 없습니다.<br>
+      <small>센터에서 보낸 알림이 여기에 쌓입니다.<br>
+      휴대폰 알림은 글자가 잘릴 수 있어, 전체 내용은 여기서 확인하세요.</small></div>`;
+    $('ntMore').style.display = 'none';
+    return;
+  }
+
+  const seen = localStorage.getItem(NT_SEEN) || '';
+  $('ntList').innerHTML = ntDocs.slice(0, ntLimit).map((n, i) => {
+    const isNew = (n.at || '') > seen;
+    const long = (n.body || '').length > 90;
+    return `<div class="nt-item ${isNew ? 'new' : ''}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        ${isNew ? '<span style="font-size:11px;font-weight:700;color:var(--navy);">● 새 알림</span>' : ''}
+        <span style="flex:1;"></span>
+        <span style="font-size:11.5px;color:var(--gray);">${esc(ntWhen(n.at))}</span>
+      </div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:5px;">${esc(n.title || '')}</div>
+      <div class="nt-body ${long ? 'clip' : ''}" id="ntb${i}">${esc(n.body || '')}</div>
+      ${long ? `<span class="nt-expand" data-exp="${i}">전체 보기</span>` : ''}
+    </div>`;
+  }).join('');
+
+  $('ntList').querySelectorAll('[data-exp]').forEach(el => {
+    el.onclick = () => {
+      const t = $('ntb' + el.dataset.exp);
+      const clipped = t.classList.toggle('clip');
+      el.textContent = clipped ? '전체 보기' : '접기';
+    };
+  });
+
+  const more = $('ntMore');
+  if (ntDocs.length > ntLimit) {
+    more.style.display = 'block';
+    more.textContent = `지난 알림 더 보기 (${ntDocs.length - ntLimit}건)`;
+    more.onclick = () => { ntLimit += 5; renderFirmNotices(); };
+  } else if (ntLimit > 3) {
+    more.style.display = 'block';
+    more.textContent = '접기';
+    more.onclick = () => { ntLimit = 3; renderFirmNotices(); };
+  } else {
+    more.style.display = 'none';
+  }
+
+  // 펼쳐서 본 뒤에는 읽은 것으로 처리한다
+  if (unread) {
+    setTimeout(() => {
+      try { localStorage.setItem(NT_SEEN, ntDocs[0].at || new Date().toISOString()); } catch(e) {}
+    }, 2500);
+  }
+}
+
+// ══════════════════════════════════════════
+//  화면 단계 ↔ 휴대폰 뒤로가기
+//   과정목록 → 과정상세 → (의견서 | 면담일지 | 확인서)
+//   각 단계를 브라우저 기록에 쌓아, 뒤로가기가 한 단계씩 되돌아가게 한다.
+// ══════════════════════════════════════════
+// 화면 흐름
+//   home → course → (training | docs) → (opinion | counsel | checklist)
+// 로그인하면 먼저 '훈련운영 / 학습관리' 를 고르고, 그다음 과정을 고른다.
+//
+// ⚠️ 훈련운영 기능 사용 여부 — 이제 **기업 계정마다** 따로 켠다.
+//    관리자 → 🏢 기업 탭 → 기업 계정 목록에서 켜고 끌 수 있다
+//    (companyAccounts 문서의 trainingOn 값).
+//
+//    왜 전체 on/off 를 버렸나
+//      · 과정별·기업별로 준비되는 대로 순차 전환할 계획이라 전체 스위치로는 안 된다
+//      · 간담회 시연도 시범 계정 하나만 켜고 해야 실제 기업이 영향을 안 받는다
+//
+//    꺼져 있으면 홈의 두 갈래 입구를 없애고, 로그인하면 곧바로
+//    과정 목록 → 학습관리(서류) 로 들어간다. (훈련운영 도입 전과 같은 흐름)
+let TRAINING_ON = false;
+const VIEW_IDS = {
+  home:      'homeView',        // 두 갈래 입구
+  course:    'courseView',      // 훈련과정 목록
+  docs:      'docsView',        // 학습관리 — 서류 4종
+  training:  'trainingView',    // 훈련운영 — 일별 훈련 기록
+  opinion:   'opinionView',
+  counsel:   'counselView',
+  checklist: 'checklistView'
+};
+// 어느 갈래로 들어왔는지 — 과정을 고른 뒤 어디로 보낼지 정한다
+let coMode = 'docs';
+function showOnly(name) {
+  Object.values(VIEW_IDS).forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+  const el = $(VIEW_IDS[name] || 'courseView');
+  if (el) el.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// 뒤로가기로 돌아왔을 때 화면을 되살린다.
+// 필요한 자료가 없으면(새로고침 등) 한 단계 위로 떨어뜨린다.
+function renderView(name) {
+  // 훈련운영을 쓰지 않을 때는 홈(두 갈래 입구)과 훈련운영 화면이 없다
+  if (!TRAINING_ON && (name === 'home' || name === 'training')) name = 'course';
+  // 새로고침 등으로 자료가 없으면 한 단계 위로 떨어뜨린다
+  if ((name === 'docs' || name === 'training') && !curCourse) name = 'course';
+  if (name === 'opinion'   && !curOpinion)  name = 'docs';
+  if (name === 'counsel'   && !curWorker)   name = 'docs';
+  if (name === 'checklist' && !curCourse)   name = 'docs';
+  showOnly(name);
+  // 돌아왔을 때 목록을 최신으로
+  if (name === 'docs')     { openDocs(); }
+  if (name === 'training') { loadTraining(); }
+}
+// ⚠️ BackNav.init 은 로그인해서 이 계정이 훈련운영을 쓰는지 안 뒤에 부른다.
+//    (시작 화면이 'home' 이냐 'course' 냐가 거기서 갈린다)
+//    → applyTrainingMode() 안에서 호출한다.
+// 같은 화면을 다시 그릴 때(저장 후 새로고침 등)는 기록을 쌓지 않는다.
+// 안 그러면 뒤로가기를 두 번 눌러야 빠져나가게 된다.
+function navTo(name) {
+  showOnly(name);
+  if (window.BackNav && BackNav.current() !== name) BackNav.go(name);
+}
+function navBack() {
+  if (window.BackNav) BackNav.back();
+  else showOnly(TRAINING_ON ? 'home' : 'course');   // 도구를 못 불러왔을 때의 대비
+}
+
+// ══════════ 훈련과정 목록 ══════════
+let myCourses = [];
+async function loadCourses() {
+  const el = $('courseList');
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  try {
+    // ⚠️ 보안규칙상 companyId 조건이 반드시 있어야 조회가 허용된다
+    const snap = await getDocs(query(collection(db, 'courses'), where('companyId', '==', myAccount.companyId)));
+    myCourses = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.type || '').localeCompare(b.type || '', 'ko') || (a.site || '').localeCompare(b.site || '', 'ko'));
+    $('courseCount').textContent = myCourses.length ? `${myCourses.length}개` : '';
+    if (myCourses.length === 0) {
+      el.innerHTML = '<div class="empty">등록된 훈련과정이 없습니다.<br>센터에 문의해주세요.</div>';
+      return;
+    }
+    el.innerHTML = myCourses.map(c => `
+      <div class="course-card" data-course="${c.id}">
+        <span class="course-go">›</span>
+        <div class="course-type">${c.type || '유형 미지정'}</div>
+        <div class="course-site">${c.site || c.companyName || '사업장 미지정'}</div>
+        <div class="course-meta">
+          과정번호 ${c.courseNo || '-'}${c.branch ? ' · ' + c.branch : ''}
+        </div>
+      </div>`).join('');
+    el.querySelectorAll('[data-course]').forEach(card => {
+      card.onclick = () => openCourse(card.dataset.course);
+    });
+  } catch(e) {
+    el.innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + (e.message || '') + '</small></div>';
+  }
+}
+
+// ══════════ 과정 상세 ══════════
+let curCourse = null;     // 지금 보고 있는 훈련과정
+let curWorkers = [];      // 그 과정의 학습근로자
+function openCourse(courseId) {
+  const c = myCourses.find(x => x.id === courseId);
+  if (!c) return;
+  curCourse = c;
+  // 홈에서 고른 갈래로 바로 들어간다
+  if (coMode === 'training') { navTo('training'); loadTraining(); }
+  else { navTo('docs'); openDocs(); }
+}
+$('courseBack').onclick = navBack;
+$('docsBack').onclick   = navBack;
+$('trBack').onclick     = navBack;
+
+// 홈의 두 갈래 — 고른 뒤 과정 목록으로
+function goMode(mode) {
+  coMode = mode;
+  const t = $('courseTitle'), i = $('courseIntro');
+  if (t) t.innerHTML = (mode === 'training' ? '훈련운영' : '학습관리')
+    + ' <span class="hint" id="courseCount"></span>';
+  if (i) i.textContent = mode === 'training'
+    ? '일별 훈련 기록을 작성할 훈련과정을 선택하세요.'
+    : '서류를 작성할 훈련과정을 선택하세요.';
+  navTo('course');
+  loadCourses();
+}
+$('goTraining').onclick = () => goMode('training');
+$('goDocs').onclick     = () => goMode('docs');
+
+// 로그인한 계정이 훈련운영을 쓰는지 정해진 뒤에 화면을 맞춘다.
+//  켜져 있으면 — 홈에서 '훈련운영 / 학습관리' 두 갈래로 들어간다
+//  꺼져 있으면 — 홈을 아예 없애고 과정 목록을 첫 화면으로 쓴다
+//               (홈의 '센터 알림' 카드는 과정 목록 맨 위로 옮기고,
+//                돌아갈 곳이 없는 '← 처음으로' 는 숨긴다)
+//
+// ⚠️ 로그인할 때마다 한 번만 부른다. 두 번 부르면 알림 카드가 또 옮겨진다.
+let _trainingModeDone = false;
+function applyTrainingMode() {
+  if (_trainingModeDone) return;
+  _trainingModeDone = true;
+
+  if (!TRAINING_ON) {
+    coMode = 'docs';
+    const home = $('homeView'), cv = $('courseView'), nt = $('noticeCard');
+    if (cv && nt) cv.insertBefore(nt, cv.firstChild);   // 알림 카드를 과정 목록 위로
+    if (home) home.remove();
+    const back = $('courseBack'); if (back) back.style.display = 'none';
+    if (cv) cv.style.display = 'block';
+  } else {
+    coMode = 'docs';          // 과정을 고른 뒤 어디로 갈지는 홈에서 정한다
+    const home = $('homeView'); if (home) home.style.display = 'block';
+  }
+  if (window.BackNav) BackNav.init(renderView, TRAINING_ON ? 'home' : 'course');
+}
+
+// 학습관리 화면 머리말 + 서류 목록 새로고침
+function openDocs() {
+  const c = curCourse; if (!c) return;
+  $('docsMeta').innerHTML =
+    `<b>${esc(c.type || '')}</b>${c.site ? ' · ' + esc(c.site) : ''}<br>` +
+    `<b>과정번호</b> ${esc(c.courseNo || '-')}` +
+    (c.branch ? `<br><b>관할지사</b> ${esc(c.branch)}` : '') +
+    (c.manager ? `<br><b>센터 담당</b> ${esc(c.manager)}` : '');
+  loadWorkers(c);
+  loadOpinions(); loadCounsels(); loadChecklist(); loadAssessment();
+}
+
+async function loadWorkers(course) {
+  const el = $('workerList');
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  $('workerCount').textContent = '';
+  try {
+    // 규칙 통과를 위해 companyId로 질의한 뒤, 이 과정 소속만 걸러낸다
+    const snap = await getDocs(query(collection(db, 'workers'), where('companyId', '==', myAccount.companyId)));
+    // 관리자 화면과 같은 기준: 중도탈락자는 서류 대상에서 제외한다
+    const all = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted && !w.dropout);
+    const list = all.filter(w => w.courseId === course.id)
+      .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
+    curWorkers = list;
+    loadOpinions();
+    loadCounsels();
+    loadChecklist();
+    loadAssessment();
+    $('workerCount').textContent = `${list.length}명`;
+    if (list.length === 0) {
+      el.innerHTML = '<div class="empty">이 과정에 등록된 학습근로자가 없습니다.<br>센터에 문의해주세요.</div>';
+      return;
+    }
+    el.innerHTML = list.map(w => `
+      <div class="worker-row">
+        <div style="flex:1;min-width:0;">
+          <div class="worker-name">${w.name || '-'}</div>
+          <div class="worker-meta">${w.dept || ''}${w.round ? ' · ' + w.round : ''}</div>
+        </div>
+        ${w.round ? `<span class="badge">${w.round}</span>` : ''}
+      </div>`).join('');
+  } catch(e) {
+    curWorkers = [];
+    el.innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + (e.message || '') + '</small></div>';
+    $('opinionList').innerHTML = '<div class="empty">학습근로자를 불러오지 못해 의견서를 표시할 수 없습니다.</div>';
+  }
+}
+
+// ══════════════════════════════════════════
+//  기업현장교사 의견서 (학습근로자별 · 월 1회)
+// ══════════════════════════════════════════
+// ══════════════════════════════════════════
+//  증빙 강화 레이어 (서류 3종 공통)
+//   전자서명만으로는 "누가 언제 무엇에" 서명했는지 증명이 약하다.
+//   그래서 ① 문서지문(해시) ② 서명 메타정보 ③ 출력물 검증블록
+//   ④ 자필 서명본 사진 을 함께 남긴다.
+// ══════════════════════════════════════════
+
+// 내용이 한 글자만 바뀌어도 값이 달라지는 지문.
+// 출력물에 찍어두면 나중에 그 종이가 진짜인지 대조할 수 있다.
+async function docFingerprint(obj) {
+  try {
+    const json = JSON.stringify(obj, Object.keys(obj).sort());
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(json));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch(e) { return ''; }
+}
+// 사람이 눈으로 대조하기 쉽게 앞 16자를 4자씩 끊어 보여준다
+function fpShort(hex) {
+  if (!hex) return '-';
+  return (hex.slice(0, 16).toUpperCase().match(/.{1,4}/g) || []).join('-');
+}
+function deviceBrief() {
+  const ua = navigator.userAgent || '';
+  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android'
+           : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '기타';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome'
+           : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : '기타';
+  return `${os} · ${br}`;
+}
+function kstStamp(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+// 서명한 사람·시각·기기를 한 덩어리로 남긴다
+// 저장이 실패했을 때 "왜" 실패했는지 화면에 보여준다.
+// 예전에는 e.message 만 띄워서, 권한 문제인지 인터넷 문제인지 구분이 안 됐다.
+// (실제로 규칙이 없어진 필드를 보고 있어서 서명이 계속 막혔는데
+//  '저장 실패'라는 말만 떠서 원인을 찾는 데 오래 걸렸다.)
+function saveFailMsg(e, what) {
+  var code = (e && e.code) ? String(e.code) : '';
+  var msg  = (e && e.message) ? String(e.message) : '';
+  var head = (what || '저장') + '에 실패했습니다.\n\n';
+  if (code.indexOf('permission-denied') >= 0 || /insufficient permissions/i.test(msg)) {
+    return head + '권한이 없어 거부됐습니다.\n'
+      + '센터에서 이미 확인을 마쳤거나, 로그인이 풀렸을 수 있습니다.\n'
+      + '화면을 새로고침한 뒤 다시 시도해주시고,\n'
+      + '계속 같으면 센터로 알려주세요.\n\n(오류코드: ' + (code || 'permission-denied') + ')';
+  }
+  if (code.indexOf('unavailable') >= 0 || /network|offline/i.test(msg)) {
+    return head + '인터넷 연결이 불안정합니다. 잠시 후 다시 시도해주세요.\n\n(오류코드: ' + code + ')';
+  }
+  return head + (msg || '알 수 없는 오류') + (code ? '\n\n(오류코드: ' + code + ')' : '');
+}
+
+function buildSignMeta(name) {
+  return {
+    name: name || '',
+    at: new Date().toISOString(),
+    uid: myAccount?.uid || '',
+    email: (auth.currentUser?.email) || '',
+    device: deviceBrief(),
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  };
+}
+// 인쇄창 공통 스타일
+const PRINT_CSS = `
+  @page { size:A4; margin:16mm 14mm; }
+  body { font-family:'Malgun Gothic','맑은 고딕',sans-serif; color:#111; font-size:12.5px; line-height:1.65; }
+  h1 { font-size:20px; text-align:center; letter-spacing:5px; margin-bottom:6px; }
+  .docno { text-align:right; font-size:12px; color:#444; margin-bottom:8px; }
+  h2 { font-size:14px; margin:18px 0 7px; padding-left:8px; border-left:4px solid #3F4A57; }
+  table { width:100%; border-collapse:collapse; }
+  table.info th { width:140px; background:#f3f4f6; text-align:left; }
+  table.info th, table.info td { border:1px solid #9ca3af; padding:7px 10px; }
+  table.grid th, table.grid td { border:1px solid #6b7280; padding:8px 10px; vertical-align:top; }
+  table.grid th { background:#f3f4f6; text-align:center; font-weight:700; }
+  table.grid td.c { text-align:center; white-space:nowrap; }
+  .sign { margin-top:26px; text-align:right; }
+  .sign .who { margin-top:6px; font-size:14px; font-weight:bold; letter-spacing:2px; }
+  .sign img { height:66px; display:block; margin-left:auto; margin-top:-4px; }
+  .hand { margin-top:22px; border:1px solid #6b7280; padding:14px 16px; }
+  .hand .ht { font-size:12px; font-weight:700; margin-bottom:26px; }
+  .hand .line { border-bottom:1px solid #111; width:200px; display:inline-block; }
+  .verify { margin-top:20px; border:1px solid #9ca3af; background:#fafafa; padding:10px 12px; font-size:10.5px; line-height:1.55; }
+  .verify .vt { font-weight:700; font-size:11px; margin-bottom:5px; }
+  .verify table { width:auto; }
+  .verify th { text-align:left; padding:1px 10px 1px 0; color:#444; font-weight:600; white-space:nowrap; }
+  .verify td { padding:1px 0; }
+  .verify td.fp { font-family:Consolas,monospace; letter-spacing:0.5px; }
+  .verify .vn { margin-top:6px; color:#555; }
+  .bar { text-align:center; margin-bottom:14px; }
+  .bar button { padding:10px 22px; font-size:14px; font-weight:700; border:none; border-radius:8px; background:#3F4A57; color:white; cursor:pointer; }
+  @media print { .bar { display:none; } }
+`;
+function openPrint(title, bodyHtml) {
+  const w = window.open('', '_blank', 'width=900,height=1000');
+  if (!w) { alert('팝업이 차단되었습니다. 브라우저 주소창의 팝업 허용을 켜주세요.'); return null; }
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+    <title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>
+    <div class="bar"><button onclick="window.print()">인쇄 · PDF로 저장</button></div>
+    ${bodyHtml}</body></html>`);
+  w.document.close();
+  return w;
+}
+
+// ══════════════════════════════════════════
+//  OJT 훈련강사의견 (학습근로자별 · 월 1회)
+//   흐름: 센터 초안 등록 → 기업 확인·수정 → 전자서명 → 출력·자필서명 → 사진 업로드 → 센터 확인
+// ══════════════════════════════════════════
+const OP_STEPS = [
+  ['waiting',   '① 초안 대기'],
+  ['ready',     '② 확인·서명'],
+  ['signed',    '③ 서명 완료'],
+  ['confirmed', '④ 센터 확인']
+];
+const OP_ORDER = OP_STEPS.map(s => s[0]);
+const ST_INFO = {
+  waiting:   ['초안 대기', 'st-none'],
+  ready:     ['확인 필요', 'st-draft'],
+  signed:    ['서명 완료', 'st-sub'],
+  confirmed: ['센터 확인', 'st-conf'],
+  none:      ['미작성',   'st-none'],
+  draft:     ['작성 중',  'st-draft'],
+  submitted: ['제출 완료', 'st-sub']
+};
+
+function ymNow() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+
+// 화면을 열었을 때 기본으로 잡히는 달 = 지난달.
+//   학습일지는 '훈련을 마친 달'을 되돌아보며 쓰는 서류라,
+//   10월에 들어와서 쓰는 건 보통 9월치다.
+//   이번 달로 열어두면 매번 한 칸씩 되돌리게 되고,
+//   그대로 지나치면 엉뚱한 달에 저장돼 센터 화면에서 안 보이는 일이 생겼다.
+function ymDefault() {
+  const d = new Date();
+  d.setDate(1);                 // 31일에 setMonth(-1) 하면 달이 튀므로 1일로 맞추고 뺀다
+  d.setMonth(d.getMonth() - 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function ymLabel(ym) { const [y, m] = ym.split('-'); return `${y}년 ${Number(m)}월`; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// 작성 월 선택지 — 앞으로 3개월 + 지난 15개월
+const MONTHS_AHEAD = 3, MONTHS_BACK = 15;
+function monthOptions() {
+  const now = new Date(), cur = ymNow(), out = [];
+  const d = new Date(now.getFullYear(), now.getMonth() + MONTHS_AHEAD, 1);
+  for (let i = 0; i < MONTHS_AHEAD + MONTHS_BACK; i++) {
+    const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    out.push({ ym, label: ymLabel(ym) + (ym > cur ? ' (예정)' : '') });
+    d.setMonth(d.getMonth() - 1);
+  }
+  return out;
+}
+(function buildPeriods() {
+  const sel = $('periodSel'); if (!sel) return;
+  sel.innerHTML = monthOptions().map(o => `<option value="${o.ym}">${o.label}</option>`).join('');
+  sel.value = ymDefault();   // 기본은 지난달 (훈련을 마친 달)
+  sel.onchange = () => { loadOpinions(); loadCounsels(); loadChecklist(); loadAssessment(); };
+})();
+
+let opinions = {};   // workerId → 문서
+const opId = (workerId, period) => `${workerId}__${period}`;
+
+async function loadOpinions() {
+  const el = $('opinionList'); if (!el || !curCourse) return;
+  const period = $('periodSel').value;
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  opinions = {};
+  try {
+    const snap = await getDocs(query(collection(db, 'teacherOpinions'),
+      where('companyId', '==', myAccount.companyId)));
+    snap.docs.forEach(d => {
+      const o = d.data();
+      if (o.period === period && o.courseId === curCourse.id) opinions[o.workerId] = { id: d.id, ...o };
+    });
+  } catch(e) {
+    el.innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + esc(e.message || '') + '</small></div>';
+    return;
+  }
+  if (!curWorkers.length) {
+    el.innerHTML = '<div class="empty">학습근로자가 없어 작성할 의견서가 없습니다.</div>';
+    return;
+  }
+  el.innerHTML = curWorkers.map(w => {
+    const o = opinions[w.id];
+    // 구조 개편 전에 만들어진 옛 문서는 훈련기간(rows)이 없다.
+    // 옛 상태값을 그대로 쓰면 뱃지와 단계가 어긋나므로 '초안 없음'으로 취급한다.
+    const hasRows = !!o && (o.rows || []).length > 0;
+    const isLegacy = !!o && !hasRows;
+    const st = (!o || isLegacy) ? 'waiting'
+             : (OP_ORDER.includes(o.status) ? o.status : 'ready');
+    const [label, cls] = ST_INFO[st] || ST_INFO.waiting;
+    const idx = Math.max(0, OP_ORDER.indexOf(st));
+    return `<div class="op-row">
+      <div style="flex:1;min-width:0;">
+        <div class="nm">${esc(w.name || '-')}${w.round ? ` <span class="hint">${esc(w.round)}</span>` : ''}</div>
+        <div class="st">${esc(ymLabel(period))} · ${isLegacy ? '옛 형식 — 센터에서 다시 등록 필요' : OP_STEPS[idx][1]}</div>
+      </div>
+      <span class="st-badge ${cls}">${label}</span>
+      ${hasRows ? `<button class="op-btn${st === 'confirmed' ? ' ghost' : ''}" data-op="${esc(w.id)}">${st === 'confirmed' ? '보기' : '열기'}</button>` : ''}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-op]').forEach(b => { b.onclick = () => openOpinion(b.dataset.op); });
+  const anyReady = Object.values(opinions).some(o => (o.rows || []).length);
+  if (!anyReady) {
+    el.innerHTML += `<div class="empty" style="padding:20px 10px;">
+      센터에서 이번 달 의견 초안을 등록하면 여기에 <b>열기</b> 버튼이 생깁니다.</div>`;
+  }
+}
+
+// ── 작성 화면 ──
+
+// ══════════════════════════════════════════
+//  서명패드 (의견서·체크리스트에서 함께 사용)
+//   mount(locked, 기존서명, 이름) → 화면 준비
+//   grab()                        → 그린 서명을 PNG 문자열로
+// ══════════════════════════════════════════
+function createSignPad(padId, tipId, clearId, showId) {
+  let H = 170;
+  let ctx = null, drawn = false, saved = '';
+  function mount(locked, existing, whoName) {
+    saved = existing || '';
+    const pad = $(padId), wrap = pad.parentElement, show = $(showId);
+    if (locked) {                      // 잠김 → 그림만 보여준다
+      wrap.style.display = 'none';
+      show.style.display = 'block';
+      show.innerHTML = saved
+        ? `<img class="sign-img" src="${saved}" alt="서명"><div style="font-size:12px;color:var(--sub);margin-top:5px;">${esc(whoName || '')} (서명)</div>`
+        : '<div style="font-size:13px;color:var(--gray);">서명 이미지가 없습니다.</div>';
+      return;
+    }
+    wrap.style.display = 'block';
+    show.style.display = 'none';
+
+    const r = pad.getBoundingClientRect();
+    H = Math.round(r.height) || H;              // 실제 그려진 높이를 그대로 쓴다
+    const dpr = window.devicePixelRatio || 1;   // 고해상도 화면 대응
+    pad.width = Math.max(1, Math.round(r.width * dpr));
+    pad.height = Math.max(1, Math.round(H * dpr));
+    ctx = pad.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, H);
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111827';
+    drawn = false;
+
+    if (saved) {                        // 임시저장해 둔 서명 되살리기
+      const img = new Image();
+      img.onload = () => { ctx.drawImage(img, 0, 0, r.width, H); drawn = true; $(tipId).textContent = '저장된 서명을 불러왔습니다.'; };
+      img.src = saved;
+    } else {
+      $(tipId).textContent = '아직 서명하지 않았습니다.';
+    }
+
+    let drawing = false;
+    const pos = e => { const b = pad.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    pad.onpointerdown = e => {
+      drawing = true; pad.setPointerCapture(e.pointerId);
+      const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y);
+      drawn = true; $(tipId).textContent = '서명이 입력되었습니다.';
+    };
+    pad.onpointermove = e => { if (!drawing) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); };
+    pad.onpointerup = pad.onpointercancel = () => { drawing = false; };
+    $(clearId).onclick = () => {
+      const b = pad.getBoundingClientRect();
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, b.width, H);
+      drawn = false; saved = ''; $(tipId).textContent = '아직 서명하지 않았습니다.';
+    };
+  }
+  function grab() {
+    if (!drawn) return '';
+    try { return $(padId).toDataURL('image/png'); } catch(e) { return saved || ''; }
+  }
+  return { mount, grab };
+}
+
+let curWorker = null, curOpinion = null, opRows = [], signData = '';
+const opSign = createSignPad('signPad', 'signTip', 'signClear', 'signShow');
+
+function openOpinion(workerId) {
+  const w = curWorkers.find(x => x.id === workerId); if (!w) return;
+  const period = $('periodSel').value;
+  curWorker = w;
+  curOpinion = opinions[workerId] || null;
+  opRows = JSON.parse(JSON.stringify(curOpinion?.rows || []));
+  signData = curOpinion?.signature || '';
+
+  // ⚠️ 목록과 같은 기준으로 보정한다. 보정하지 않으면 옛 상태값(draft/submitted 등) 문서가
+  //    "편집은 되는데 저장 버튼이 없는" 막다른 화면이 된다.
+  const st = OP_ORDER.includes(curOpinion?.status) ? curOpinion.status : 'ready';
+  const locked = st === 'signed' || st === 'confirmed';
+
+  navTo('opinion');
+  $('opTitle').textContent = `${w.round ? w.round + '_' : ''}${w.name || ''}`;
+  $('opMeta').innerHTML =
+    `<b>기업</b> ${esc(myAccount.companyName || '')}<br>` +
+    `<b>훈련과정</b> ${esc(curCourse.type || '')} · ${esc(curCourse.site || '')}<br>` +
+    `<b>과정번호</b> ${esc(curCourse.courseNo || '-')}<br>` +
+    `<b>작성 월</b> ${esc(ymLabel(period))}`;
+
+  // 단계 표시 + 안내
+  const idx = Math.max(0, OP_ORDER.indexOf(st));
+  let bar = `<div class="card"><div class="step-bar">${OP_STEPS.map(([k, label], i) =>
+    `<div class="step ${i < idx ? 'done' : (i === idx ? 'now' : '')}" style="font-size:10.5px;">${label}</div>`).join('')}</div>`;
+  if (st === 'confirmed') {
+    bar += `<div class="lock-bar conf" style="margin-bottom:0;"><b>센터 확인 완료</b>. 더 손대실 것이 없습니다.</div>`;
+  } else if (st === 'signed') {
+    bar += `<div class="lock-bar" style="margin-bottom:0;"><b>서명이 끝났습니다.</b> 센터 확인을 기다리는 중입니다.<br>
+      <span style="font-size:12px;">필요하시면 아래에서 인쇄해 보관하실 수 있습니다.<br>
+      내용을 고쳐야 하면 센터에 잠금 해제를 요청해주세요.</span></div>`;
+  } else {
+    bar += `<div class="info-box" data-guide="opinion_form" style="margin-bottom:0;">
+      센터가 작성한 초안입니다. <b>내용을 확인하고 필요하면 고쳐주세요.</b><br>
+      다 되면 아래에서 <b>서명</b>하시면 됩니다.</div>`;
+  }
+  bar += '</div>';
+  $('opLockBar').innerHTML = bar;
+  applyGuides($('opLockBar'));   // 방금 그린 안내문에 센터가 쓴 문구를 입힌다
+
+  $('opTeacher').value = curOpinion?.teacherName || myAccount.name || '';
+  $('opTeacher').disabled = locked;
+  $('opAddRow').style.display = locked ? 'none' : 'block';
+
+  renderOpRows(locked);
+  opSign.mount(locked, signData, curOpinion?.teacherName);
+  renderOpActions(st);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('opBack').onclick = navBack;
+
+function renderOpRows(locked) {
+  const el = $('opRows');
+  if (!opRows.length) {
+    el.innerHTML = '<div class="empty" style="padding:24px 10px;">훈련기간이 없습니다. 아래에서 추가해주세요.</div>';
+    return;
+  }
+  el.innerHTML = opRows.map((r, i) => `
+    <div class="score-item" data-row="${i}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:700;color:var(--navy);background:#eef2f7;padding:3px 9px;border-radius:6px;">${i + 1}</span>
+        <input type="date" class="rf" data-k="from" value="${esc(r.from || '')}" ${locked ? 'disabled' : ''}
+               style="flex:1;min-width:0;padding:8px 9px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;">
+        <span style="color:var(--gray);">~</span>
+        <input type="date" class="rf" data-k="to" value="${esc(r.to || '')}" ${locked ? 'disabled' : ''}
+               style="flex:1;min-width:0;padding:8px 9px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;">
+        ${locked ? '' : `<button type="button" class="op-btn ghost" data-del="${i}" style="padding:6px 10px;"></button>`}
+      </div>
+      <textarea class="rf" data-k="text" placeholder="이 기간에 무엇을 어떻게 가르쳤는지 적어주세요."
+        ${locked ? 'disabled' : ''} style="width:100%;min-height:88px;padding:11px 12px;border:1.5px solid var(--line);
+        border-radius:10px;font-size:14px;font-family:inherit;line-height:1.6;resize:vertical;">${esc(r.text || '')}</textarea>
+    </div>`).join('');
+  if (locked) return;
+  el.querySelectorAll('[data-row]').forEach(box => {
+    const i = Number(box.dataset.row);
+    box.querySelectorAll('.rf').forEach(f => {
+      f.oninput = f.onchange = () => { opRows[i][f.dataset.k] = f.value; };
+    });
+  });
+  el.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = () => { opRows.splice(Number(b.dataset.del), 1); renderOpRows(false); };
+  });
+}
+$('opAddRow').onclick = () => {
+  const period = $('periodSel').value;
+  const [y, m] = period.split('-').map(Number);
+  const last = opRows[opRows.length - 1];
+  // 마지막 기간 다음 날부터 10일 단위로 이어 붙인다
+  let from;
+  if (last?.to) { const d = new Date(last.to); d.setDate(d.getDate() + 1); from = d; }
+  else from = new Date(y, m - 1, 1);
+  const to = new Date(from); to.setDate(to.getDate() + 9);
+  const eom = new Date(y, m, 0);
+  if (to > eom) to.setTime(eom.getTime());
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  opRows.push({ from: iso(from), to: iso(to), text: '' });
+  renderOpRows(false);
+};
+
+function renderOpActions(st) {
+  const bar = $('opActions');
+  if (st === 'ready') {
+    bar.innerHTML = `<button class="act-save" id="opSave">임시저장</button>` +
+                    `<button class="act-sub" id="opSign">확인하고 서명</button>`;
+    $('opSave').onclick = () => saveOpinion(false);
+    $('opSign').onclick = () => saveOpinion(true);
+  } else {
+    bar.innerHTML = `<button class="act-print" id="opPrint">인쇄 · PDF 저장</button>`;
+    $('opPrint').onclick = printOpinion;
+  }
+}
+
+function collectOpinion() {
+  return {
+    companyId: myAccount.companyId,
+    companyName: myAccount.companyName || '',
+    courseId: curCourse.id,
+    courseType: curCourse.type || '',
+    courseNo: curCourse.courseNo || '',
+    site: curCourse.site || '',
+    workerId: curWorker.id,
+    workerName: curWorker.name || '',
+    round: curWorker.round || '',
+    period: $('periodSel').value,
+    rows: opRows.map((r, i) => ({ no: i + 1, from: r.from || '', to: r.to || '', text: (r.text || '').trim() })),
+    teacherName: $('opTeacher').value.trim(),
+    authorUid: myAccount.uid,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+async function saveOpinion(sign) {
+  const o = collectOpinion();
+  if (sign) {
+    if (!o.rows.length) { toast('훈련기간이 없습니다'); return; }
+    const blank = o.rows.filter(r => !r.text).length;
+    if (blank) { toast(`의견이 비어 있는 기간이 ${blank}개 있습니다`); return; }
+    const noDate = o.rows.filter(r => !r.from || !r.to).length;
+    if (noDate) { toast(`훈련기간이 비어 있는 칸이 ${noDate}개 있습니다`); return; }
+    if (!o.teacherName) { toast('기업현장교사 성명을 입력해주세요'); return; }
+    const sig = opSign.grab();
+    if (!sig) { toast('서명을 입력해주세요'); $('signPad').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    if (!confirm(`${o.workerName} · ${ymLabel(o.period)} 의견서에 서명합니다.\n\n서명하면 내용이 잠기고,\n출력해서 자필 서명하는 단계로 넘어갑니다.\n\n계속할까요?`)) return;
+    o.signature = sig;
+    o.status = 'signed';
+    // 증빙: 내용 지문 + 서명 메타
+    o.docHash = await docFingerprint({ rows: o.rows, worker: o.workerName, period: o.period, teacher: o.teacherName });
+    o.signMeta = buildSignMeta(o.teacherName);
+    o.signedAt = o.signMeta.at;
+  } else {
+    o.signature = opSign.grab() || signData || '';
+    o.status = 'ready';
+  }
+  const btns = $('opActions').querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  try {
+    const id = opId(curWorker.id, o.period);
+    await setDoc(doc(db, 'teacherOpinions', id), o, { merge: true });
+    opinions[curWorker.id] = { id, ...(curOpinion || {}), ...o };
+    curOpinion = opinions[curWorker.id];
+    signData = o.signature;
+    if (sign) { toast('✅ 서명했습니다 — 이제 출력해주세요'); openOpinion(curWorker.id); }
+    else { toast('💾 임시저장했습니다'); btns.forEach(b => b.disabled = false); }
+  } catch(e) {
+    btns.forEach(b => b.disabled = false);
+    console.error('[save]', e); alert(saveFailMsg(e, '저장'));
+  }
+}
+
+function opDocNo(o) {
+  return `${o.round ? o.round + '_' : ''}${o.workerName || ''} / ${o.period || ''}`;
+}
+
+function printOpinion() {
+  const o = curOpinion; if (!o) return;
+  const rows = o.rows || [];
+  const body = `
+  <h1>OJT 훈련강사의견</h1>
+  <div class="docno">${esc(opDocNo(o))}</div>
+  <table class="info">
+    <tr><th>기업명</th><td>${esc(o.companyName)}</td></tr>
+    <tr><th>훈련과정</th><td>${esc(o.courseType)}${o.site ? ' / ' + esc(o.site) : ''}</td></tr>
+    <tr><th>훈련과정번호</th><td>${esc(o.courseNo) || '-'}</td></tr>
+    <tr><th>학습근로자</th><td>${esc(o.workerName)}${o.round ? ' (' + esc(o.round) + ')' : ''}</td></tr>
+  </table>
+
+  <table class="grid" style="margin-top:14px;">
+    <tr><th style="width:44px;">번호</th><th style="width:180px;">훈련기간</th><th>훈련강사 의견</th></tr>
+    ${rows.map(r => `<tr>
+      <td class="c">${r.no}</td>
+      <td class="c">${esc(r.from)}~${esc(r.to)}</td>
+      <td>${esc(r.text).replace(/\n/g, '<br>')}</td>
+    </tr>`).join('')}
+  </table>
+
+  <div class="sign">
+    <div class="who">${esc(o.teacherName)} &nbsp; (서명)</div>
+    ${o.signature ? `<img src="${o.signature}">` : ''}
+  </div>
+
+`;
+  openPrint(`OJT 훈련강사의견 - ${o.workerName} ${o.period}`, body);
+}
+
+// ══════════════════════════════════════════
+//  학습근로자 면담일지 (OJT · 학습근로자별 · 월 1회 이상)
+//   양식: No. 2026-03-1/2 · 기업명 · 작성자 · 학습근로자 · 일시
+//         면담내용 3구분(훈련관련 / 근로관련 / 기타) · 결재(총괄책임자)
+//   ※ 공동훈련센터가 작성할 때는 [근로 관련] 항목을 제외한다 (양식 주석)
+// ══════════════════════════════════════════
+const CN_FIELDS = [
+  ['training', '훈련 관련', '(일학습병행 훈련 관련)',
+   '예) OJT 진도와 이해도를 점검했습니다. 칵테일 기법 중 셰이크 동작이 아직 어색하다고 해 추가 실습을 약속했습니다.'],
+  ['work', '근로 관련', '(근무 관련)',
+   '예) 근무 시간과 휴게에 불편이 없는지 확인했습니다. 특별한 애로사항은 없다고 했습니다.'],
+  ['etc', '기타', '',
+   '예) 자격증 준비 일정에 대해 상담했습니다.']
+];
+const CN_STEPS = [
+  ['draft',     '① 작성 중'],
+  ['signed',    '② 서명 완료'],
+  ['confirmed', '③ 센터 확인']
+];
+const CN_ORDER = CN_STEPS.map(x => x[0]);
+const CN_ST = {
+  draft:     ['작성 중',  'st-draft'],
+  signed:    ['서명 완료', 'st-sub'],
+  confirmed: ['센터 확인', 'st-conf']
+};
+const cnSign = createSignPad('cnPad', 'cnTip', 'cnClear', 'cnShow');
+let cnDocs = [];          // 이번 달 이 과정의 면담일지 전체
+let curCounsel = null, cnScanData = '';
+
+function localDate() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+// No. 2026-03-1/2 — 그 달 몇 번째 면담(분자) / 그 달 총 면담 횟수(분모)
+//
+// 분자(seq)는 서명할 때 문서에 박아 둔다. 나중에 다른 면담이 지워져도
+// 이미 출력·결재한 문서의 순번이 밀리지 않게 하기 위해서다.
+// 분모는 양식 주석("당월 두 번의 면담이 있었으며 그 중 첫 번째")대로
+// 그 달 확정 건수를 그때그때 센다.
+function cnFixedList(workerId, period, all) {
+  return all.filter(x => x.workerId === workerId && x.period === period
+      && (x.docSeq || x.status === 'signed' || x.status === 'confirmed'))
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+}
+function cnNo(d, all) {
+  const fixed = cnFixedList(d.workerId, d.period, all);
+  const total = Math.max(fixed.length, d.docSeq || 1);
+  const seq = d.docSeq || (fixed.findIndex(x => x.id === d.id) + 1) || (total || 1);
+  return `${d.period}-${seq}/${total || 1}`;
+}
+
+async function loadCounsels() {
+  const el = $('cnList'); if (!el || !curCourse) return;
+  const period = $('periodSel').value;
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  cnDocs = [];
+  try {
+    const snap = await getDocs(query(collection(db, 'ojtCounseling'),
+      where('companyId', '==', myAccount.companyId)));
+    cnDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(x => x.period === period && x.courseId === curCourse.id)
+      .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  } catch(e) {
+    el.innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + esc(e.message || '') + '</small></div>';
+    return;
+  }
+  if (!curWorkers.length) { el.innerHTML = '<div class="empty">학습근로자가 없습니다.</div>'; return; }
+
+  const done = curWorkers.filter(w => cnDocs.some(d => d.workerId === w.id)).length;
+  $('cnCount').textContent = `${done}/${curWorkers.length}명 작성`;
+
+  el.innerHTML = curWorkers.map(w => {
+    const mine = cnDocs.filter(d => d.workerId === w.id);
+    return `<div style="border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:8px;background:white;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:120px;">
+          <div class="worker-name">${esc(w.name || '-')}${w.round ? ` <span class="hint">${esc(w.round)}</span>` : ''}</div>
+          <div class="worker-meta">${mine.length ? `이번 달 면담 ${mine.length}회` : '아직 기록이 없습니다'}</div>
+        </div>
+        <button class="op-btn" data-cnnew="${esc(w.id)}">+ 면담 기록</button>
+      </div>
+      ${mine.map(d => {
+        const st = CN_ORDER.includes(d.status) ? d.status : 'draft';
+        const [label, cls] = CN_ST[st];
+        return `<div style="display:flex;align-items:center;gap:9px;margin-top:8px;padding:9px 11px;background:#f8fafc;border-radius:9px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12.5px;font-weight:600;">No. ${esc(cnNo(d, cnDocs))}</div>
+            <div style="font-size:11.5px;color:var(--gray);margin-top:1px;">${esc(d.meetDate || '-')} · ${esc(d.authorName || '')}</div>
+          </div>
+          <span class="st-badge ${cls}">${label}</span>
+          <button class="op-btn ghost" data-cnopen="${esc(d.id)}" style="padding:6px 11px;">열기</button>
+          ${st === 'confirmed' ? '' :
+            `<button class="op-btn ghost" data-cndel="${esc(d.id)}" title="삭제"
+                     style="padding:6px 10px;color:#b91c1c;border-color:#fecaca;"></button>`}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('[data-cnnew]').forEach(b => { b.onclick = () => openCounsel(null, b.dataset.cnnew); });
+  el.querySelectorAll('[data-cnopen]').forEach(b => { b.onclick = () => openCounsel(b.dataset.cnopen); });
+  el.querySelectorAll('[data-cndel]').forEach(b => { b.onclick = () => deleteCounselDoc(b.dataset.cndel); });
+}
+
+// 잘못 만든 면담일지를 기업이 직접 지운다.
+// 센터가 '확인 완료'한 것은 지울 수 없다(버튼도 안 나온다) — 규칙에서도 한 번 더 막는다.
+async function deleteCounselDoc(id) {
+  const d = cnDocs.find(x => x.id === id); if (!d) return;
+  if (!confirm(`${d.workerName || ''} · ${d.meetDate || ''} 면담일지를 삭제합니다.\n\n`
+    + `지우면 되돌릴 수 없습니다.\n계속할까요?`)) return;
+  try {
+    await deleteDoc(doc(db, 'ojtCounseling', id));
+    cnDocs = cnDocs.filter(x => x.id !== id);
+    if (curCounsel?.id === id) curCounsel = null;
+    toast('🗑️ 삭제했습니다');
+    await loadCounsels();
+  } catch(e) {
+    console.error('[delete counsel]', e);
+    alert(saveFailMsg(e, '삭제'));
+  }
+}
+
+function openCounsel(docId, workerId) {
+  const d = docId ? cnDocs.find(x => x.id === docId) : null;
+  const w = curWorkers.find(x => x.id === (d ? d.workerId : workerId));
+  if (!w) return;
+  curCounsel = d;
+  curWorker = w;
+  cnScanData = d?.signature || '';
+  const st = d ? (CN_ORDER.includes(d.status) ? d.status : 'draft') : 'draft';
+  const locked = st === 'signed' || st === 'confirmed';
+  const period = $('periodSel').value;
+
+  navTo('counsel');
+  $('cnTitle').textContent = `${w.name || ''} 면담일지`;
+  $('cnMeta').innerHTML =
+    (d ? `<b>문서번호</b> No. ${esc(cnNo(d, cnDocs))}<br>` : `<b>문서번호</b> 저장하면 자동으로 부여됩니다<br>`) +
+    `<b>기업</b> ${esc(myAccount.companyName || '')}<br>` +
+    `<b>훈련과정</b> ${esc(curCourse.type || '')} · ${esc(curCourse.site || '')}<br>` +
+    `<b>학습근로자</b> ${esc(w.name || '')}${w.round ? ' (' + esc(w.round) + ')' : ''}<br>` +
+    `<b>작성 월</b> ${esc(ymLabel(period))}`;
+
+  const idx = Math.max(0, CN_ORDER.indexOf(st));
+  let bar = `<div class="card"><div class="step-bar" style="grid-template-columns:repeat(3,1fr);">${CN_STEPS.map(([k, label], i) =>
+    `<div class="step ${i < idx ? 'done' : (i === idx ? 'now' : '')}" style="font-size:10.5px;">${label}</div>`).join('')}</div>`;
+  if (st === 'confirmed') bar += `<div class="lock-bar conf" style="margin-bottom:0;"><b>센터 확인 완료</b>.</div>`;
+  else if (st === 'signed') bar += `<div class="lock-bar" style="margin-bottom:0;"><b>서명이 끝났습니다.</b> 센터 확인을 기다리는 중입니다.<br>
+    <span style="font-size:12px;">인쇄해 보관하실 수 있고, 고칠 내용이 있으면 아래 <b>수정하기</b>를 누르세요.</span></div>`;
+  else bar += `<div class="info-box" data-guide="counsel_form" style="margin-bottom:0;">
+    면담에서 나온 이야기를 항목별로 적어주세요.<br>
+    해당 없는 항목은 비워두셔도 됩니다. <b>임시저장</b>으로 나중에 이어 쓸 수 있습니다.</div>`;
+  bar += '</div>';
+  $('cnLockBar').innerHTML = bar;
+  applyGuides($('cnLockBar'));   // 방금 그린 안내문에 센터가 쓴 문구를 입힌다
+
+  // 평가일이 등록돼 있고 아직 안 쓴 일지면 평가일을 기본값으로 넣어준다
+  $('cnDate').value = d?.meetDate || curAssess?.evalDate || localDate();
+  $('cnName').value = d?.authorName || myAccount.name || '';
+  $('cnRole').value = d?.authorRole || '기업현장교사';
+  ['cnDate','cnName','cnRole'].forEach(id => { $(id).disabled = locked; });
+  $('cnDate').oninput = renderCnEvalHint;
+  renderCnEvalHint();
+
+  $('cnFields').innerHTML = CN_FIELDS.map(([k, label, sub, ph]) => `
+    <div class="fld">
+      <label>${label} ${sub ? `<span style="font-weight:400;color:var(--gray);font-size:11.5px;">${sub}</span>` : ''}</label>
+      <textarea id="cn_${k}" placeholder="${esc(ph)}" ${locked ? 'disabled' : ''}
+        style="min-height:110px;">${esc(d?.[k] || '')}</textarea>
+    </div>`).join('');
+
+  cnSign.mount(locked, cnScanData, d?.authorName);
+  renderCnActions(st);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('cnBack').onclick = navBack;
+
+function renderCnActions(st) {
+  const bar = $('cnActions');
+  if (st === 'draft') {
+    bar.innerHTML = `<button class="act-save" id="cnSave">임시저장</button>` +
+                    `<button class="act-sub" id="cnSignBtn">서명하고 확정</button>`;
+    $('cnSave').onclick = () => saveCounsel(false);
+    $('cnSignBtn').onclick = () => saveCounsel(true);
+  } else {
+    bar.innerHTML = `<button class="act-print" id="cnPrint">인쇄 · PDF 저장</button>`
+      // 센터가 확인하기 전까지는 기업이 스스로 다시 열 수 있다.
+      // (확인을 마친 뒤에는 센터에 요청해야 한다 — 보안규칙에서도 막힌다)
+      + (st === 'signed' ? `<button class="act-save" id="cnReopen">수정하기</button>` : '');
+    $('cnPrint').onclick = printCounsel;
+    if ($('cnReopen')) $('cnReopen').onclick = reopenCounsel;
+  }
+}
+
+// ══════ 면담 일시 ↔ 평가일 맞춤 안내 ══════
+// 면담일지 날짜는 그 달 내부평가일과 같아야 한다. 기업은 평가일을 모르는 경우가 많아
+// 다른 날짜로 적어 와서 다시 받는 일이 있었다. 날짜 칸 바로 아래에 띄워 바로 맞추게 한다.
+// 막지는 않는다 — 사정이 있어 다른 날일 수도 있으니 알려만 주고 판단은 맡긴다.
+function renderCnEvalHint() {
+  const box = $('cnEvalHint'); if (!box) return;
+  const ev = (curAssess?.evalDate || '').trim();
+  if (!ev) { box.style.display = 'none'; box.innerHTML = ''; return; }
+
+  const cur = $('cnDate').value || '';
+  const same = cur === ev;
+  box.style.display = 'block';
+  box.innerHTML = same
+    ? `<div style="font-size:12px;color:#166534;background:#F0FDF4;border:1px solid #86EFAC;
+         border-radius:8px;padding:7px 10px;line-height:1.5;">
+         이 달 <b>내부평가일</b>과 같습니다 — ${esc(evalDateLabel(ev))}</div>`
+    : `<div style="font-size:12px;color:#7C2D12;background:#FFF7ED;border:1px solid #FDBA74;
+         border-radius:8px;padding:8px 10px;line-height:1.6;">
+         이 달 <b>내부평가일</b>은 <b>${esc(evalDateLabel(ev))}</b> 입니다.<br>
+         면담일지 날짜는 평가일과 같아야 합니다.
+         <button type="button" id="cnUseEval" class="op-btn ghost"
+           style="margin-top:6px;padding:5px 10px;font-size:11.5px;">평가일로 맞추기</button></div>`;
+  const btn = $('cnUseEval');
+  if (btn) btn.onclick = () => {
+    if ($('cnDate').disabled) return;
+    $('cnDate').value = ev;
+    renderCnEvalHint();
+  };
+}
+
+// 서명한 면담일지를 다시 고칠 수 있게 연다.
+//
+// ⚠️ 날짜만 살짝 고치게 해달라는 요청이 있었지만 그렇게 할 수 없다.
+//    서명할 때 면담 일시를 포함한 내용 전체로 문서지문(docHash)을 만들어 함께 봉인한다.
+//    날짜가 바뀌면 그 서명은 더 이상 이 문서의 서명이 아니게 되므로,
+//    고치려면 서명을 거두고 다시 받아야 한다. 그래야 증빙이 성립한다.
+async function reopenCounsel() {
+  if (!curCounsel) return;
+  if (!confirm(`${curCounsel.workerName || ''} · ${curCounsel.meetDate || ''} 면담일지를 다시 고칩니다.\n\n`
+    + `지금까지의 서명이 취소됩니다.\n`
+    + `내용을 고친 뒤 다시 서명해주세요.\n\n계속할까요?`)) return;
+  const btns = $('cnActions').querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  try {
+    const patch = {
+      status: 'draft', signature: '', signMeta: null, docHash: '', signedAt: null,
+      reopenedAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    };
+    await setDoc(doc(db, 'ojtCounseling', curCounsel.id), patch, { merge: true });
+    Object.assign(curCounsel, patch);
+    const at = cnDocs.findIndex(x => x.id === curCounsel.id);
+    if (at >= 0) Object.assign(cnDocs[at], patch);
+    cnScanData = '';
+    const id = curCounsel.id;
+    await loadCounsels();        // 목록의 상태 표시도 '작성 중'으로 되돌린다
+    toast('✏️ 수정할 수 있습니다 — 고친 뒤 다시 서명해주세요');
+    openCounsel(id);
+  } catch(e) {
+    btns.forEach(b => b.disabled = false);
+    console.error('[reopen counsel]', e);
+    alert(saveFailMsg(e, '수정 열기'));
+  }
+}
+
+async function saveCounsel(sign) {
+  const period = $('periodSel').value;
+  const c = {
+    companyId: myAccount.companyId,
+    companyName: myAccount.companyName || '',
+    courseId: curCourse.id,
+    courseType: curCourse.type || '',
+    courseNo: curCourse.courseNo || '',
+    site: curCourse.site || '',
+    workerId: curWorker.id,
+    workerName: curWorker.name || '',
+    round: curWorker.round || '',
+    period,
+    writer: 'company',
+    meetDate: $('cnDate').value || '',
+    authorName: $('cnName').value.trim(),
+    authorRole: $('cnRole').value,
+    authorUid: myAccount.uid,
+    updatedAt: new Date().toISOString()
+  };
+  CN_FIELDS.forEach(([k]) => { c[k] = ($('cn_' + k)?.value || '').trim(); });
+
+  if (sign) {
+    if (!c.meetDate) { toast('면담 일시를 넣어주세요'); return; }
+    if (!c.authorName) { toast('작성자 성명을 입력해주세요'); return; }
+    if (!c.training && !c.work && !c.etc) { toast('면담 내용을 한 항목 이상 적어주세요'); return; }
+    const sig = cnSign.grab();
+    if (!sig) { toast('서명을 입력해주세요'); $('cnPad').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    // 평가일과 다르면 서명 직전에 한 번 더 묻는다 (막지는 않는다)
+    const ev = (curAssess?.evalDate || '').trim();
+    if (ev && c.meetDate !== ev) {
+      if (!confirm(`면담 일시가 이 달 내부평가일과 다릅니다.\n\n`
+        + `· 적으신 날짜 : ${c.meetDate}\n`
+        + `· 내부평가일   : ${ev}\n\n`
+        + `면담일지 날짜는 평가일과 같아야 합니다.\n`
+        + `그래도 이대로 서명할까요?`)) { $('cnDate').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    }
+    if (!confirm(`${c.workerName} 면담일지에 서명합니다.\n\n서명하면 내용이 잠기고,\n센터 확인을 기다리게 됩니다.\n\n계속할까요?`)) return;
+    c.signature = sig;
+    c.status = 'signed';
+    // 순번을 문서에 박아 둔다 — 이미 확정된 건수 + 1
+    c.docSeq = curCounsel?.docSeq
+      || cnFixedList(c.workerId, c.period, cnDocs.filter(x => x.id !== curCounsel?.id)).length + 1;
+    c.docHash = await docFingerprint({ t: c.training, w: c.work, e: c.etc, d: c.meetDate, n: c.authorName, wk: c.workerName, seq: c.docSeq });
+    c.signMeta = buildSignMeta(c.authorName);
+    c.signedAt = c.signMeta.at;
+  } else {
+    c.signature = cnSign.grab() || cnScanData || '';
+    c.status = 'draft';
+  }
+
+  const btns = $('cnActions').querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  try {
+    let id = curCounsel?.id;
+    if (!id) {
+      c.createdAt = new Date().toISOString();
+      // 같은 학습근로자·같은 달에 여러 번 면담할 수 있으므로 시각을 붙여 새 문서를 만든다
+      id = `${curWorker.id}__${period}__${Date.now()}`;
+    }
+    await setDoc(doc(db, 'ojtCounseling', id), c, { merge: true });
+    const merged = { id, ...(curCounsel || {}), ...c };
+    const at = cnDocs.findIndex(x => x.id === id);
+    if (at >= 0) cnDocs[at] = merged; else cnDocs.push(merged);
+    curCounsel = merged;
+    cnScanData = c.signature;
+    await loadCounsels();   // 목록·작성 횟수를 최신으로
+    if (sign) { toast('✅ 서명했습니다'); openCounsel(id); }
+    else { toast('💾 임시저장했습니다'); btns.forEach(b => b.disabled = false); openCounsel(id); }
+  } catch(e) {
+    btns.forEach(b => b.disabled = false);
+    console.error('[save]', e); alert(saveFailMsg(e, '저장'));
+  }
+}
+
+function printCounsel() {
+  const c = curCounsel; if (!c) return;
+  const no = cnNo(c, cnDocs);
+  const dparts = (c.meetDate || '').split('-');
+  const body = `
+  <div style="font-size:12px;margin-bottom:6px;">No. ${esc(no)}</div>
+  <h1 style="letter-spacing:4px;">학습근로자 면담일지</h1>
+  <table style="width:100%;margin-top:10px;">
+    <tr>
+      <td style="vertical-align:top;font-size:12.5px;line-height:2;">
+        ❍ 기업명 : ${esc(c.companyName)}<br>
+        ❍ ${esc(c.authorRole || '기업현장교사')}명 : ${esc(c.authorName)}<br>
+        ❍ 학습근로자명 : ${esc(c.workerName)}<br>
+        ❍ 일  시 : ${esc(dparts[0] || '')}. ${esc(dparts[1] || '')} . ${esc(dparts[2] || '')} .
+      </td>
+      <td style="width:190px;vertical-align:top;">
+        <table class="grid" style="width:100%;">
+          <tr><th rowspan="2" style="width:40px;font-size:11px;">결재</th>
+              <th style="font-size:11px;">총괄책임자<br>(훈련책임자)</th></tr>
+          <tr><td style="height:56px;"></td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <table class="grid" style="margin-top:12px;">
+    <tr><th style="width:120px;">구 분</th><th>면담 내용</th></tr>
+    ${CN_FIELDS.map(([k, label, sub]) => `<tr>
+      <td class="c" style="font-weight:600;">${label}${sub ? `<br><span style="font-size:10.5px;font-weight:400;">${sub}</span>` : ''}</td>
+      <td style="height:96px;">${esc(c[k]).replace(/\n/g, '<br>')}</td>
+    </tr>`).join('')}
+  </table>
+
+  <div class="sign">
+    <div class="who">${esc(c.authorRole || '')} &nbsp; ${esc(c.authorName)} &nbsp; (서명)</div>
+    ${c.signature ? `<img src="${c.signature}">` : ''}
+  </div>
+
+  <div style="margin-top:18px;font-size:10.5px;color:#444;line-height:1.7;">
+    ※ No.(예 : 2022-01-1/2]에서 '2021'는 연도, '01'은 월, '1/2'은 당월 해당 학습근로자에 대해 두 번의 면담이 있었으며, 첫 번째 면담을 의미함. (한번만 면담을 실시했다면 1/1로 작성)<br>
+    ※ 학습근로자에 대한 면담 주기는 기업의 경우 월 단위 최소 1회 이상, 공동훈련센터의 경우 분기별 최소 1회 이상 실시<br>
+    ※ 공동훈련센터의 경우 [근로관련] 항목은 제외<br>
+    ※ [기업현장교사/담당자]는 단독기업형(기업현장교사), 공동훈련센터형(담당자)을 의미함.
+  </div>`;
+  openPrint(`학습근로자 면담일지 - ${c.workerName} ${no}`, body);
+}
+
+// ══════════════════════════════════════════
+//  월별 체크리스트 (훈련과정별 · 월 1회)
+// ══════════════════════════════════════════
+// 월별 확인서 항목.
+// ⚠️ 원칙: 우리 앱에서 실제로 한 일만 묻는다.
+//    고용24 확인·비용 신청처럼 시스템 밖 행위는 검증할 수 없어 넣지 않는다.
+//    확인할 수 없는 걸 체크받으면 증빙이 아니라 허위 기재 위험이 된다.
+// 월별 확인서 항목.
+// ⚠️ 원칙: 실제 훈련 행위만 묻는다.
+//    고용24 조회·비용 신청처럼 앱이 검증할 수 없는 것은 넣지 않는다.
+//    확인할 수 없는 걸 체크받으면 증빙이 아니라 허위 기재 위험이 된다.
+const CK_GROUPS = [
+  ['실시', '훈련 실시 확인', [
+    ['doc1', '능력단위에 맞게 훈련을 진행하였다'],
+    ['doc2', '학습근로자와 면담을 실시하였다'],
+    ['doc3', '내부평가를 실시하였다']
+  ]],
+  ['총괄', '최종 확인', [
+    ['final', '위 내용에 사실과 다른 부분이 없다']
+  ]]
+];
+const CK_ALL = CK_GROUPS.flatMap(g => g[2]);
+const CK_OPTS = [['yes', '예'], ['no', '아니오'], ['na', '해당없음']];
+const CK_TEXT = { yes: '예', no: '아니오', na: '해당없음' };
+
+let curChecklist = null, ckAnswers = {};
+// 체크리스트는 HRD담당자·기업현장교사 두 분의 서명을 받는다.
+// HRD담당자(행정)와 기업현장교사(훈련 실무)가 각각 확인한다.
+const ckSignA = createSignPad('ckPadA', 'ckTipA', 'ckClearA', 'ckShowA');   // HRD담당자
+const ckSignB = createSignPad('ckPadB', 'ckTipB', 'ckClearB', 'ckShowB');   // 기업현장교사
+const ckId = (courseId, period) => `${courseId}__${period}`;
+
+// 과정 상세의 요약 카드
+async function loadChecklist() {
+  const el = $('ckSummary'); if (!el || !curCourse) return;
+  const period = $('periodSel').value;
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  curChecklist = null;
+  try {
+    // ⚠️ 아직 없는 문서를 getDoc으로 직접 읽으면 규칙이 resource.data를 평가할 수 없어 거부된다.
+    //    (권한 오류처럼 보이지만 실제로는 "문서가 없어서" 나는 오류)
+    //    그래서 의견서와 같이 companyId 조건을 건 목록 질의로 가져온다.
+    const snap = await getDocs(query(collection(db, 'checklists'),
+      where('companyId', '==', myAccount.companyId)));
+    const wanted = ckId(curCourse.id, period);
+    snap.docs.forEach(d => { if (d.id === wanted) curChecklist = { id: d.id, ...d.data() }; });
+  } catch(e) {
+    el.innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + esc(e.message || '') + '</small></div>';
+    return;
+  }
+  const st = curChecklist ? (curChecklist.status || 'draft') : 'none';
+  const [label, cls] = ST_INFO[st] || ST_INFO.none;
+  const badge = $('ckBadge');
+  if (badge) { badge.textContent = label; badge.className = 'st-badge ' + cls; badge.style.marginLeft = 'auto'; }
+  const done = st === 'submitted' || st === 'confirmed';
+  const answered = curChecklist ? CK_ALL.filter(([k]) => curChecklist.items?.[k]).length : 0;
+  el.innerHTML = `<div class="ck-sum">
+    <div style="flex:1;min-width:0;">
+      <div style="font-size:14.5px;font-weight:700;">${esc(ymLabel(period))} 체크리스트</div>
+      <div style="font-size:12px;color:var(--sub);margin-top:2px;">
+        ${done ? '제출 완료 · 수정 불가' : `${answered} / ${CK_ALL.length} 항목 확인`}</div>
+    </div>
+    <button class="op-btn${done ? ' ghost' : ''}" id="ckOpen">${done ? '보기' : (st === 'draft' ? '이어서 작성' : '작성')}</button>
+  </div>`;
+  $('ckOpen').onclick = openChecklist;
+}
+
+function openChecklist() {
+  const period = $('periodSel').value;
+  ckAnswers = Object.assign({}, curChecklist?.items || {});
+  const locked = !!curChecklist?.locked;
+  const status = curChecklist?.status || 'none';
+
+  navTo('checklist');
+  $('ckTitle').textContent = `${ymLabel(period)} 체크리스트`;
+  $('ckMeta').innerHTML =
+    `<b>기업</b> ${esc(myAccount.companyName || '')}<br>` +
+    `<b>훈련과정</b> ${esc(curCourse.type || '')} · ${esc(curCourse.site || '')}<br>` +
+    `<b>과정번호</b> ${esc(curCourse.courseNo || '-')}`;
+
+  const bar = $('ckLockBar');
+  if (curChecklist?.status === 'confirmed') {
+    bar.innerHTML = `<div class="lock-bar conf"><b>센터에서 확인을 마친 체크리스트</b>입니다. 수정할 수 없습니다.</div>`;
+  } else if (locked) {
+    bar.innerHTML = `<div class="lock-bar"><b>서명 제출이 끝난 체크리스트</b>입니다. 수정할 수 없습니다.
+      ${curChecklist.signedAt ? '<br><span style="font-size:12px;">제출일 ' + esc(curChecklist.signedAt.slice(0,10)) + '</span>' : ''}
+      <br><span style="font-size:12px;">고쳐야 할 내용이 있으면 센터에 잠금 해제를 요청해주세요.</span></div>`;
+  } else {
+    bar.innerHTML = '';
+  }
+
+  $('ckNote').value = curChecklist?.note || '';
+
+  // 옛 문서(서명 1인)는 ①번 칸으로 옮겨 읽는다
+  const sa = curChecklist?.signHrd || (curChecklist?.signature
+    ? { name: curChecklist.name || '', signature: curChecklist.signature } : null);
+  const sb = curChecklist?.signTeacher || null;
+
+  $('ckNameA').value = sa?.name || myAccount.name || '';
+  $('ckNameB').value = sb?.name || '';
+  ['ckNote','ckNameA','ckNameB'].forEach(id => { $(id).disabled = locked; });
+
+  renderCkGroups(locked);
+  ckSignA.mount(locked, sa?.signature || '', sa?.name);
+  ckSignB.mount(locked, sb?.signature || '', sb?.name);
+  renderCkActions(locked);
+  renderCkScans(status);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('ckBack').onclick = navBack;
+
+function renderCkGroups(locked) {
+  $('ckGroups').innerHTML = CK_GROUPS.map(([, title, items]) => `
+    <div class="card">
+      <div class="card-title">${title}</div>
+      ${items.map(([k, q]) => `
+        <div class="ck-item ${ckAnswers[k] === 'no' ? 'no' : ''}" data-item="${k}">
+          <div class="ck-q">${q}</div>
+          <div class="ck-opts" data-k="${k}">
+            ${CK_OPTS.map(([v, t]) =>
+              `<button type="button" data-v="${v}" class="${ckAnswers[k] === v ? 'on-' + v : ''}" ${locked ? 'disabled' : ''}>${t}</button>`
+            ).join('')}
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+  if (locked) return;
+  $('ckGroups').querySelectorAll('.ck-opts').forEach(g => {
+    g.querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        const k = g.dataset.k, v = b.dataset.v;
+        ckAnswers[k] = v;
+        g.querySelectorAll('button').forEach(x => { x.className = ''; });
+        b.className = 'on-' + v;
+        const box = g.closest('.ck-item');
+        box.classList.toggle('no', v === 'no');
+      };
+    });
+  });
+}
+
+function renderCkActions(locked) {
+  const bar = $('ckActions');
+  if (locked) {
+    bar.innerHTML = `<button class="act-print" id="ckPrint">인쇄 · PDF 저장</button>`;
+    $('ckPrint').onclick = printChecklist;
+    return;
+  }
+  bar.innerHTML =
+    `<button class="act-save" id="ckSave">임시저장</button>` +
+    `<button class="act-sub" id="ckSubmit">서명하고 제출</button>` +
+    // 이미 저장된 작성 중 문서가 있을 때만 삭제를 보여준다 (빈 화면에 삭제 버튼은 혼란스럽다)
+    (curChecklist ? `<button class="act-save" id="ckDel"
+        style="background:#fee2e2;color:#b91c1c;">삭제</button>` : '');
+  $('ckSave').onclick = () => saveChecklist(false);
+  $('ckSubmit').onclick = () => saveChecklist(true);
+  if ($('ckDel')) $('ckDel').onclick = deleteChecklistDoc;
+}
+
+// 작성 중인 확인서를 기업이 직접 지운다.
+// 제출(서명)한 뒤에는 잠기므로 이 버튼 자체가 나오지 않는다 —
+// 그때는 센터에 '잠금 해제'를 요청해야 한다.
+async function deleteChecklistDoc() {
+  if (!curChecklist) return;
+  const period = $('periodSel').value;
+  if (!confirm(`${ymLabel(period)} 확인서를 삭제합니다.\n\n`
+    + `작성한 내용이 모두 없어지고 되돌릴 수 없습니다.\n계속할까요?`)) return;
+  try {
+    await deleteDoc(doc(db, 'checklists', curChecklist.id));
+    curChecklist = null;
+    toast('🗑️ 삭제했습니다');
+    await loadChecklist();
+  } catch(e) {
+    console.error('[delete checklist]', e);
+    alert(saveFailMsg(e, '삭제'));
+  }
+}
+
+async function saveChecklist(submit) {
+  const period = $('periodSel').value;
+  const nameA = $('ckNameA').value.trim();
+  const nameB = $('ckNameB').value.trim();
+  const c = {
+    companyId: myAccount.companyId,
+    companyName: myAccount.companyName || '',
+    courseId: curCourse.id,
+    courseType: curCourse.type || '',
+    courseNo: curCourse.courseNo || '',
+    site: curCourse.site || '',
+    period,
+    items: ckAnswers,
+    note: $('ckNote').value.trim(),
+    authorUid: myAccount.uid,
+    updatedAt: new Date().toISOString()
+  };
+  const sigA = ckSignA.grab();
+  const sigB = ckSignB.grab();
+
+  if (submit) {
+    const left = CK_ALL.filter(([k]) => !ckAnswers[k]).length;
+    if (left) { toast(`아직 확인하지 않은 항목이 ${left}개 있습니다`); return; }
+    const noItems = CK_ALL.filter(([k]) => ckAnswers[k] === 'no');
+    if (noItems.length && !c.note) { toast(`'아니오'로 체크한 항목의 이유를 특이사항에 적어주세요`); $('ckNote').focus(); return; }
+    if (!nameA) { toast('HRD담당자 성명을 입력해주세요'); return; }
+    if (!sigA) { toast('HRD담당자 서명을 입력해주세요');
+      $('ckPadA').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    if (!nameB) { toast('기업현장교사 성명을 입력해주세요'); return; }
+    if (!sigB) { toast('기업현장교사 서명을 입력해주세요');
+      $('ckPadB').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    if (!confirm(`${ymLabel(period)} 확인서를 제출합니다.\n\n서명 2건이 확정되고 내용이 잠깁니다.\n계속할까요?`)) return;
+
+    const stamp = new Date().toISOString();
+    c.signHrd = { name: nameA, role: 'HRD담당자', signature: sigA, at: stamp, meta: buildSignMeta(nameA) };
+    c.signTeacher = { name: nameB, role: '기업현장교사', signature: sigB, at: stamp, meta: buildSignMeta(nameB) };
+    c.docHash = await docFingerprint({ items: ckAnswers, note: c.note, a: nameA, b: nameB, p: period });
+    c.locked = true; c.status = 'submitted';
+    c.signedAt = stamp;
+    // 옛 단일 서명 필드는 더 쓰지 않는다
+    c.signature = ''; c.name = nameA; c.role = c.signHrd.role;
+  } else {
+    c.signHrd = sigA ? { name: nameA, role: 'HRD담당자', signature: sigA } : null;
+    c.signTeacher = sigB ? { name: nameB, role: '기업현장교사', signature: sigB } : null;
+    c.locked = false; c.status = 'draft';
+  }
+  if (!curChecklist) c.createdAt = new Date().toISOString();
+
+  const btns = $('ckActions').querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  try {
+    const id = ckId(curCourse.id, period);
+    await setDoc(doc(db, 'checklists', id), c, { merge: true });
+    curChecklist = { id, ...(curChecklist || {}), ...c };
+    if (submit) { toast('✅ 제출했습니다'); openChecklist(); }
+    else { toast('💾 임시저장했습니다'); btns.forEach(b => b.disabled = false); }
+  } catch(e) {
+    btns.forEach(b => b.disabled = false);
+    console.error('[save]', e); alert(saveFailMsg(e, '저장'));
+  }
+}
+
+// 체크리스트 출력물에 붙는 "이 달 작성된 서류" 표.
+// 서명 한 장으로 그 달 서류 전체를 확인했다는 근거가 되도록 자동으로 채운다.
+function docSummaryHtml() {
+  const period = $('periodSel').value;
+  const rows = [];
+  curWorkers.forEach(w => {
+    const o = opinions[w.id];
+    const opState = !o || !(o.rows || []).length ? '미작성'
+      : (o.status === 'confirmed' ? '센터 확인' : (o.status === 'signed' ? '서명 완료' : '작성 중'));
+    const cns = cnDocs.filter(d => d.workerId === w.id);
+    const cnSigned = cns.filter(d => d.status === 'signed' || d.status === 'confirmed').length;
+    rows.push([
+      esc(w.name || '-'),
+      opState,
+      cns.length ? `${cns.length}건 (서명 ${cnSigned}건)` : '미작성'
+    ]);
+  });
+  const asState = !curAssess || !(curAssess.sheetFiles || []).length ? '해당 없음'
+    : (curAssess.status === 'confirmed' ? '센터 확인'
+       : (curAssess.status === 'submitted' ? '완료본 제출' : '작성 대기'));
+  return `<table class="grid">
+    <tr><th style="width:120px;">학습근로자</th><th>OJT 훈련강사의견</th><th>학습근로자 면담일지</th></tr>
+    ${rows.length ? rows.map(r => `<tr><td class="c">${r[0]}</td><td class="c">${r[1]}</td><td class="c">${r[2]}</td></tr>`).join('')
+                  : '<tr><td class="c" colspan="3">대상 학습근로자가 없습니다.</td></tr>'}
+    <tr><td class="c" style="font-weight:600;">내부평가지</td><td class="c" colspan="2">${asState}</td></tr>
+  </table>
+  <div style="font-size:10.5px;color:#555;margin-top:5px;">
+    ※ ${esc(ymLabel(period))} 기준으로 시스템에서 자동 집계된 내용입니다.</div>`;
+}
+
+// ── 체크리스트 자필 서명본 (월 1장) ──
+function renderCkScans(status) {
+  const card = $('ckScanCard');
+  if (status !== 'submitted' && status !== 'confirmed') { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  const scans = curChecklist?.signedScans || [];
+  const locked = status === 'confirmed';
+  $('ckScanBox').innerHTML =
+    scans.map((f, i) => `<div class="file-row">
+      <div style="flex:1;min-width:0;"><div class="fn">${esc(f.name)}</div><div class="fs">${fileSize(f.size)}</div></div>
+      <a href="${esc(f.url)}" target="_blank" rel="noopener">보기</a>
+      ${locked ? '' : `<button class="op-btn ghost" data-cksc="${i}" style="padding:6px 10px;">삭제</button>`}
+    </div>`).join('') +
+    (locked ? '' : `
+    <div class="drop" id="ckDrop">
+      <div class="big">+</div>
+      <div class="t">자필 서명본 올리기</div>
+      <div class="s">출력물에 서명한 뒤 사진을 찍어 올려주세요.<br>한 개당 20MB까지</div>
+      <input type="file" id="ckScanFile" multiple accept="image/*,.pdf" style="display:none;">
+    </div>
+    <div id="ckScanProgress"></div>`);
+
+  if (locked) return;
+  const drop = $('ckDrop'), input = $('ckScanFile');
+  if (drop) {
+    drop.onclick = () => input.click();
+    input.onchange = () => { if (input.files?.length) uploadCkScans(Array.from(input.files)); };
+  }
+  $('ckScanBox').querySelectorAll('[data-cksc]').forEach(b => { b.onclick = () => removeCkScan(Number(b.dataset.cksc)); });
+}
+
+async function uploadCkScans(files) {
+  const big = files.filter(f => f.size > MAX_UP);
+  if (big.length) {
+    alert(`20MB를 넘는 파일은 올릴 수 없습니다.\n\n${big.map(f => `· ${f.name} (${fileSize(f.size)})`).join('\n')}`);
+    files = files.filter(f => f.size <= MAX_UP);
+    if (!files.length) return;
+  }
+  const prog = $('ckScanProgress');
+  const { getStorage, ref, uploadBytesResumable, getDownloadURL } =
+    await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js');
+  const storage = getStorage(app);
+  const added = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      prog.innerHTML = `<div style="font-size:12.5px;font-weight:600;color:var(--sub);margin-top:10px;">
+        올리는 중 (${i + 1}/${files.length}) · ${esc(f.name)}</div>
+        <div class="up-track"><div class="up-fill" id="ckUpFill"></div></div>`;
+      const safe = Date.now() + '_' + f.name.replace(/[^\w.\-가-힣 ]/g, '_');
+      const path = `docs/${myAccount.companyId}/checklist/${curChecklist.id}/signed/${safe}`;
+      const task = uploadBytesResumable(ref(storage, path), f, { contentType: f.type || 'application/octet-stream' });
+      await new Promise((res, rej) => task.on('state_changed',
+        s => { const el = $('ckUpFill'); if (el) el.style.width = Math.round(s.bytesTransferred / s.totalBytes * 100) + '%'; },
+        rej, res));
+      added.push({ name: f.name, size: f.size, path, url: await getDownloadURL(task.snapshot.ref), at: new Date().toISOString() });
+    }
+    const list = [...(curChecklist.signedScans || []), ...added];
+    await setDoc(doc(db, 'checklists', curChecklist.id),
+      { signedScans: list, updatedAt: new Date().toISOString() }, { merge: true });
+    curChecklist.signedScans = list;
+    prog.innerHTML = '';
+    toast(`✅ ${added.length}개 올렸습니다`);
+    renderCkScans(curChecklist.status);
+  } catch(e) {
+    prog.innerHTML = `<div style="font-size:12.5px;color:var(--danger);margin-top:10px;">올리기 실패: ${esc(e.message || '')}</div>`;
+  }
+}
+
+async function removeCkScan(i) {
+  const f = curChecklist?.signedScans?.[i]; if (!f) return;
+  if (!confirm(`${f.name}\n\n이 파일을 지울까요?`)) return;
+  try {
+    try {
+      const { getStorage, ref, deleteObject } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js');
+      await deleteObject(ref(getStorage(app), f.path));
+    } catch(_) {}
+    const list = curChecklist.signedScans.slice(); list.splice(i, 1);
+    await setDoc(doc(db, 'checklists', curChecklist.id),
+      { signedScans: list, updatedAt: new Date().toISOString() }, { merge: true });
+    curChecklist.signedScans = list;
+    toast('지웠습니다');
+    renderCkScans(curChecklist.status);
+  } catch(e) { alert('삭제 실패: ' + (e.message || '')); }
+}
+
+// 체크리스트 출력물 서명란 — HRD담당자 · 기업현장교사 2칸
+function signRowHtml(c) {
+  const a = c.signHrd || (c.signature ? { name: c.name || '', role: c.role || '작성자', signature: c.signature } : null);
+  const b = c.signTeacher || null;
+  const cell = (s, fallbackRole) => `<td style="text-align:center;padding:10px 12px;">
+      <div style="font-size:11.5px;color:#444;">${esc(s?.role || fallbackRole)}</div>
+      <div style="font-size:14px;font-weight:bold;letter-spacing:2px;margin-top:20px;">
+        ${esc(s?.name || '')} &nbsp; (서명)</div>
+      ${s?.signature ? `<img src="${s.signature}" style="height:54px;display:block;margin:-6px auto 0;">`
+                     : '<div style="height:48px;"></div>'}
+    </td>`;
+  return `<table class="grid" style="margin-top:10px;">
+    <tr>${cell(a, 'HRD담당자')}${cell(b, '기업현장교사')}</tr>
+  </table>`;
+}
+
+function printChecklist() {
+  const c = curChecklist; if (!c) return;
+  const body = `
+  <h1>월별 체크리스트</h1>
+  <table class="info">
+    <tr><th>기업명</th><td>${esc(c.companyName)}</td></tr>
+    <tr><th>훈련과정</th><td>${esc(c.courseType)}${c.site ? ' / ' + esc(c.site) : ''}</td></tr>
+    <tr><th>훈련과정번호</th><td>${esc(c.courseNo) || '-'}</td></tr>
+    <tr><th>확인 기간</th><td>${esc(ymLabel(c.period))}</td></tr>
+  </table>
+  ${CK_GROUPS.map(([, title, items]) => `
+    <h2>${title.replace(/^[^\s]+\s/, '')}</h2>
+    <table class="score">
+      <tr><th>확인 항목</th><th>확인</th></tr>
+      ${items.map(([k, q]) => `<tr><td>${q}</td><td class="c">${CK_TEXT[c.items?.[k]] || '-'}</td></tr>`).join('')}
+    </table>`).join('')}
+  <h2>이 달 작성된 서류</h2>
+  ${docSummaryHtml()}
+
+  <h2>특이사항</h2>
+  <div class="box">${esc(c.note).replace(/\n/g, '<br>') || '-'}</div>
+  <div style="margin-top:22px;font-size:12.5px;">작성일 ${esc((c.signedAt || c.updatedAt || '').slice(0, 10))}</div>
+  ${signRowHtml(c)}`;
+  const w = window.open('', '_blank', 'width=860,height=1000');
+  if (!w) { alert('팝업이 차단되었습니다. 브라우저 주소창의 팝업 허용을 켜주세요.'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+  <title>월별 체크리스트 - ${esc(c.courseType)} ${esc(c.period)}</title><style>
+  @page { size:A4; margin:16mm 14mm; }
+  body { font-family:'Malgun Gothic','맑은 고딕',sans-serif; color:#111; font-size:12.5px; line-height:1.65; }
+  h1 { font-size:21px; text-align:center; letter-spacing:6px; margin-bottom:18px; padding-bottom:12px; border-bottom:2.5px solid #111; }
+  h2 { font-size:14px; margin:18px 0 7px; padding-left:8px; border-left:4px solid #15537F; }
+  table { width:100%; border-collapse:collapse; }
+  table.info th { width:150px; background:#f3f4f6; text-align:left; }
+  table.info th, table.info td, table.score th, table.score td { border:1px solid #9ca3af; padding:7px 10px; }
+  table.score th { background:#f3f4f6; }
+  table.score td.c { text-align:center; width:110px; }
+  .box { border:1px solid #9ca3af; padding:10px 12px; min-height:56px; white-space:pre-wrap; }
+  .sign { margin-top:30px; text-align:right; }
+  .sign .who { margin-top:8px; font-size:14px; font-weight:bold; }
+  .sign img { height:70px; display:block; margin-left:auto; margin-top:-6px; }
+  </style></head><body>${body}</body></html>`);
+  w.document.close();
+  setTimeout(() => { w.focus(); w.print(); }, 450);
+}
+
+// ══════════════════════════════════════════
+//  내부평가지 (훈련과정별 · 월 1회 · 파일 왕복)
+//   대기 → 평가지 등록 → 완료본 제출 → 센터 확인
+// ══════════════════════════════════════════
+const AS_STEPS = [
+  ['waiting',    '① 대기'],
+  ['sheetReady', '② 평가지 받기'],
+  ['submitted',  '③ 완료본 제출'],
+  ['confirmed',  '④ 센터 확인']
+];
+const AS_ORDER = AS_STEPS.map(s => s[0]);
+let curAssess = null, asUploading = false;
+const asId = (courseId, period) => `${courseId}__${period}`;
+function fileSize(n) {
+  if (!n && n !== 0) return '';
+  return n < 1024 * 1024 ? Math.round(n / 1024) + ' KB' : (n / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+async function loadAssessment() {
+  const el = $('asBox'); if (!el || !curCourse) return;
+  const period = $('periodSel').value;
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  curAssess = null;
+  try {
+    // 규칙 통과를 위해 companyId 조건을 건 목록 질의 (getDoc은 문서가 없을 때 거부된다)
+    const snap = await getDocs(query(collection(db, 'assessments'),
+      where('companyId', '==', myAccount.companyId)));
+    const wanted = asId(curCourse.id, period);
+    snap.docs.forEach(d => { if (d.id === wanted) curAssess = { id: d.id, ...d.data() }; });
+  } catch(e) {
+    el.innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + esc(e.message || '') + '</small></div>';
+    return;
+  }
+  renderAssessment();
+}
+
+// ══════ 평가일 안내 ══════
+// 평가지에 들어가는 '평가일'은 센터가 정하는데 기업은 모르는 경우가 많다.
+// 그래서 내려받는 자리에 날짜를 같이 띄워준다.
+//
+// ⚠️ 날짜만 보여주고 "이렇게 적으세요" 같은 말은 넣지 않는다.
+//    기업 화면은 담당자 말고 다른 사람이 볼 수도 있는데,
+//    서류를 특정 날짜로 맞춰 쓰라고 시키는 것처럼 읽힐 수 있다.
+function evalNotice(a) {
+  const date = (a?.evalDate || '').trim();
+  const note = (a?.evalNote || '').trim();
+  if (!date && !note) return '';
+
+  return `<div style="border:1.5px solid #FDBA74;background:#FFF7ED;border-radius:11px;
+       padding:12px 14px;margin-bottom:12px;">
+    ${date ? `<div style="font-size:12px;font-weight:700;color:#9A3412;">평가일</div>
+      <div style="font-size:17px;font-weight:800;color:#7C2D12;margin-top:3px;letter-spacing:-0.3px;">
+        ${esc(evalDateLabel(date))}</div>` : ''}
+    ${note ? `<div style="font-size:12.5px;color:#7C2D12;margin-top:${date ? '8' : '0'}px;
+        padding-top:${date ? '8' : '0'}px;${date ? 'border-top:1px solid #FDBA74;' : ''}line-height:1.6;">
+        ${esc(note)}</div>` : ''}
+  </div>`;
+}
+
+function evalDateLabel(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  if (!y || !m || !d) return ymd;
+  const w = ['일','월','화','수','목','금','토'][new Date(y, m - 1, d).getDay()];
+  return `${y}년 ${m}월 ${d}일 (${w})`;
+}
+
+function renderAssessment() {
+  const el = $('asBox');
+  const period = $('periodSel').value;
+  const a = curAssess;
+  const status = a?.status || 'waiting';
+  const sheets = a?.sheetFiles || [];
+  const dones  = a?.doneFiles || [];
+  const idx = Math.max(0, AS_ORDER.indexOf(status));
+
+  const badge = $('asBadge');
+  if (badge) {
+    const map = { waiting:['대기','st-none'], sheetReady:['작성 대기','st-draft'],
+                  submitted:['제출 완료','st-sub'], confirmed:['센터 확인','st-conf'] };
+    const [t, c] = map[status] || map.waiting;
+    badge.textContent = t; badge.className = 'st-badge ' + c; badge.style.marginLeft = 'auto';
+  }
+
+  const steps = `<div class="step-bar">${AS_STEPS.map(([k, label], i) =>
+    `<div class="step ${i < idx ? 'done' : (i === idx ? 'now' : '')}">${label}</div>`).join('')}</div>`;
+
+  // 평가지에 적어 넣을 평가일 — 내려받는 자리 바로 위에 둔다
+  const exam = evalNotice(a);
+
+  // 평가지도 없고 올린 완료본도 없을 때만 빈 화면
+  if (!sheets.length && !dones.length) {
+    el.innerHTML = steps + exam + `<div class="empty">
+      ${esc(ymLabel(period))} 평가지가 아직 등록되지 않았습니다.<br>
+      <small>센터에서 올리면 이 자리에 내려받기 버튼이 생깁니다.</small></div>`;
+    return;
+  }
+
+  const locked = status === 'confirmed';
+  el.innerHTML = steps + exam + `
+    ${sheets.length ? `<div style="font-size:13px;font-weight:700;margin:4px 0 8px;">평가지 내려받기</div>` : ''}
+    ${sheets.map(f => `<div class="file-row">
+      <div style="flex:1;min-width:0;"><div class="fn">${esc(f.name)}</div><div class="fs">${fileSize(f.size)}</div></div>
+      <a href="${esc(f.url)}" target="_blank" rel="noopener" download>내려받기 ↓</a>
+    </div>`).join('')}
+
+    <div style="font-size:13px;font-weight:700;margin:16px 0 8px;">작성 완료본 올리기
+      <span class="hint">${dones.length ? dones.length + '개 올림' : '아직 없음'}</span></div>
+    ${dones.map((f, i) => `<div class="file-row">
+      <div style="flex:1;min-width:0;"><div class="fn">${esc(f.name)}</div><div class="fs">${fileSize(f.size)}</div></div>
+      <a href="${esc(f.url)}" target="_blank" rel="noopener">보기</a>
+      ${locked ? '' : `<button class="op-btn ghost" data-rm="${i}" style="padding:6px 10px;">삭제</button>`}
+    </div>`).join('')}
+
+    ${locked ? `<div class="lock-bar conf" style="margin-top:10px;">센터에서 확인을 마쳤습니다. 더 올리거나 지울 수 없습니다.</div>` : `
+    <div class="drop" id="asDrop">
+      <div class="big">+</div>
+      <div class="t">여기를 눌러 파일 선택</div>
+      <div class="s">작성한 평가지를 사진으로 찍거나 스캔해서 올려주세요.<br>
+        여러 장 한 번에 선택할 수 있습니다 · 한 개당 20MB까지</div>
+      <input type="file" id="asFile" multiple accept="image/*,.pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx" style="display:none;">
+    </div>
+    <div id="asProgress"></div>
+    ${dones.length ? `<div class="act-bar" style="margin-top:12px;">
+      <button class="act-sub" id="asSubmit">${status === 'submitted' ? '제출됨 — 다시 알리기' : '제출하기'}</button>
+    </div>` : ''}
+    ${status === 'submitted' ? `<div style="font-size:12px;color:var(--sub);margin-top:8px;line-height:1.55;">
+      제출된 상태입니다. 센터가 확인하기 전까지는 파일을 더 올리거나 지울 수 있습니다.</div>` : ''}`}`;
+
+  if (locked) return;
+  const drop = $('asDrop'), input = $('asFile');
+  drop.onclick = () => input.click();
+  input.onchange = () => { if (input.files?.length) uploadDoneFiles(Array.from(input.files)); };
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    const fs = Array.from(e.dataTransfer?.files || []);
+    if (fs.length) uploadDoneFiles(fs);
+  });
+  el.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => removeDoneFile(Number(b.dataset.rm)); });
+  const sb = $('asSubmit'); if (sb) sb.onclick = submitAssessment;
+}
+
+const MAX_UP = 20 * 1024 * 1024;
+async function uploadDoneFiles(files) {
+  if (asUploading) { toast('이미 올리는 중입니다'); return; }
+  const tooBig = files.filter(f => f.size > MAX_UP);
+  if (tooBig.length) {
+    alert(`20MB를 넘는 파일은 올릴 수 없습니다.\n\n${tooBig.map(f => `· ${f.name} (${fileSize(f.size)})`).join('\n')}\n\n사진이라면 촬영 화질을 낮추거나, 파일을 나눠서 올려주세요.`);
+    files = files.filter(f => f.size <= MAX_UP);
+    if (!files.length) return;
+  }
+  asUploading = true;
+  const period = $('periodSel').value;
+  const prog = $('asProgress');
+  const { getStorage, ref, uploadBytesResumable, getDownloadURL } =
+    await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js');
+  const storage = getStorage(app);
+  const added = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      prog.innerHTML = `<div style="font-size:12.5px;font-weight:600;color:var(--sub);margin-top:10px;">
+        올리는 중 (${i + 1}/${files.length}) · ${esc(f.name)}</div>
+        <div class="up-track"><div class="up-fill" id="upFill"></div></div>`;
+      // 파일명이 겹치거나 한글·공백이 섞여도 안전하도록 시각을 앞에 붙인다
+      const safe = Date.now() + '_' + f.name.replace(/[^\w.\-가-힣 ]/g, '_');
+      const path = `assessments/${myAccount.companyId}/${curCourse.id}/${period}/done/${safe}`;
+      const task = uploadBytesResumable(ref(storage, path), f, { contentType: f.type || 'application/octet-stream' });
+      await new Promise((resolve, reject) => {
+        task.on('state_changed',
+          s => { const fill = $('upFill'); if (fill) fill.style.width = Math.round(s.bytesTransferred / s.totalBytes * 100) + '%'; },
+          reject, resolve);
+      });
+      added.push({ name: f.name, size: f.size, path, url: await getDownloadURL(task.snapshot.ref), at: new Date().toISOString() });
+    }
+    // ⚠️ 문서 전체를 다시 쓰면 그 사이 센터가 올린 평가지·바꾼 상태를 덮어쓴다.
+    //    바뀐 필드(완료본 목록)만 저장한다.
+    const next = {
+      companyId: myAccount.companyId, companyName: myAccount.companyName || '',
+      courseId: curCourse.id, courseType: curCourse.type || '', courseNo: curCourse.courseNo || '',
+      site: curCourse.site || '', period,
+      doneFiles: [...(curAssess?.doneFiles || []), ...added],
+      updatedAt: new Date().toISOString()
+    };
+    await setDoc(doc(db, 'assessments', asId(curCourse.id, period)), next, { merge: true });
+    await loadAssessment();   // 최신 상태를 서버에서 다시 읽어온다
+    prog.innerHTML = '';
+    toast(`✅ ${added.length}개 올렸습니다`);
+    renderAssessment();
+  } catch(e) {
+    prog.innerHTML = `<div style="font-size:12.5px;color:var(--danger);margin-top:10px;">올리기 실패: ${esc(e.message || '')}</div>`;
+  }
+  asUploading = false;
+}
+
+async function removeDoneFile(i) {
+  const f = curAssess?.doneFiles?.[i]; if (!f) return;
+  if (!confirm(`${f.name}\n\n이 파일을 지울까요?`)) return;
+  try {
+    // 저장소 파일도 함께 지운다 (지워지지 않아도 목록에서는 빠지도록 오류는 넘긴다)
+    try {
+      const { getStorage, ref, deleteObject } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js');
+      await deleteObject(ref(getStorage(app), f.path));
+    } catch(_) {}
+    const list = curAssess.doneFiles.slice(); list.splice(i, 1);
+    const patch = { doneFiles: list, updatedAt: new Date().toISOString() };
+    // 완료본을 모두 지웠으면 '제출됨' 상태를 되돌린다 (빈 제출을 센터가 확인하는 사고 방지)
+    if (!list.length && curAssess.status === 'submitted') patch.status = 'sheetReady';
+    await setDoc(doc(db, 'assessments', curAssess.id), patch, { merge: true });
+    Object.assign(curAssess, patch);
+    toast('지웠습니다');
+    renderAssessment();
+  } catch(e) { alert('삭제 실패: ' + (e.message || '')); }
+}
+
+async function submitAssessment() {
+  if (!curAssess?.doneFiles?.length) { toast('완료본을 먼저 올려주세요'); return; }
+  if (!confirm(`완료본 ${curAssess.doneFiles.length}개를 센터에 제출합니다.\n\n계속할까요?`)) return;
+  const btn = $('asSubmit'); if (btn) { btn.disabled = true; btn.textContent = '제출 중...'; }
+  try {
+    const patch = { status: 'submitted', submittedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await setDoc(doc(db, 'assessments', curAssess.id), patch, { merge: true });
+    Object.assign(curAssess, patch);
+    toast('✅ 제출했습니다');
+    renderAssessment();
+  } catch(e) {
+    console.error('[submit]', e); alert(saveFailMsg(e, '제출'));
+    if (btn) { btn.disabled = false; btn.textContent = '제출하기'; }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  🗓️ 훈련운영관리 — 일별 훈련 기록
+//
+//  ⚠️ 설계에서 정한 것 — 바꾸기 전에 다시 생각할 것
+//    · 능력단위는 그 달에 하나. 날짜마다 고르지 않는다 (센터가 정해준다)
+//    · 훈련일은 센터가 비콘으로 넣는다. 기업이 날짜를 만들지 않는다
+//    · Off-JT(학교 수업)는 회색으로 보여주기만 하고 기업이 쓰지 않는다
+//    · 센터가 확인(confirmed)하면 규칙에서도 기업 쓰기가 막힌다
+// ══════════════════════════════════════════════════════════
+// 훈련운영 월 마감 서명 — 기업현장교사 한 분만 받는다.
+// HRD담당자 서명은 학습관리(월별 확인서)에서 종합으로 받는다.
+const trSign = createSignPad('trPad', 'trTip', 'trClear', 'trShow');
+let trMonthDoc = null;    // trainingMonths 문서
+let trLogList  = [];      // 이 과정·이 달 trainingLogs
+let trWorker   = '';      // 보고 있는 학습근로자
+let trDay      = '';      // 펼친 날짜
+
+const trMonthId = () => `${curCourse.id}__${$('trPeriodSel').value}`;
+const trPeriod  = () => $('trPeriodSel').value;
+const trMine    = () => trLogList.filter(l => l.workerId === trWorker)
+                                 .sort((a,b) => (a.date||'').localeCompare(b.date||''));
+const trOjt     = () => trMine().filter(l => l.kind === 'OJT');
+const trClosed  = () => !!trMonthDoc && (trMonthDoc.status === 'closed' || trMonthDoc.status === 'confirmed');
+const trConfirmed = () => trMonthDoc && trMonthDoc.status === 'confirmed';
+
+(function buildTrPeriods(){
+  const sel = $('trPeriodSel'); if (!sel) return;
+  sel.innerHTML = monthOptions().map(o => `<option value="${o.ym}">${o.label}</option>`).join('');
+  sel.value = ymDefault();
+  sel.onchange = () => { trDay = ''; loadTraining(); };
+})();
+
+async function loadTraining(){
+  if (!curCourse) return;
+  const period = trPeriod();
+  $('trMeta').innerHTML =
+    `<b>${esc(curCourse.type || '')}</b>${curCourse.site ? ' · ' + esc(curCourse.site) : ''}<br>` +
+    `<b>과정번호</b> ${esc(curCourse.courseNo || '-')}`;
+  $('trUnitBox').innerHTML = '<div class="empty">불러오는 중...</div>';
+  $('trCal').innerHTML = '';
+  $('trDayBox').innerHTML = '';
+  $('trCloseBox').innerHTML = '';
+  try {
+    const [lSnap, mSnap] = await Promise.all([
+      getDocs(query(collection(db, 'trainingLogs'),
+        where('companyId', '==', myAccount.companyId), where('period', '==', period))),
+      getDoc(doc(db, 'trainingMonths', trMonthId()))
+    ]);
+    trLogList = lSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(l => l.courseId === curCourse.id);
+    trMonthDoc = mSnap.exists() ? { id: mSnap.id, ...mSnap.data() } : null;
+  } catch(e) {
+    $('trUnitBox').innerHTML = '<div class="empty">불러오지 못했습니다.<br><small>' + esc(e.message || '') + '</small></div>';
+    return;
+  }
+  // 학습근로자 선택지 — 기록이 있는 사람 우선, 없으면 과정 명단
+  const ids = [...new Set(trLogList.map(l => l.workerId))];
+  const list = ids.length
+    ? ids.map(id => ({ id, name: (trLogList.find(l=>l.workerId===id)||{}).workerName || '-' }))
+    : curWorkers.map(w => ({ id: w.id, name: w.name }));
+  const sel = $('trWorkerSel');
+  sel.innerHTML = list.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+  if (!list.some(w => w.id === trWorker)) trWorker = list.length ? list[0].id : '';
+  sel.value = trWorker;
+  sel.onchange = () => { trWorker = sel.value; trDay = ''; renderTrAll(); };
+  renderTrAll();
+}
+
+function renderTrAll(){ renderTrUnit(); renderTrCal(); renderTrDay(); renderTrClose(); }
+
+function renderTrUnit(){
+  const u = trMonthDoc && trMonthDoc.unitName;
+  const h = trOjt().reduce((s,l)=>s+Number(l.hours||0),0);
+  const plan = (trMonthDoc && trMonthDoc.unitPlan) || 0;
+  const pct = plan ? Math.min(100, Math.round(h/plan*100)) : 0;
+  $('trUnitBox').innerHTML = u
+    ? `<div style="border:1.5px solid #C9B6F5;background:#FBF9FF;border-radius:11px;padding:12px 14px;">
+         <div style="font-size:14.5px;font-weight:700;">${esc(trMonthDoc.unitName)}</div>
+         <div style="font-size:12px;color:var(--gray);margin-top:2px;">
+           ${esc(trMonthDoc.unitCode || '')}${plan ? ` · 계획 ${plan}시간 중 <b>${h}시간</b> 실시` : ` · ${h}시간 실시`}</div>
+         ${plan ? `<div style="height:7px;background:#EEF0F3;border-radius:4px;overflow:hidden;margin-top:7px;">
+           <div style="height:100%;width:${pct}%;background:#7C3AED;"></div></div>` : ''}
+       </div>`
+    : `<div class="empty">센터가 아직 이 달 능력단위를 정하지 않았습니다.<br><small>센터에 문의해주세요.</small></div>`;
+}
+
+function renderTrCal(){
+  const period = trPeriod();
+  const [y,m] = period.split('-').map(Number);
+  const first = new Date(y, m-1, 1).getDay(), count = new Date(y, m, 0).getDate();
+  const byDate = {};
+  trMine().forEach(l => { byDate[l.date] = l; });
+
+  let cells = '';
+  for (let i=0;i<first;i++) cells += `<div class="tcell empty"></div>`;
+  for (let d=1; d<=count; d++){
+    const ds = `${period}-${String(d).padStart(2,'0')}`;
+    const r = byDate[ds];
+    let cls = 'tcell', tag = '';
+    if (r && r.kind === 'OJT'){ cls += r.teacher ? ' done' : ' ojt'; tag = `<span class="tt">${r.teacher ? '✓' : 'OJT'}</span>`; }
+    else if (r){ cls += ' off'; tag = `<span class="tt">학교</span>`; }
+    if ((first+d-1)%7 === 0) cls += ' sun';
+    if (trDay === ds) cls += ' sel';
+    const click = (r && r.kind==='OJT') ? ` data-trd="${ds}"` : '';
+    cells += `<div class="${cls}"${click}>${d}${tag}</div>`;
+  }
+  const n = trOjt().length, w = trOjt().filter(l=>l.teacher).length;
+  $('trCal').innerHTML = `
+    <div class="tgrid">${['일','월','화','수','목','금','토'].map(x=>`<div class="tdow">${x}</div>`).join('')}${cells}</div>
+    <div style="display:flex;gap:11px;flex-wrap:wrap;font-size:11.5px;color:var(--gray);margin-top:10px;">
+      <span><i class="tsw" style="background:#F3EEFF;border-color:#C9B6F5;"></i>OJT 훈련일</span>
+      <span><i class="tsw" style="background:#E9FBF1;border-color:#86EFAC;"></i>의견 작성 완료</span>
+      <span><i class="tsw" style="background:#F1F5F9;border-color:#CBD5E1;"></i>학교 수업</span>
+    </div>
+    <div style="font-size:12.5px;color:var(--gray);margin-top:8px;">
+      OJT <b>${n}일</b> · 현장교사 의견 <b>${w}/${n}</b> 작성</div>`;
+  $('trCal').querySelectorAll('[data-trd]').forEach(el => el.onclick = () => {
+    trDay = (trDay === el.dataset.trd) ? '' : el.dataset.trd;
+    renderTrAll();
+    if (trDay) setTimeout(()=>$('trDayBox').scrollIntoView({behavior:'smooth',block:'center'}),30);
+  });
+}
+
+function renderTrDay(){
+  const box = $('trDayBox');
+  if (!trDay){ box.innerHTML = ''; return; }
+  const r = trMine().find(l => l.date === trDay);
+  if (!r){ box.innerHTML = ''; return; }
+  const [,mm,dd] = trDay.split('-');
+  const locked = trClosed();
+  box.innerHTML = `<div class="card">
+    <div class="card-title">${Number(mm)}월 ${Number(dd)}일 훈련 기록
+      <span class="st-badge ${r.teacher?'st-conf':'st-draft'}" style="margin-left:auto;">${r.teacher?'작성 완료':'의견 미작성'}</span>
+    </div>
+    <div style="font-size:12.5px;color:var(--gray);background:#F8FAFC;border-radius:9px;padding:9px 11px;margin-bottom:12px;">
+      능력단위 <b>${esc((trMonthDoc&&trMonthDoc.unitName)||'-')}</b> · 훈련시간 <b>${r.hours||0}시간</b>${r.beacon?` · 비콘 <b>${esc(r.beacon)}</b>`:''}
+    </div>
+    ${locked ? `<div class="lock-bar" style="margin:0;">${trConfirmed()?'센터 확인이 끝나':'마감되어'} 고칠 수 없습니다.</div>
+      <div class="sect stu" style="margin-top:12px;">
+        <div class="sect-h">학습근로자가 쓴 내용</div>
+        <div class="sect-b">${r.content?esc(r.content):'<span style="color:var(--gray);">작성 없음</span>'}</div>
+      </div>
+      <div class="sect tea">
+        <div class="sect-h">기업현장교사 의견</div>
+        <div class="sect-b">${r.teacher?esc(r.teacher):'<span style="color:var(--gray);">작성 없음</span>'}</div>
+      </div>` : `
+    <!-- 누가 쓴 글인지 한눈에 갈리도록 두 구역을 색으로 나눈다 -->
+    <div class="sect stu">
+      <div class="sect-h">학습근로자가 쓴 내용
+        ${r.source==='beacon'&&r.content?'<span class="badge" style="margin-left:5px;">학습활동서</span>':''}</div>
+      ${!r.content?`<div style="font-size:12.5px;color:#7C2D12;background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:8px 10px;margin-bottom:8px;line-height:1.55;">
+        학생이 학습활동서를 아직 쓰지 않았습니다. 직접 적어주세요.</div>`:''}
+      <textarea id="trContent" style="min-height:92px;" placeholder="그날 어떤 훈련을 했는지 적어주세요.">${esc(r.content||'')}</textarea>
+    </div>
+
+    <div class="sect tea">
+      <div class="sect-h">기업현장교사 의견 <span style="font-weight:400;color:var(--gray);font-size:11.5px;">— 현장교사가 직접 작성</span></div>
+      <div class="guide">
+        <b>이런 내용을 적어주세요</b>
+        <div class="g-row"><span class="g-n">1</span> 오늘 무엇을 <b>어느 정도까지</b> 해냈는지</div>
+        <div class="g-row"><span class="g-n">2</span> <b>잘한 점</b> — 지난번보다 나아진 부분</div>
+        <div class="g-row"><span class="g-n">3</span> <b>보완할 점</b>과 다음에 맡길 일</div>
+        <div class="g-row"><span class="g-n">4</span> 안전·태도에서 짚을 점 (있을 때만)</div>
+        <div class="g-ex">예) 단체 예약 접수를 선배 도움 없이 끝까지 처리했습니다. 요금표를 스스로 찾아 적용한 점이 좋았고,
+          특별 요청 확인을 빠뜨려 다음에는 체크리스트를 함께 쓰기로 했습니다.</div>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" data-tip="수행 정도">수행 정도</button>
+        <button type="button" class="chip" data-tip="잘한 점">잘한 점</button>
+        <button type="button" class="chip" data-tip="보완할 점">보완할 점</button>
+        <button type="button" class="chip" data-tip="다음 계획">다음 계획</button>
+        <button type="button" class="chip" data-tip="안전·태도">안전·태도</button>
+      </div>
+      <textarea id="trTeacher" style="min-height:112px;" placeholder="위 안내를 참고해 적어주세요.">${esc(r.teacher||'')}</textarea>
+    </div>
+    <div class="act-bar">
+      <button class="act-sub" id="trSave">저장</button>
+      <button class="act-save" id="trCancel">닫기</button>
+    </div>`}
+  </div>`;
+  // 빠른 입력 — 눌러서 항목 제목을 넣고 이어서 쓰게 한다
+  box.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const t = $('trTeacher'); if (!t) return;
+    const tip = b.dataset.tip;
+    const cur = t.value.replace(/\s+$/, '');
+    t.value = (cur ? cur + '\n' : '') + tip + ' : ';
+    t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
+  });
+  if ($('trSave')) $('trSave').onclick = saveTrDay;
+  if ($('trCancel')) $('trCancel').onclick = () => { trDay=''; renderTrAll(); };
+}
+
+async function saveTrDay(){
+  const r = trMine().find(l => l.date === trDay); if (!r) return;
+  const content = $('trContent').value.trim();
+  const teacher = $('trTeacher').value.trim();
+  if (!content){ toast('훈련 내용을 적어주세요'); return; }
+  const btns = $('trDayBox').querySelectorAll('button');
+  btns.forEach(b=>b.disabled=true);
+  try {
+    const patch = { content, teacher, updatedAt: new Date().toISOString(), updatedBy: 'company' };
+    await setDoc(doc(db, 'trainingLogs', r.id), patch, { merge: true });
+    Object.assign(r, patch);
+    toast('💾 저장했습니다');
+    trDay = '';
+    renderTrAll();
+  } catch(e){
+    btns.forEach(b=>b.disabled=false);
+    console.error('[training save]', e);
+    alert(saveFailMsg(e, '저장'));
+  }
+}
+
+function renderTrClose(){
+  const ojt = trOjt();
+  const left = ojt.filter(l=>!l.teacher).length;
+  const st = (trMonthDoc && trMonthDoc.status) || 'open';
+  const h = ojt.reduce((s,l)=>s+Number(l.hours||0),0);
+  const locked = st !== 'open';
+  const canClose = ojt.length > 0 && left === 0;
+
+  $('trCloseBox').innerHTML = `<div class="card">
+    <div class="card-title">${esc(ymLabel(trPeriod()))} 마감
+      <span class="st-badge ${st==='confirmed'?'st-conf':st==='closed'?'st-sub':'st-none'}" style="margin-left:auto;">
+        ${st==='confirmed'?'센터 확인 완료':st==='closed'?'센터 확인 대기':'작성 중'}</span></div>
+    <div class="info-box">훈련 기록을 <b>기업현장교사</b>가 확인하고 서명해 마감합니다.<br>
+      <span style="font-size:12px;">HRD담당자 서명은 <b>학습관리 → 월별 확인서</b>에서 그 달 전체를 종합해 받습니다.</span></div>
+    <div style="font-size:13px;line-height:1.9;">
+      <b>능력단위</b> ${esc((trMonthDoc&&trMonthDoc.unitName)||'-')}<br>
+      <b>OJT 훈련</b> ${ojt.length}일 · ${h}시간
+    </div>
+
+    <div class="fld" style="margin-top:14px;">
+      <label>기업현장교사 성명</label>
+      <input type="text" id="trName" placeholder="예) 홍길동"
+        value="${esc((trMonthDoc&&trMonthDoc.signTeacher)||myAccount.name||'')}" ${locked?'disabled':''}>
+    </div>
+    <div class="fld">
+      <label>서명</label>
+      ${locked?'':'<div class="help">아래 칸에 손가락(또는 마우스)으로 서명해주세요. 마감하면 내용이 잠깁니다.</div>'}
+      <div class="sign-wrap">
+        <canvas id="trPad" class="sign-pad"></canvas>
+        <div class="sign-tools">
+          <span class="tip" id="trTip">아직 서명하지 않았습니다.</span>
+          <button type="button" class="op-btn ghost" id="trClear">지우기</button>
+        </div>
+      </div>
+      <div id="trShow" style="display:none;margin-top:6px;"></div>
+    </div>
+
+    <div class="act-bar" style="margin-top:14px;">
+      ${st==='open'
+        ? `<button class="act-sub" id="trClose" ${canClose?'':'disabled'}>서명하고 마감</button>`
+        : st==='closed'
+          ? `<button class="act-save" id="trReopen">마감 취소하고 고치기</button>`
+          : ''}
+      <button class="act-print" id="trPrint">인쇄 · PDF 저장</button>
+    </div>
+    ${st==='open' && !ojt.length ? `<div class="hint" style="margin-top:8px;color:var(--gray);">훈련 기록이 있어야 마감할 수 있습니다.</div>`
+      : st==='open' && left ? `<div class="hint" style="margin-top:8px;color:#B3542F;">현장교사 의견을 모두 쓰셔야 마감할 수 있습니다.</div>` : ''}
+    ${st==='confirmed' ? `<div class="hint" style="margin-top:8px;">센터 확인이 끝났습니다. 고치려면 센터에 잠금 해제를 요청해주세요.</div>` : ''}
+  </div>`;
+
+  trSign.mount(locked, (trMonthDoc && trMonthDoc.signature) || '',
+               (trMonthDoc && trMonthDoc.signTeacher) || '');
+  if ($('trClose'))  $('trClose').onclick  = closeTrMonth;
+  if ($('trReopen')) $('trReopen').onclick = reopenTrMonth;
+  if ($('trPrint'))  $('trPrint').onclick  = printTraining;
+}
+
+async function closeTrMonth(){
+  const ojt = trOjt();
+  const name = $('trName').value.trim();
+  if (!name) { toast('기업현장교사 성명을 적어주세요'); $('trName').focus(); return; }
+  const sig = trSign.grab();
+  if (!sig) { toast('서명을 입력해주세요'); $('trPad').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if (!confirm(`${ymLabel(trPeriod())} 훈련 기록을 마감합니다.\n\n`
+    + `기업현장교사 ${name}\n\n`
+    + `마감하면 내용이 잠기고 센터가 확인합니다.\n계속할까요?`)) return;
+  try {
+    const patch = {
+      courseId: curCourse.id, companyId: myAccount.companyId,
+      companyName: myAccount.companyName || '', courseType: curCourse.type || '',
+      courseNo: curCourse.courseNo || '', period: trPeriod(),
+      status: 'closed', signTeacher: name, signature: sig,
+      signedAt: new Date().toISOString(),
+      signMeta: buildSignMeta(name),
+      docHash: await docFingerprint({ p: trPeriod(), c: curCourse.id,
+        u: (trMonthDoc&&trMonthDoc.unitId)||'', n: ojt.length,
+        h: ojt.reduce((s,l)=>s+Number(l.hours||0),0), t: name }),
+      updatedAt: new Date().toISOString()
+    };
+    await setDoc(doc(db, 'trainingMonths', trMonthId()), patch, { merge: true });
+    trMonthDoc = Object.assign(trMonthDoc || {}, patch);
+    toast('✅ 마감했습니다');
+    trDay = ''; renderTrAll();
+  } catch(e){
+    console.error('[training close]', e);
+    alert(saveFailMsg(e, '마감'));
+  }
+}
+
+async function reopenTrMonth(){
+  if (!confirm('마감을 취소하고 다시 고칩니다.\n\n서명이 취소됩니다.\n계속할까요?')) return;
+  try {
+    const patch = { status:'open', signTeacher:'', signature:'', signedAt:null,
+                    signMeta:null, docHash:'', reopenedAt:new Date().toISOString() };
+    await setDoc(doc(db, 'trainingMonths', trMonthId()), patch, { merge: true });
+    Object.assign(trMonthDoc, patch);
+    toast('✏️ 다시 고칠 수 있습니다');
+    renderTrAll();
+  } catch(e){
+    console.error('[training reopen]', e);
+    alert(saveFailMsg(e, '마감 취소'));
+  }
+}
+
+// 일별 기록을 모아 훈련강사의견 양식으로 출력
+function printTraining(){
+  const ojt = trOjt();
+  if (!ojt.length){ toast('이 달 OJT 훈련 기록이 없습니다'); return; }
+  const nm = (trMine()[0] || {}).workerName || '';
+  const h = ojt.reduce((s,l)=>s+Number(l.hours||0),0);
+  // 인쇄물에서도 누가 쓴 글인지 갈리게 한다 — 점검 때 가장 먼저 보는 부분이다
+  const rows = ojt.map((d,i)=>`<tr>
+    <td style="text-align:center;">${i+1}</td><td>${esc(d.date)}</td>
+    <td style="text-align:center;">${d.hours||0}h</td>
+    <td>${esc(d.content||'-')}</td>
+    <td>${esc(d.teacher||'-')}</td></tr>`).join('');
+  const body = `
+    <h1>기업현장교사 의견서</h1>
+    <div class="docno">${esc(nm)}</div>
+    <table class="info">
+      <tr><th>기업</th><td>${esc(myAccount.companyName||'')}</td><th>작성 월</th><td>${esc(ymLabel(trPeriod()))}</td></tr>
+      <tr><th>훈련과정</th><td>${esc(curCourse.type||'')}</td><th>과정번호</th><td>${esc(curCourse.courseNo||'-')}</td></tr>
+      <tr><th>학습근로자</th><td>${esc(nm)}</td><th>능력단위</th><td>${esc((trMonthDoc&&trMonthDoc.unitName)||'-')}</td></tr>
+      <tr><th>훈련 실적</th><td colspan="3">${ojt.length}일 · ${h}시간 (비콘 출결 기준)</td></tr>
+    </table>
+    <h2>훈련 내용 및 현장교사 의견</h2>
+    <table class="grid">
+      <tr><th style="width:30px;">No</th><th style="width:84px;">훈련일</th><th style="width:40px;">시간</th>
+          <th style="width:42%;">훈련 내용 <span style="font-weight:400;">(학습근로자 작성)</span></th>
+          <th>기업현장교사 의견</th></tr>
+      ${rows}
+    </table>
+    ${trMonthDoc && trMonthDoc.signTeacher ? `<table class="info" style="margin-top:16px;">
+      <tr><th>기업현장교사</th><td>${esc(trMonthDoc.signTeacher)}
+        ${trMonthDoc.signature?`<br><img src="${trMonthDoc.signature}" style="max-width:190px;border-bottom:1px solid #999;margin-top:4px;">`:''}</td></tr>
+    </table>` : ''}
+    <p style="margin-top:10px;font-size:11.5px;color:#555;">※ 일별 훈련 기록을 모아 만든 문서입니다. 훈련일과 시간은 비콘 출결 자료를 따릅니다.</p>`;
+  openPrint(`기업현장교사 의견서 - ${nm} ${trPeriod()}`, body);
+}
+
+// ══════════ 비밀번호 변경 ══════════
+// 지금은 화면에 버튼이 없다(위 머리말 주석 참고). 코드는 남겨둔다.
+if ($('pwBtn')) $('pwBtn').onclick = () => {
+  $('pwNew').value = ''; $('pwNew2').value = '';
+  $('pwErr').style.display = 'none';
+  $('pwModal').classList.add('show');
+  $('pwNew').focus();
+};
+$('pwCancel').onclick = () => $('pwModal').classList.remove('show');
+$('pwSave').onclick = async () => {
+  const a = $('pwNew').value, b = $('pwNew2').value;
+  const err = $('pwErr');
+  if (a.length < 8) { err.textContent = '비밀번호는 8자 이상으로 정해주세요.'; err.style.display = 'block'; return; }
+  if (a !== b) { err.textContent = '두 비밀번호가 서로 다릅니다.'; err.style.display = 'block'; return; }
+  const btn = $('pwSave'); btn.disabled = true; btn.textContent = '변경 중...';
+  try {
+    await updatePassword(auth.currentUser, a);
+    $('pwModal').classList.remove('show');
+    toast('✅ 비밀번호를 변경했어요');
+  } catch(e) {
+    err.textContent = e.code === 'auth/requires-recent-login'
+      ? '보안을 위해 다시 로그인한 뒤 변경해주세요.'
+      : (e.code === 'auth/weak-password' ? '비밀번호가 너무 단순합니다.' : '변경 실패: ' + (e.message || ''));
+    err.style.display = 'block';
+  }
+  btn.disabled = false; btn.textContent = '변경';
+};
+</script>
+</body>
+</html>

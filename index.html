@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>AU 일학습병행 출결알림</title>
+  <meta name="description" content="AU 일학습병행 공동훈련센터 출결 알림 앱" />
+  <meta name="theme-color" content="#1F2D4A" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AU일학습병행" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="js/back-nav.js"></script>
+<script>window.OneSignalDeferred = window.OneSignalDeferred || [];</script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "6bed6730-b167-48a8-a98d-83cdcb1cbc10",
+        serviceWorkerPath: "OneSignalSDKWorker.js",
+        serviceWorkerUpdaterPath: "OneSignalSDKWorker.js",
+        notifyButton: { enable: false },
+        allowLocalhostAsSecureOrigin: true,
+      });
+    });
+  </script>
+  <script src="device-check.js"></script>
+  <script src="inapp-redirect.js"></script>
+  <script src="dark-mode.js"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+    /* ═══════════════════════════════════════
+       토스 디자인 토큰 (2026-05 리뉴얼)
+       ═══════════════════════════════════════ */
+    :root {
+      /* 색상 — 토스 톤 */
+      --tk-bg: #F2F4F6;
+      --tk-surface: #FFFFFF;
+      --tk-surface-alt: #F9FAFB;
+      --tk-text: #191F28;
+      --tk-text-sub: #4E5968;
+      --tk-text-muted: #8B95A1;
+      --tk-border: #E5E8EB;
+      --tk-border-strong: #D1D6DB;
+      --tk-primary: #1A6FB3;
+      --tk-primary-dark: #15537F;
+      --tk-primary-soft: #E9F1F8;
+      --tk-success: #2F7D5B;
+      --tk-warning: #8A6A24;
+      --tk-danger: #F04452;
+      /* 카테고리 식별 색 (유지) */
+      --cat-student: #1A6FB3;
+      --cat-graduate: #8A6A24;
+      --cat-prospect: #2F7D5B;
+      --cat-company: #574B7D;
+      /* 학교 공식 색 — AU_signatures.ai 원본에서 뽑은 값 */
+      --au-blue: #1A6FB3;
+      --ink-navy: #1F2D4A;
+      /* radius / shadow
+         ⚠️ 20px + 그림자 조합이 '말랑한 장난감' 느낌의 큰 원인이었다.
+            반경을 줄이고 그림자 대신 얇은 테두리로 면을 구분한다. */
+      --tk-radius-sm: 8px;
+      --tk-radius: 10px;
+      --tk-radius-lg: 12px;
+      --tk-shadow-sm: none;
+      --tk-shadow: none;
+      --tk-shadow-lg: 0 6px 20px rgba(31,45,74,0.10);
+      /* 레거시 호환 — 기존 코드는 그대로 사용 가능 */
+      --navy: var(--tk-primary-dark); --blue: var(--tk-primary); --accent: var(--tk-warning);
+      --bg: var(--tk-bg); --white: var(--tk-surface); --text: var(--tk-text);
+      --text2: var(--tk-text-sub); --border: var(--tk-border); --success: var(--tk-success);
+      --danger: var(--tk-danger); --card-shadow: var(--tk-shadow);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--tk-bg); color: var(--tk-text); min-height: 100vh; -webkit-font-smoothing: antialiased; letter-spacing: -0.2px; }
+    /* Phase B: 알림 OFF 빨간 배너 */
+    .notif-off-banner {
+      background: linear-gradient(135deg, #F04452, #C0392B);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(240, 68, 82, 0.3);
+      animation: notifBannerSlide 0.4s ease-out;
+    }
+    /* 예비신입생 전용: 더 강한 강조 (은은한 펄스) */
+    .notif-off-banner.notif-off-urgent {
+      animation: notifBannerSlide 0.4s ease-out, notifUrgentPulse 2s ease-in-out infinite;
+    }
+    @keyframes notifUrgentPulse {
+      0%, 100% { box-shadow: 0 2px 8px rgba(240, 68, 82, 0.35); }
+      50% { box-shadow: 0 4px 18px rgba(240, 68, 82, 0.6); }
+    }
+    .notif-off-banner-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .notif-off-icon { font-size: 22px; flex-shrink: 0; }
+    .notif-off-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .notif-off-text strong { font-size: 14px; font-weight: 800; letter-spacing: -0.2px; }
+    .notif-off-text span { font-size: 12px; opacity: 0.95; line-height: 1.4; }
+    .notif-off-text u { text-decoration: underline; font-weight: 700; }
+    .notif-off-arrow { font-size: 22px; font-weight: 700; opacity: 0.9; flex-shrink: 0; }
+    @keyframes notifBannerSlide {
+      from { transform: translateY(-100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* ══════ 헤더 — 학교 공식 시그니처 + 네이비 ══════
+       예전에는 연한 하늘색 배경에 장식용 원 두 개가 떠 있었다.
+       원을 빼고 네이비 단색으로 바꾸니 아래 흰 카드들이 더 선명해진다.
+       네이비(#1F2D4A)는 바탕, 학교 파랑(#1A6FB3)은 포인트로만 쓴다. */
+    .top-header { background: var(--ink-navy); padding: 22px 20px 24px; }
+    .top-header-inner { max-width: 480px; margin: 0 auto; }
+    .top-header .au-logo { height: 26px; width: auto; display: block; margin-bottom: 14px; }
+    .top-header h1 { color: #fff; font-size: 19px; font-weight: 700; line-height: 1.4; letter-spacing: -0.5px; }
+    .top-header h1 span { display: block; font-size: 14px; font-weight: 500; color: #C7D2E4; margin-top: 3px; letter-spacing: -0.3px; }
+    /* 사용자 줄 — 떠 있는 카드가 아니라 헤더에 붙는 한 줄로 */
+    .user-float { max-width: 480px; margin: 0 auto; padding: 0; position: relative; z-index: 2; }
+    /* 사용자 줄은 화면 끝까지 붙지만, 설치 배너는 카드라 좌우 여백이 필요하다 */
+    #installBanner { padding: 0 16px; }
+    .user-info-card { background: var(--tk-surface); border-radius: 0; padding: 13px 20px; display: flex; align-items: center; gap: 11px; box-shadow: none; border: 0; border-bottom: 1px solid var(--tk-border); }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: #EEF1F5; color: var(--ink-navy); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; letter-spacing: -0.4px; }
+    .user-name { font-size: 14px; font-weight: 600; color: var(--tk-text); letter-spacing: -0.3px; }
+    .user-grade { font-size: 12px; color: var(--tk-text-sub); margin-top: 2px; font-weight: 500; }
+    .user-category-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-right: 5px; vertical-align: middle; letter-spacing: -0.2px; }
+    .badge-student { background: #E9F1F8; color: var(--cat-student); }
+    .badge-graduate { background: #FFF4E6; color: #B36500; }
+    .badge-prospect { background: #DEFCEF; color: #007A5C; }
+    .badge-company { background: #EFE9FE; color: #5A3FCE; }
+    .badge-teacher { background: #E7F9F1; color: #0E8A5F; }
+    .edit-btn { margin-left: auto; background: none; border: 0; color: var(--tk-text-sub); font-size: 12.5px; cursor: pointer; font-family: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
+    .edit-btn:hover { color: var(--tk-text); }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px 16px 50px; }
+    /* 알림 상태 — 큰 카드였지만 평소엔 "정상"만 확인하면 되는 정보라 한 줄로 줄였다 */
+    .status-card { background: var(--tk-surface); border-radius: var(--tk-radius-lg); padding: 11px 14px; margin-bottom: 14px; box-shadow: none; border: 1px solid var(--tk-border); display: flex; align-items: center; gap: 10px; }
+    .status-dot-wrap { width: auto; height: auto; border-radius: 0; background: none; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tk-border-strong); }
+    .status-dot.active { background: #1F9D6B; box-shadow: none; }
+    .status-info { flex: 1; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+    .status-label { display: none; }
+    .status-text { font-size: 13px; font-weight: 600; color: var(--tk-text); letter-spacing: -0.3px; }
+    .status-sub { font-size: 12px; color: var(--tk-text-muted); margin-top: 0; }
+    .section-title { font-size: 11.5px; font-weight: 600; color: var(--tk-text-muted); margin: 20px 0 9px; letter-spacing: 0.04em; }
+
+    /* ══════ 가장 가까운 일정 (D-day) ══════
+       예전에는 메뉴 타일 구석에 작은 주황 뱃지로 붙어 있었다.
+       학생이 제일 궁금해하는 정보라 맨 위로 올리고 숫자를 키웠다. */
+    .dday-card { display: none; background: var(--ink-navy); border-radius: var(--tk-radius-lg);
+                 padding: 15px 17px; margin-bottom: 4px; color: #fff; text-decoration: none; }
+    .dday-card.on { display: block; }
+    .dday-card .k { font-size: 11px; color: #A9B6CC; font-weight: 500; letter-spacing: 0.04em; }
+    .dday-card .t { font-size: 15px; font-weight: 600; margin-top: 5px; letter-spacing: -0.3px; }
+    .dday-card .r { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 8px; }
+    .dday-card .d { font-size: 12.5px; color: #C7D2E4; }
+    .dday-card .num { font-size: 29px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+
+    /* 목록형 메뉴 — 자주 쓰지 않는 항목은 타일 대신 한 줄로 */
+    .menu-rows { background: var(--tk-surface); border: 1px solid var(--tk-border);
+                 border-radius: var(--tk-radius-lg); overflow: hidden; margin-bottom: 10px; }
+    .menu-row { display: flex; align-items: center; gap: 12px; padding: 14px;
+                border-bottom: 1px solid #F1F3F5; text-decoration: none; color: inherit; }
+    .menu-row:last-child { border-bottom: 0; }
+    .menu-row .label { font-size: 13.5px; font-weight: 600; letter-spacing: -0.3px; }
+    .menu-row .value { font-size: 11.5px; color: var(--tk-text-muted); margin-top: 1px; }
+    .menu-row .chev { margin-left: auto; color: #C4CAD2; font-size: 17px; }
+
+    /* 그 화면에서 제일 중요한 한 가지 — 폭 전체를 쓰고 네이비 테두리로 구분한다 */
+    .info-card.lead-card { grid-column: 1 / -1; border-color: var(--ink-navy); background: var(--tk-surface);
+                           display: flex; align-items: center; gap: 13px; flex-wrap: wrap; margin-bottom: 10px; }
+    .info-card.lead-card .ico { margin-bottom: 0; }
+    .info-card.lead-card .label { flex: 1; min-width: 150px; margin-bottom: 0; }
+    .info-card.lead-card .value { width: 100%; margin-left: 34px; }
+
+
+    /* ══════ 아이콘 색 타일 ══════
+       색을 '항목마다' 가 아니라 '성격별로' 묶는다.
+       항목이 늘어도 색은 5개로 유지돼서 화면이 산만해지지 않는다.
+         정보·소통 / 학습·자료 / 일정 / 평가 / 그 외
+       채도를 낮춘 이유 — 원색을 쓰면 걷어낸 이모지와 같은 인상이 된다. */
+    .ibox { width: 34px; height: 34px; border-radius: 9px; display: inline-flex;
+            align-items: center; justify-content: center; margin-bottom: 11px; flex-shrink: 0; }
+    .ibox .ico { margin-bottom: 0; width: 19px; height: 19px; }
+    .menu-row .ibox { width: 31px; height: 31px; border-radius: 8px; margin-bottom: 0; }
+    .menu-row .ibox .ico { width: 18px; height: 18px; }
+    .t-info  { background: #E9F1F8; } .t-info  .ico { stroke: #1A6FB3; }
+    .t-learn { background: #E9F2EC; } .t-learn .ico { stroke: #2F7D5B; }
+    .t-time  { background: #F5F0E5; } .t-time  .ico { stroke: #8A6A24; }
+    .t-eval  { background: #EEECF5; } .t-eval  .ico { stroke: #574B7D; }
+    .t-etc   { background: #EEF0F3; } .t-etc   .ico { stroke: #6B7480; }
+    .t-lead  { background: #E7EAF0; } .t-lead  .ico { stroke: #1F2D4A; }
+    /* 선형 아이콘 — 이모지 대신.
+       이모지는 기기마다 그림이 달라 통제가 안 되고 채도가 높아 캐주얼하게 읽힌다. */
+    .ico { width: 21px; height: 21px; flex-shrink: 0; stroke: var(--ink-navy); stroke-width: 1.6;
+           fill: none; stroke-linecap: round; stroke-linejoin: round; display: block; }
+    .menu-row .ico { width: 20px; height: 20px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .info-card { background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 18px 16px; text-align: left; cursor: pointer; transition: all 0.15s; text-decoration: none; color: inherit; display: block; }
+    .info-card:hover { border-color: var(--tk-border-strong); }
+    .info-card:active { background: var(--tk-surface-alt); }
+    .info-card .icon { font-size: 26px; margin-bottom: 10px; display: block; }
+    .info-card .ico { margin-bottom: 11px; }
+    .info-card .label { font-size: 13.5px; color: var(--tk-text); margin-bottom: 4px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.35; }
+    .info-card .value { font-size: 11.5px; font-weight: 500; color: var(--tk-text-muted); }
+    .info-card.full { grid-column: 1 / -1; }
+    .info-card.calendar-card { background: var(--tk-surface); }
+    .info-card.calendar-card .icon { color: var(--tk-primary); }
+    .info-card.exam-card { background: var(--tk-surface); }
+    .info-card.exam-card .icon { color: var(--cat-company); }
+    .info-card.examsched-card { background: var(--tk-surface); position: relative; overflow: hidden; }
+    .info-card.examsched-card .icon { color: var(--cat-student, var(--tk-primary)); }
+    /* 다가오는 시험 D-day 배지 (JS가 값을 채움) */
+    .dday-pill { position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 800;
+      padding: 4px 10px; border-radius: 20px; background: var(--tk-primary-soft, #e3f2fd);
+      color: var(--tk-primary, #15537F); letter-spacing: -0.3px; }
+    .dday-pill.urgent { background: #fee2e2; color: #b91c1c; }
+    .dday-pill.today { background: #ef4444; color: #fff; animation: ddayBlink 1.6s ease-in-out infinite; }
+    @keyframes ddayBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.62; } }
+    /* 익명 의견함 (옐로우 액센트) */
+    /* e-book 카드 (책 톤 — 따뜻한 베이지/갈색) */
+    /* 학습기업 학습일지 관리 — 전담인력이 실제 업무를 보는 곳이라 가장 눈에 띄게 */
+    .btn-main { width: 100%; padding: 17px; border: none; border-radius: var(--tk-radius); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; margin: 8px 0; letter-spacing: -0.3px; }
+    .btn-subscribe { background: var(--tk-primary); color: white; }
+    .btn-subscribe:hover { background: var(--tk-primary-dark); }
+    .btn-subscribe:active { transform: scale(0.98); }
+    .btn-unsubscribe { background: var(--tk-surface); color: var(--tk-text-sub); border: 1px solid var(--tk-border); }
+    .btn-unsubscribe:hover { background: var(--tk-bg); }
+    /* 오늘 할 일 — 할 일이 있을 때만 줄이 생긴다 (applyFeatures / showExamDday 가 .on 을 붙임) */
+    .todo-card { display: none; background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); padding: 12px 16px 4px; margin: 14px 0; }
+    .todo-card.on { display: block; }
+    /* 홈 맨 위 두 칸 — 왼쪽 ⏰ 내 알림(reminder), 오른쪽 💬 무엇이든 물어보세요(ask). 학생·교강사·학습기업, 기능 스위치로 켬.
+       한 칸만 켜져 있으면 그 칸이 가로를 다 쓴다 */
+    .quick2 { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; }
+    .quick2.on { display: grid; }
+    .quick2.one { grid-template-columns: 1fr; }
+    .qt { display: none; flex-direction: column; justify-content: space-between; min-height: 104px; border-radius: var(--tk-radius-lg); padding: 15px 15px 14px; text-decoration: none; min-width: 0; }
+    .qt.on { display: flex; }
+    .qt .qi { font-size: 22px; line-height: 1; }
+    .qt b { display: block; font-size: 15.5px; font-weight: 700; letter-spacing: -0.4px; margin-top: 10px; }
+    .qt small { display: block; font-size: 12.5px; font-weight: 600; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .qt-rem { background: var(--ink-navy); color: #fff; }
+    .qt-rem small { color: #FEE500; }
+    .qt-ask { background: #E9F1F8; color: #15537F; }
+    .qt-ask small { color: #3D6F98; }
+    .todo-k { font-size: 12px; color: var(--tk-text-sub); font-weight: 600; margin-bottom: 4px; }
+    .todo-row { display: none; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--tk-border); text-decoration: none; color: inherit; }
+    .todo-row.on { display: flex; }
+    .todo-k + .todo-row.on, .todo-card .todo-row.first { border-top: none; }
+    .todo-badge { font-size: 12px; font-weight: 800; border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
+    .todo-badge.red { background: #FDECEC; color: #B42318; }
+    .todo-badge.amber { background: #FEF3C7; color: #92400E; }
+    .todo-badge.blue { background: #E8F1FB; color: #15537F; }
+    .todo-t { flex: 1; font-size: 14px; font-weight: 600; min-width: 0; }
+    .todo-d { font-size: 12px; color: var(--tk-text-sub); white-space: nowrap; }
+    .todo-row .chev { color: #9CA3AF; }
+    /* 설정 시트 — 알림 상태·켜기/끄기·앱 설치·알림 진단을 여기로 모음 */
+    .settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .settings-head b { font-size: 18px; }
+    .settings-x { border: none; background: none; font-size: 18px; color: var(--tk-text-sub); cursor: pointer; padding: 4px 8px; }
+    .settings-list { border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); overflow: hidden; margin: 14px 0; }
+    .settings-row { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 13px 16px; background: var(--tk-surface); border: none; border-top: 1px solid var(--tk-border); font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: none; cursor: pointer; text-align: left; }
+    .settings-row:first-child { border-top: none; }
+    #settingsOverlay #installBanner { padding: 13px 16px; }
+    .footer a { color: inherit; }
+    .notice { background: var(--tk-primary-soft); border: none; border-radius: var(--tk-radius); padding: 14px 16px; margin: 14px 0; font-size: 13px; line-height: 1.7; color: var(--tk-text-sub); }
+    .notice strong { color: var(--tk-primary-dark); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; }
+    .steps { margin: 14px 0; background: var(--tk-surface); border-radius: var(--tk-radius-lg); padding: 8px 18px; border: 1px solid var(--tk-border); }
+    .step-item { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--tk-border); }
+    .step-item:last-child { border-bottom: none; }
+    .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--tk-primary-soft); color: var(--tk-primary); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .step-text { font-size: 13.5px; line-height: 1.6; color: var(--tk-text-sub); padding-top: 2px; }
+    .step-text strong { color: var(--tk-text); font-weight: 600; }
+    .footer { padding-top: 28px; text-align: center; font-size: 12px; color: var(--tk-text-muted); }
+    /* ── 보강 과제 떠 있는 버튼 ──
+       알림 종(js/notification-bell.js)이 top 12px·우측 12px·42px 원이라,
+       그 바로 아래에 같은 모양으로 붙인다. 종 쪽 값이 바뀌면 여기도 맞춰야 한다. */
+    .fab-makeup { position: fixed; z-index: 2147482999; display: none;
+                  flex-direction: column; align-items: center; gap: 3px;
+                  top: calc(env(safe-area-inset-top, 0px) + 64px);
+                  right: calc(env(safe-area-inset-right, 0px) + 12px);
+                  text-decoration: none; }
+    .fab-makeup.on { display: flex; }
+    .fab-ico { width: 42px; height: 42px; border-radius: 50%; background: #fff;
+               border: 1.5px solid rgba(87,75,125,0.3);
+               box-shadow: 0 3px 10px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.04);
+               display: flex; align-items: center; justify-content: center;
+               transition: transform 0.15s, box-shadow 0.15s; }
+    .fab-ico svg { width: 21px; height: 21px; fill: none; stroke: #574B7D;
+                   stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .fab-makeup:hover .fab-ico { transform: scale(1.05); box-shadow: 0 5px 14px rgba(0,0,0,0.22); }
+    .fab-makeup:active .fab-ico { transform: scale(0.96); }
+    .fab-cap { font-size: 10.5px; font-weight: 700; letter-spacing: -0.3px;
+               color: #574B7D; background: rgba(255,255,255,0.95);
+               border-radius: 99px; padding: 1.5px 7px;
+               box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--tk-text); color: white; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,0.25); z-index: 999; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--tk-success); }
+    .toast.error { background: var(--tk-danger); }
+    .toast.info { background: var(--tk-primary); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(25,31,40,0.5); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal { background: var(--tk-surface); border-radius: 24px; padding: 30px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto; }
+    .modal-logo { display: inline-block; background: var(--tk-primary-soft); color: var(--tk-primary); font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 100px; margin-bottom: 14px; letter-spacing: -0.2px; }
+    .modal h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; color: var(--tk-text); letter-spacing: -0.6px; }
+    .modal h2 span { color: var(--tk-primary); }
+    .modal-sub { font-size: 14px; color: var(--tk-text-sub); margin-bottom: 24px; line-height: 1.5; }
+    .modal-label { font-size: 13px; font-weight: 600; color: var(--tk-text); margin-bottom: 8px; letter-spacing: -0.2px; }
+    .modal-input { width: 100%; padding: 14px 16px; background: var(--tk-bg); border: 1px solid var(--tk-bg); border-radius: var(--tk-radius); color: var(--tk-text); font-family: inherit; font-size: 15px; margin-bottom: 20px; outline: none; transition: all 0.15s; letter-spacing: -0.2px; }
+    .modal-input:focus { border-color: var(--tk-primary); background: var(--tk-surface); box-shadow: 0 0 0 3px rgba(49,130,246,0.1); }
+    .modal-input::placeholder { color: var(--tk-text-muted); }
+    .modal-select { width: 100%; padding: 14px 16px; background: var(--tk-bg); border: 1px solid var(--tk-bg); border-radius: var(--tk-radius); color: var(--tk-text); font-family: inherit; font-size: 15px; margin-bottom: 20px; outline: none; cursor: pointer; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238B95A1' d='M6 8L0 0h12z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
+    .modal-select:focus { border-color: var(--tk-primary); background-color: var(--tk-surface); box-shadow: 0 0 0 3px rgba(49,130,246,0.1); }
+    .grade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; }
+    .grade-btn { padding: 14px 8px; background: var(--tk-bg); border: 1px solid var(--tk-bg); border-radius: var(--tk-radius); color: var(--tk-text-sub); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; text-align: center; }
+    .grade-btn .g-icon { font-size: 22px; display: block; margin-bottom: 6px; }
+    .grade-btn:hover { background: var(--tk-primary-soft); color: var(--tk-primary); }
+    .grade-btn.selected { background: var(--tk-primary); border-color: var(--tk-primary); color: white; font-weight: 700; }
+    .modal-submit { width: 100%; padding: 16px; background: var(--tk-primary); color: white; border: none; border-radius: var(--tk-radius); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.15s; letter-spacing: -0.3px; }
+    .modal-submit:hover { background: var(--tk-primary-dark); }
+    .modal-submit:active { transform: scale(0.98); }
+    .modal-back { width: 100%; padding: 12px; background: transparent; color: var(--tk-text-muted); border: none; font-family: inherit; font-size: 13px; cursor: pointer; margin-top: 8px; }
+    .modal-back:hover { color: var(--tk-text-sub); }
+    .category-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+    .category-btn { padding: 18px 18px; background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg); cursor: pointer; transition: all 0.15s; text-align: left; display: flex; align-items: center; gap: 14px; font-family: inherit; }
+    .category-btn:hover { border-color: var(--tk-primary); background: var(--tk-primary-soft); }
+    .category-btn:active { transform: scale(0.99); }
+    .category-btn .cat-icon { font-size: 30px; flex-shrink: 0; }
+    .category-btn .cat-info { flex: 1; }
+    .category-btn .cat-name { font-size: 15.5px; font-weight: 700; color: var(--tk-text); margin-bottom: 3px; letter-spacing: -0.3px; }
+    .category-btn .cat-desc { font-size: 12px; color: var(--tk-text-muted); line-height: 1.4; }
+    .category-btn .cat-arrow { font-size: 18px; color: var(--tk-text-muted); }
+    .install-overlay { position: fixed; inset: 0; background: rgba(25,31,40,0.55); backdrop-filter: blur(4px); z-index: 300; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .install-overlay.show { display: flex; }
+    .install-box { background: var(--tk-surface); border-radius: 24px; padding: 30px 24px 22px; width: 100%; max-width: 360px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .install-icon { width: 68px; height: 68px; border-radius: 20px; background: var(--tk-primary-soft); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 36px; }
+    .install-title { text-align: center; font-size: 20px; font-weight: 700; color: var(--tk-text); margin-bottom: 8px; letter-spacing: -0.5px; }
+    .install-sub { text-align: center; font-size: 14px; color: var(--tk-text-sub); line-height: 1.5; margin-bottom: 24px; }
+    .install-steps { background: var(--tk-bg); border-radius: var(--tk-radius); padding: 14px 18px; margin-bottom: 18px; }
+    .install-step { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; }
+    .install-step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--tk-primary); color: white; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .install-step-text { font-size: 13px; line-height: 1.6; color: var(--tk-text); padding-top: 1px; }
+    .install-step-text .hl { color: var(--tk-primary); font-weight: 700; }
+    .install-icon-inline { display: inline-block; background: var(--tk-surface); border: 1px solid var(--tk-border); padding: 2px 6px; border-radius: 6px; margin: 0 2px; font-size: 12px; font-weight: 700; }
+    .install-btns { display: flex; flex-direction: column; gap: 8px; }
+    .install-btn-main { background: var(--tk-primary); color: white; border: none; border-radius: var(--tk-radius); padding: 14px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+    .install-btn-main:hover { background: var(--tk-primary-dark); }
+    .install-btn-skip { background: transparent; color: var(--tk-text-muted); border: none; padding: 8px; font-family: inherit; font-size: 12px; cursor: pointer; }
+    .install-tip { background: #FFF8E6; border: none; border-radius: 10px; padding: 11px 14px; font-size: 12px; color: #8F5C00; line-height: 1.5; margin-bottom: 14px; }
+    .install-tip strong { color: #6B4500; }
+    .install-banner-btn { width: 100%; background: var(--au-blue); color: white; border: none; border-radius: var(--tk-radius); padding: 14px 18px; display: flex; align-items: center; gap: 12px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .install-banner-btn:hover { background: var(--tk-primary-dark); }
+    .install-banner-btn:active { transform: scale(0.99); }
+    .install-banner-icon { font-size: 26px; }
+    .install-banner-text { flex: 1; text-align: left; color: white; }
+    .install-banner-text strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; letter-spacing: -0.2px; }
+    .install-banner-text small { display: block; font-size: 11.5px; color: rgba(255,255,255,0.85); }
+    .install-banner-arrow { font-size: 20px; color: rgba(255,255,255,0.85); }
+    /* 학교 홈페이지 칩 버튼 */
+      display: flex;
+      justify-content: center;
+      grid-column: 1 / -1;
+      margin-top: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--tk-surface);
+      color: var(--tk-text-sub);
+      padding: 9px 14px;
+      border-radius: 100px;
+      border: 1px solid var(--tk-border);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+      letter-spacing: -0.2px;
+    }
+      background: var(--tk-bg);
+      border-color: var(--tk-border-strong);
+      color: var(--tk-text);
+    }
+    /* 알림 진단 칩 (옐로우 액센트) */
+  </style>
+</head>
+<body>
+<!-- ══════ 아이콘 모음 (선형 단색) ══════
+     이모지를 쓰지 않는 이유 — 안드로이드·아이폰·윈도우가 각각 다르게 그려서
+     화면이 통제되지 않고, 3D 광택과 높은 채도 때문에 캐주얼하게 읽힌다.
+     외부 아이콘 라이브러리를 부르면 로딩이 하나 늘어나므로 여기에 직접 둔다.
+     쓰는 법: <span class="ibox t-info"><svg class="ico"><use href="#i-notice"/></svg></span> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-notice" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1Z"/><path d="M16 8.5a4 4 0 0 1 0 7"/><path d="M19 6a7.5 7.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9a2 2 0 0 1 2 2v13a1.5 1.5 0 0 0-1.5-1.5H5.5A1.5 1.5 0 0 1 4 16V5.5Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H15a2 2 0 0 0-2 2v13a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 0 20 16V5.5Z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-survey" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9Z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5 5h14l2 7v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5l2-7Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></symbol>
+  <symbol id="i-docs" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/><path d="M9.5 13.5l2 2 3.5-4"/></symbol>
+  <symbol id="i-ebook" viewBox="0 0 24 24"><path d="M12 7v13"/><path d="M12 7c-1.6-1.7-3.6-2.5-6-2.5H4v13h2c2.4 0 4.4.8 6 2.5 1.6-1.7 3.6-2.5 6-2.5h2v-13h-2c-2.4 0-4.4.8-6 2.5Z"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M16 9h3a2 2 0 0 1 2 2v10"/><path d="M8 7h2M8 11h2M8 15h2"/></symbol>
+  <symbol id="i-job" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></symbol>
+  <symbol id="i-dday" viewBox="0 0 24 24"><path d="M21 11V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="M17.5 15.5v2l1.3 1.3"/></symbol>
+  <symbol id="i-apply" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/><path d="M14 3v5h5"/><path d="M19.5 10.5a1.8 1.8 0 0 1 2.5 2.5L17 18l-3 1 1-3 4.5-5.5Z"/></symbol>
+</defs></svg>
+<!-- 가입 모달 -->
+<div class="modal-overlay" id="modalOverlay" style="display:none;">
+  <div class="modal" id="modalStep1">
+    <div class="modal-logo">AU 일학습병행</div>
+    <h2>어떻게 <span>가입</span>하시겠어요?</h2>
+    <p class="modal-sub">선택하면 바로 시작됩니다 · 비밀번호 없어요</p>
+    <div class="category-grid">
+      <button class="category-btn" onclick="selectCategory('student')">
+        <div class="cat-icon">🎓</div>
+        <div class="cat-info"><div class="cat-name">재학생</div><div class="cat-desc">현재 AU 일학습병행 프로그램에 재학 중</div></div>
+        <div class="cat-arrow">›</div>
+      </button>
+      <button class="category-btn" onclick="selectCategory('graduate')">
+        <div class="cat-icon">🎉</div>
+        <div class="cat-info"><div class="cat-name">졸업생</div><div class="cat-desc">외부평가 문제 풀이용</div></div>
+        <div class="cat-arrow">›</div>
+      </button>
+      <button class="category-btn" onclick="selectCategory('prospect')">
+        <div class="cat-icon">🌱</div>
+        <div class="cat-info"><div class="cat-name">예비 신입생</div><div class="cat-desc">입학 희망 · 1:1 상담 가능</div></div>
+        <div class="cat-arrow">›</div>
+      </button>
+      <button class="category-btn" onclick="selectCategory('company')">
+        <div class="cat-icon">🏢</div>
+        <div class="cat-info"><div class="cat-name">학습기업 전담인력</div><div class="cat-desc">HRD담당자 · 기업현장교사</div></div>
+        <div class="cat-arrow">›</div>
+      </button>
+      <button class="category-btn" onclick="selectCategory('teacher')">
+        <div class="cat-icon">🧑‍🏫</div>
+        <div class="cat-info"><div class="cat-name">교·강사</div><div class="cat-desc">일학습병행 교육 담당 교·강사</div></div>
+        <div class="cat-arrow">›</div>
+      </button>
+    </div>
+  </div>
+  <!-- 학습기업 전담인력 -->
+  <div class="modal" id="modalStep2Company" style="display:none;">
+    <div class="modal-logo">🏢 학습기업 전담인력</div>
+    <h2>정보를 <span>입력</span>해주세요</h2>
+    <p class="modal-sub">이름과 소속 기업만 알려주세요</p>
+    <div class="modal-label">이름</div>
+    <input class="modal-input" type="text" id="companyName" placeholder="이름을 입력해주세요" maxlength="10" />
+    <div class="modal-label">회사명</div>
+    <input class="modal-input" type="text" id="companyFirm" placeholder="소속 회사명을 입력해주세요" maxlength="30" />
+    <div class="modal-label">직책</div>
+    <select class="modal-select" id="companyRole">
+      <option value="">직책을 선택해주세요</option>
+      <option value="HRD담당자">HRD담당자</option>
+      <option value="기업현장교사">기업현장교사</option>
+    </select>
+    <div class="modal-label">담당 학생 이름</div>
+    <input class="modal-input" type="text" id="companyStudent" placeholder="담당 학생 이름 (여러 명이면 쉼표로 구분)" maxlength="50" />
+    <button class="modal-submit" onclick="submitCompany()">✅ 등록하기</button>
+    <button class="modal-back" onclick="goBackToStep1()">← 카테고리 다시 선택</button>
+  </div>
+  <!-- 재학생 -->
+  <div class="modal" id="modalStep2Student" style="display:none;">
+    <div class="modal-logo">재학생</div>
+    <h2>정보를 <span>입력</span>해주세요</h2>
+    <p class="modal-sub">이름과 학과만 알려주세요</p>
+    <div class="modal-label">이름</div>
+    <input class="modal-input" type="text" id="studentName" placeholder="이름을 입력해주세요" maxlength="10" />
+    <div class="modal-label">학과 선택</div>
+    <div class="grade-grid">
+      <button class="grade-btn" onclick="selectGrade('P-TECH 1학년', this)"><span class="g-icon">🎓</span>P-TECH 1학년</button>
+      <button class="grade-btn" onclick="selectGrade('P-TECH 2학년', this)"><span class="g-icon">🎓</span>P-TECH 2학년</button>
+      <button class="grade-btn" onclick="selectGrade('전문대 마케팅경영학과', this)"><span class="g-icon">📚</span>마케팅경영학과</button>
+      <button class="grade-btn" onclick="selectGrade('전문대 호텔조리학과', this)"><span class="g-icon">🍳</span>호텔조리학과</button>
+      <button class="grade-btn" onclick="selectGrade('전문대 회계세무학과', this)"><span class="g-icon">📊</span>회계세무학과</button>
+      <button class="grade-btn" onclick="selectGrade('전문대 호텔관광학과', this)"><span class="g-icon">🏨</span>호텔관광학과</button>
+    </div>
+    <button class="modal-submit" onclick="submitStudent()">✅ 등록하기</button>
+    <button class="modal-back" onclick="goBackToStep1()">← 카테고리 다시 선택</button>
+  </div>
+  <!-- 교·강사 -->
+  <div class="modal" id="modalStep2Teacher" style="display:none;">
+    <div class="modal-logo">🧑‍🏫 교·강사</div>
+    <h2>정보를 <span>입력</span>해주세요</h2>
+    <p class="modal-sub">이름만 알려주세요</p>
+    <div class="modal-label">이름</div>
+    <input class="modal-input" type="text" id="teacherName" placeholder="이름을 입력해주세요" maxlength="10" />
+    <button class="modal-submit" onclick="submitTeacher()">✅ 등록하기</button>
+    <button class="modal-back" onclick="goBackToStep1()">← 카테고리 다시 선택</button>
+  </div>
+  <!-- 졸업생 -->
+  <div class="modal" id="modalStep2Graduate" style="display:none;">
+    <div class="modal-logo">🎉 졸업생</div>
+    <h2>정보를 <span>입력</span>해주세요</h2>
+    <p class="modal-sub">외부평가 문제를 풀어보실 수 있어요</p>
+    <div class="modal-label">이름</div>
+    <input class="modal-input" type="text" id="graduateName" placeholder="이름을 입력해주세요" maxlength="10" />
+    <div class="modal-label">졸업 학과</div>
+    <select class="modal-select" id="graduateDept">
+      <option value="">학과를 선택해주세요</option>
+      <option value="P-TECH">P-TECH</option>
+      <option value="마케팅경영학과">마케팅경영학과</option>
+      <option value="호텔조리학과">호텔조리학과</option>
+      <option value="회계세무학과">회계세무학과</option>
+      <option value="호텔관광학과">호텔관광학과</option>
+    </select>
+    <div class="modal-label">졸업 년도</div>
+    <input class="modal-input" type="number" id="graduateYear" placeholder="예: 2024" min="2000" max="2030" />
+    <div class="modal-label">현재 일하는 곳</div>
+    <input class="modal-input" type="text" id="graduateWork" placeholder="회사/기관명을 입력해주세요" maxlength="30" />
+    <button class="modal-submit" onclick="submitGraduate()">✅ 등록하기</button>
+    <button class="modal-back" onclick="goBackToStep1()">← 카테고리 다시 선택</button>
+  </div>
+  <!-- 예비 신입생 -->
+  <div class="modal" id="modalStep2Prospect" style="display:none;">
+    <div class="modal-logo">🌱 예비 신입생</div>
+    <h2>정보를 <span>입력</span>해주세요</h2>
+    <p class="modal-sub">AU 일학습병행에 관심 있어 주셔서 감사해요!</p>
+    <div class="modal-label">이름</div>
+    <input class="modal-input" type="text" id="prospectName" placeholder="이름을 입력해주세요" maxlength="10" />
+    <div class="modal-label">연락처</div>
+    <input class="modal-input" type="tel" id="prospectPhone" placeholder="010-0000-0000" maxlength="13" />
+    <div class="modal-label">현재 학교 이름</div>
+    <input class="modal-input" type="text" id="prospectSchool" placeholder="재학 중인 학교명" maxlength="30" />
+    <div class="modal-label">관심 학과</div>
+    <select class="modal-select" id="prospectInterest">
+      <option value="">관심 학과를 선택해주세요</option>
+      <optgroup label="🎓 P-TECH (2년 · 고등학생)">
+        <option value="P-TECH 글로벌호텔관광학과">P-TECH 글로벌호텔관광학과</option>
+        <option value="P-TECH 호텔조리학과">P-TECH 호텔조리학과</option>
+      </optgroup>
+      <optgroup label="📚 전문대 재학생 (1년)">
+        <option value="마케팅경영학과">마케팅경영학과</option>
+        <option value="호텔조리학과">호텔조리학과</option>
+        <option value="회계세무학과">회계세무학과</option>
+        <option value="호텔관광학과">호텔관광학과</option>
+      </optgroup>
+    </select>
+    <button class="modal-submit" onclick="submitProspect()">✅ 등록하기</button>
+    <button class="modal-back" onclick="goBackToStep1()">← 카테고리 다시 선택</button>
+  </div>
+</div>
+<!-- 앱 설치 팝업 (APK + PWA) -->
+<div class="install-overlay" id="installOverlay">
+  <div class="install-box">
+    <div class="install-icon">📱</div>
+    <div class="install-title">앱을 설치하세요!</div>
+    <div class="install-sub" id="installSub">간편하게 설치하고 알림 받아보세요</div>
+
+    <!-- 안드로이드: APK 옵션 (추천) -->
+    <div id="installAndroidApk" style="display:none;">
+      <a href="apk/AU일학습병행.apk" download
+         style="display:block;background:#2F7D5B;color:white;padding:16px 18px;border-radius:14px;text-decoration:none;margin-bottom:10px;text-align:center;position:relative;">
+        <span style="position:absolute;top:-8px;left:14px;background:var(--cat-graduate);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;letter-spacing:-0.2px;">⭐ 추천</span>
+        <div style="font-size:24px;margin-bottom:4px;">📦</div>
+        <div style="font-size:15px;font-weight:800;">APK 직접 설치 (1초)</div>
+        <div style="font-size:11px;opacity:0.9;margin-top:2px;">정식 앱처럼 폰에 깔려요</div>
+      </a>
+      <div style="text-align:center;font-size:11px;color:#5a7090;margin:8px 0;">또는</div>
+    </div>
+
+    <!-- 안드로이드: PWA 옵션 -->
+    <div class="install-steps" id="installStepsAndroid" style="display:none;">
+      <div style="font-size:12px;font-weight:700;color:#15537F;margin-bottom:8px;">🌐 웹앱으로 설치 (홈 화면 추가)</div>
+      <div class="install-step"><div class="install-step-num">1</div><div class="install-step-text">오른쪽 위 <span class="install-icon-inline">⋮</span> 메뉴를 눌러주세요</div></div>
+      <div class="install-step"><div class="install-step-num">2</div><div class="install-step-text"><span class="hl">'홈 화면에 추가'</span> 또는 <span class="hl">'앱 설치'</span>를 선택해주세요</div></div>
+      <div class="install-step"><div class="install-step-num">3</div><div class="install-step-text"><span class="hl">'추가'</span> 또는 <span class="hl">'설치'</span> 버튼을 눌러주세요</div></div>
+    </div>
+
+    <!-- iOS: PWA 옵션만 (APK 불가) -->
+    <div class="install-steps" id="installStepsIOS" style="display:none;">
+      <div style="font-size:12px;font-weight:700;color:#15537F;margin-bottom:8px;">🌐 Safari에서 홈 화면에 추가</div>
+      <div class="install-step"><div class="install-step-num">1</div><div class="install-step-text">하단 <span class="install-icon-inline">⬆️ 공유</span> 버튼을 눌러주세요</div></div>
+      <div class="install-step"><div class="install-step-num">2</div><div class="install-step-text"><span class="hl">'홈 화면에 추가'</span>를 선택해주세요</div></div>
+      <div class="install-step"><div class="install-step-num">3</div><div class="install-step-text">오른쪽 위 <span class="hl">'추가'</span> 버튼을 눌러주세요</div></div>
+    </div>
+
+    <div class="install-tip" id="installTipIOS" style="display:none;">
+      <strong>⚠️ 반드시 Safari(사파리)로 접속해주세요!</strong><br>
+      크롬·네이버 등 다른 브라우저에서는 <strong>홈화면 추가와 알림이 작동하지 않아요.</strong>
+    </div>
+    <div class="install-tip" id="installTipAndroid" style="display:none;">
+      💡 <strong>APK 설치 시</strong>: "출처 불명 앱 허용" 메시지가 뜨면 허용해주세요. 안전한 학교 공식 앱입니다.
+    </div>
+
+    <a href="install.html" style="display:block;text-align:center;font-size:12px;color:#15537F;margin-top:12px;text-decoration:none;font-weight:600;">
+      🛠️ 자세한 설치 가이드 보기 →
+    </a>
+
+    <div class="install-btns">
+      <button class="install-btn-main" onclick="closeInstallGuide()">알겠어요!</button>
+      <button class="install-btn-skip" onclick="dismissInstallGuide()">7일간 안 보기</button>
+    </div>
+  </div>
+</div>
+<!-- Phase B: 알림 OFF 상태 빨간 배너 (가입자에게만 표시) -->
+<div class="notif-off-banner" id="notifOffBanner" style="display:none;" onclick="handleNotifBannerClick()">
+  <div class="notif-off-banner-inner">
+    <svg class="ico" style="stroke:#B45309;width:22px;height:22px;"><use href="#i-bell"/></svg>
+    <div class="notif-off-text">
+      <strong>알림이 꺼져 있어요</strong>
+      <span>학교 공지·일정을 못 받고 있어요 · <u>설정하기</u></span>
+    </div>
+    <span class="notif-off-arrow">›</span>
+  </div>
+</div>
+
+<!-- 메인 UI -->
+<div class="top-header">
+  <div class="top-header-inner">
+    <img class="au-logo" src="assets/logo-au-white.png" alt="안산대학교 ANSAN UNIVERSITY" width="613" height="128">
+    <h1>일학습병행 공동훈련센터<span>학사일정 · 공지 · 자료를 한곳에서</span></h1>
+  </div>
+</div>
+<div class="user-float">
+  <div class="user-info-card" id="userInfoCard" style="display:none;">
+    <div class="user-avatar" id="userAvatar">?</div>
+    <div>
+      <div class="user-name" id="userNameDisplay"></div>
+      <div class="user-grade" id="userGradeDisplay"></div>
+    </div>
+    <button class="edit-btn" onclick="openSettings()">⚙️ 설정</button>
+  </div>
+</div>
+<div class="container">
+  <!-- 홈 맨 위 두 칸 — renderRemBar 가 채운다 (내 알림은 reminders.html 이 저장한 remCache 를 읽음) -->
+  <div class="quick2" id="quick2">
+    <a class="qt qt-rem" id="remBar" href="reminders.html">
+      <span class="qi">⏰</span>
+      <span><b>내 알림</b><small id="remSub">+ 알림 맞추기</small></span>
+    </a>
+    <a class="qt qt-ask" id="askTile" href="ask.html">
+      <span class="qi">💬</span>
+      <span><b>무엇이든 물어보세요</b><small>일정 · 서류 · 내 권리</small></span>
+    </a>
+  </div>
+  <!-- 오늘 할 일 — 할 일이 있을 때만 보인다.
+       D-day 줄은 아래 showExamDday 가 채우고(.on), 보강·설문 줄은 applyFeatures 가 켠다. -->
+  <div class="todo-card" id="todoCard">
+    <div class="todo-k">오늘 할 일</div>
+    <a class="todo-row" id="ddayCard" href="exam-schedule.html">
+      <span class="todo-badge red" id="ddayNum"></span><span class="todo-t" id="ddayTitle">-</span><span class="todo-d" id="ddayDate"></span></a>
+    <a class="todo-row" id="todoMakeup" href="makeup.html">
+      <span class="todo-badge amber">보강</span><span class="todo-t">보강 과제 · 응시와 과제 제출</span><span class="chev">›</span></a>
+    <a class="todo-row" id="todoSurvey" href="survey.html">
+      <span class="todo-badge blue">설문</span><span class="todo-t">만족도 조사가 열렸어요</span><span class="chev">›</span></a>
+  </div>
+
+  <div class="section-title">메뉴</div>
+  <!-- 카테고리별 메뉴 — 내용은 스크립트의 MENU_CONFIG 한 곳에서 그린다 (renderMenus).
+       ⚠️ 메뉴를 고칠 때는 여기 말고 MENU_CONFIG 를 고친다.
+       ⚠️ 아이콘은 이모지 대신 인라인 SVG(#i-…)를 쓴다. 기기마다 다르게 그려지는 걸 막기 위해. -->
+  <div id="menuStudent" style="display:none;"></div>
+  <div id="menuTeacher" style="display:none;"></div>
+  <div id="menuGraduate" style="display:none;"></div>
+  <div id="menuProspect" style="display:none;"></div>
+  <div id="menuCompany" style="display:none;"></div>
+  <div class="footer"><a href="https://iphak.ansan.ac.kr/iphak" target="_blank" rel="noopener noreferrer">안산대학교 홈페이지</a> · AU 일학습병행 공동훈련센터</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- ⚙️ 설정 시트 — 알림 상태·켜기/끄기, 내 정보 수정, 앱 설치, 알림 진단 -->
+<div class="modal-overlay" id="settingsOverlay" style="display:none;" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="settings-head"><b>설정</b><button class="settings-x" onclick="closeSettings()" aria-label="닫기">✕</button></div>
+    <div class="status-card">
+      <div class="status-dot-wrap"><div class="status-dot" id="statusDot"></div></div>
+      <div class="status-info">
+        <div class="status-label">알림 수신 상태</div>
+        <div class="status-text" id="statusText">확인 중...</div>
+        <div class="status-sub" id="statusSub">잠시만 기다려주세요</div>
+      </div>
+    </div>
+    <button class="btn-main btn-subscribe" id="subscribeBtn" onclick="subscribeNotification()">알림 받기 시작</button>
+    <button class="btn-main btn-unsubscribe" id="unsubscribeBtn" onclick="unsubscribeNotification()" style="display:none;">알림 끄기</button>
+    <div class="settings-list">
+      <button class="settings-row" onclick="closeSettings(); showModal()">내 정보 수정<span>›</span></button>
+      <button class="settings-row" id="installBanner" onclick="closeSettings(); checkAndShowInstallGuide(true)"><span>앱으로 설치하기<small style="display:block;font-weight:400;font-size:12px;color:var(--tk-text-sub);margin-top:2px;">홈화면에 추가하면 더 편해요</small></span><span>›</span></button>
+      <a class="settings-row" href="notification-check.html">알림이 안 올 때 (알림 진단)<span>›</span></a>
+    </div>
+    <div class="notice" style="margin:0;"><strong>안내</strong>알림을 허용하면 학교 공지사항과 안내 사항을 핸드폰 알림으로 보내드립니다. 문의는 센터 담당자에게 연락주세요.</div>
+  </div>
+</div>
+<script>
+  let selectedGrade = null;
+
+  // ============ Firebase 설정 ============
+  const FB_CFG = { apiKey:"AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain:"au-ilhaksub.firebaseapp.com", projectId:"au-ilhaksub", storageBucket:"au-ilhaksub.firebasestorage.app", messagingSenderId:"407960160823", appId:"1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+
+  // ★ Firebase에 사용자 정보 저장 (누가 가입했는지 여기서 확실하게 관리)
+  // - 같은 deviceId는 덮어씀 (merge: true)
+  // - 카테고리 변경 시 옛 카테고리 필드는 deleteField()로 명시적 제거 (stale data 방지)
+  // - createdAt은 보존, updatedAt만 갱신 → "수정됨" 구분 가능
+  async function saveUserToFirebase(userInfo, oneSignalId) {
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, setDoc, getDoc, deleteField } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const app = getApps().length ? getApps()[0] : initializeApp(FB_CFG);
+      const db = getFirestore(app);
+      let deviceId = localStorage.getItem('deviceId');
+      if (!deviceId) {
+        deviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+        localStorage.setItem('deviceId', deviceId);
+      }
+      // QR 출처 추적 (URL 또는 localStorage에서 읽어옴)
+      let qrSource = '';
+      try {
+        const urlParams = new URLSearchParams(location.search);
+        qrSource = urlParams.get('src') || '';
+        if (!qrSource) {
+          const saved = JSON.parse(localStorage.getItem('au_qr_origin') || '{}');
+          if (saved.src && saved.savedAt && (Date.now() - saved.savedAt < 7 * 24 * 60 * 60 * 1000)) {
+            qrSource = saved.src;
+          }
+        }
+      } catch(e) {}
+
+      // 기존 문서의 createdAt 보존 + 카테고리 변경 감지
+      const userRef = doc(db, 'users', deviceId);
+      let existingCreatedAt = null;
+      let existingCategory = null;
+      try {
+        const snap = await getDoc(userRef);
+        if (snap.exists()) {
+          const data = snap.data();
+          existingCreatedAt = data.createdAt || data.updatedAt || null;
+          existingCategory = data.category || null;
+        }
+      } catch(e) {}
+
+      const nowIso = new Date().toISOString();
+      const docData = {
+        deviceId,
+        oneSignalId: oneSignalId || '',
+        category: userInfo.category,
+        name: userInfo.name,
+        createdAt: existingCreatedAt || nowIso,
+        updatedAt: nowIso,
+      };
+      if (qrSource) docData.signupSource = qrSource;
+
+      // 카테고리별 필드 정의
+      const CAT_FIELDS = {
+        student:   ['grade'],
+        graduate:  ['dept', 'graduateYear', 'workplace'],
+        prospect:  ['phone', 'school', 'interest'],
+        company:   ['firm', 'role', 'student']
+      };
+      const ALL_FIELDS = ['grade', 'dept', 'graduateYear', 'workplace', 'phone', 'school', 'interest', 'firm', 'role', 'student'];
+      const currentFields = CAT_FIELDS[userInfo.category] || [];
+
+      // 현재 카테고리에 속하지 않는 필드는 삭제 (stale data 방지)
+      ALL_FIELDS.forEach(f => {
+        if (!currentFields.includes(f)) {
+          docData[f] = deleteField();
+        }
+      });
+
+      // 현재 카테고리의 새 값 세팅 (deleteField를 덮어씀)
+      if (userInfo.category === 'student') {
+        docData.grade = userInfo.grade || '';
+      } else if (userInfo.category === 'graduate') {
+        docData.dept = userInfo.dept || '';
+        docData.graduateYear = String(userInfo.graduateYear || '');
+        docData.workplace = userInfo.workplace || '';
+      } else if (userInfo.category === 'prospect') {
+        docData.phone = userInfo.phone || '';
+        docData.school = userInfo.school || '';
+        docData.interest = userInfo.interest || '';
+      } else if (userInfo.category === 'company') {
+        docData.firm = userInfo.firm || '';
+        docData.role = userInfo.role || '';
+        docData.student = userInfo.student || '';
+      }
+
+      // 카테고리 변경 이력 (선택적 디버그 정보)
+      if (existingCategory && existingCategory !== userInfo.category) {
+        docData.categoryChangedFrom = existingCategory;
+        docData.categoryChangedAt = nowIso;
+      }
+
+      await setDoc(userRef, docData, { merge: true });
+      console.log('[Firebase] ✅ 사용자 저장 완료:', docData);
+    } catch(e) {
+      console.error('[Firebase] ❌ 저장 실패:', e);
+    }
+  }
+
+  // ============ 카테고리 선택 ============
+  function selectCategory(category) {
+    document.getElementById('modalStep1').style.display = 'none';
+    if (category === 'student') document.getElementById('modalStep2Student').style.display = 'block';
+    else if (category === 'graduate') document.getElementById('modalStep2Graduate').style.display = 'block';
+    else if (category === 'prospect') document.getElementById('modalStep2Prospect').style.display = 'block';
+    else if (category === 'company') document.getElementById('modalStep2Company').style.display = 'block';
+    else if (category === 'teacher') document.getElementById('modalStep2Teacher').style.display = 'block';
+  }
+  function goBackToStep1() {
+    document.getElementById('modalStep2Student').style.display = 'none';
+    document.getElementById('modalStep2Graduate').style.display = 'none';
+    document.getElementById('modalStep2Prospect').style.display = 'none';
+    document.getElementById('modalStep2Company').style.display = 'none';
+    document.getElementById('modalStep2Teacher').style.display = 'none';
+    const comm = document.getElementById('modalStep2Community');
+    if (comm) comm.style.display = 'none';
+    document.getElementById('modalStep1').style.display = 'block';
+  }
+  function selectGrade(grade, btn) {
+    document.querySelectorAll('#modalStep2Student .grade-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedGrade = grade;
+  }
+  // ============ 모달 표시/수정 ============
+  // 모달이 열린 상태에서 휴대폰 뒤로가기를 누르면
+  // 페이지를 벗어나는 대신 모달만 닫히게 한다.
+  window.addEventListener('popstate', function () {
+    const ov = document.getElementById('modalOverlay');
+    if (ov && ov.style.display !== 'none') ov.style.display = 'none';
+  });
+  function showModal() {
+    selectedGrade = null;
+    try { history.pushState({ modal: 1 }, ''); } catch (e) {}
+    document.getElementById('modalOverlay').style.display = 'flex';
+    document.getElementById('modalStep1').style.display = 'block';
+    document.getElementById('modalStep2Student').style.display = 'none';
+    document.getElementById('modalStep2Graduate').style.display = 'none';
+    document.getElementById('modalStep2Prospect').style.display = 'none';
+    const stepCompany = document.getElementById('modalStep2Company');
+    if (stepCompany) stepCompany.style.display = 'none';
+    const stepCommunity = document.getElementById('modalStep2Community');
+    if (stepCommunity) stepCommunity.style.display = 'none';
+    document.getElementById('modalStep2Teacher').style.display = 'none';
+    const saved = localStorage.getItem('userInfo');
+    if (saved) {
+      const info = JSON.parse(saved);
+      if (info.category === 'student') {
+        document.getElementById('modalStep1').style.display = 'none';
+        document.getElementById('modalStep2Student').style.display = 'block';
+        document.getElementById('studentName').value = info.name || '';
+        selectedGrade = info.grade || null;
+        document.querySelectorAll('#modalStep2Student .grade-btn').forEach(b => {
+          b.classList.remove('selected');
+          if (selectedGrade && b.textContent.includes(selectedGrade.replace('전문대 ', ''))) b.classList.add('selected');
+        });
+      } else if (info.category === 'graduate') {
+        document.getElementById('modalStep1').style.display = 'none';
+        document.getElementById('modalStep2Graduate').style.display = 'block';
+        document.getElementById('graduateName').value = info.name || '';
+        document.getElementById('graduateDept').value = info.dept || '';
+        document.getElementById('graduateYear').value = info.graduateYear || '';
+        document.getElementById('graduateWork').value = info.workplace || '';
+      } else if (info.category === 'prospect') {
+        document.getElementById('modalStep1').style.display = 'none';
+        document.getElementById('modalStep2Prospect').style.display = 'block';
+        document.getElementById('prospectName').value = info.name || '';
+        document.getElementById('prospectPhone').value = info.phone || '';
+        document.getElementById('prospectSchool').value = info.school || '';
+        document.getElementById('prospectInterest').value = info.interest || '';
+      } else if (info.category === 'company') {
+        document.getElementById('modalStep1').style.display = 'none';
+        document.getElementById('modalStep2Company').style.display = 'block';
+        document.getElementById('companyName').value = info.name || '';
+        document.getElementById('companyFirm').value = info.firm || '';
+        document.getElementById('companyRole').value = info.role || '';
+        document.getElementById('companyStudent').value = info.student || '';
+      } else if (info.category === 'teacher') {
+        document.getElementById('modalStep1').style.display = 'none';
+        document.getElementById('modalStep2Teacher').style.display = 'block';
+        document.getElementById('teacherName').value = info.name || '';
+      }
+    }
+  }
+
+  // ============ 등록 처리 ============
+  async function submitTeacher() {
+    const name = document.getElementById('teacherName').value.trim();
+    if (!name) { showToast('이름을 입력해주세요!', 'error'); return; }
+    const userInfo = { category: 'teacher', name, grade: '교·강사' };
+    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+    finalizeRegistration(userInfo);
+  }
+  async function submitStudent() {
+    const name = document.getElementById('studentName').value.trim();
+    if (!name) { showToast('이름을 입력해주세요!', 'error'); return; }
+    if (!selectedGrade) { showToast('학과를 선택해주세요!', 'error'); return; }
+    const userInfo = { category: 'student', name, grade: selectedGrade };
+    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+    finalizeRegistration(userInfo);
+  }
+  async function submitGraduate() {
+    const name = document.getElementById('graduateName').value.trim();
+    const dept = document.getElementById('graduateDept').value;
+    const year = document.getElementById('graduateYear').value.trim();
+    const work = document.getElementById('graduateWork').value.trim();
+    if (!name) { showToast('이름을 입력해주세요!', 'error'); return; }
+    if (!dept) { showToast('졸업 학과를 선택해주세요!', 'error'); return; }
+    if (!year) { showToast('졸업 년도를 입력해주세요!', 'error'); return; }
+    if (!work) { showToast('현재 일하는 곳을 입력해주세요!', 'error'); return; }
+    const userInfo = { category: 'graduate', name, dept, grade: dept, graduateYear: year, workplace: work };
+    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+    finalizeRegistration(userInfo);
+  }
+  async function submitProspect() {
+    const name = document.getElementById('prospectName').value.trim();
+    const phone = document.getElementById('prospectPhone').value.trim();
+    const school = document.getElementById('prospectSchool').value.trim();
+    const interest = document.getElementById('prospectInterest').value;
+    if (!name) { showToast('이름을 입력해주세요!', 'error'); return; }
+    if (!phone) { showToast('연락처를 입력해주세요!', 'error'); return; }
+    if (!school) { showToast('현재 학교 이름을 입력해주세요!', 'error'); return; }
+    if (!interest) { showToast('관심 학과를 선택해주세요!', 'error'); return; }
+    const userInfo = { category: 'prospect', name, phone, school, interest, grade: '예비 신입생' };
+    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+    finalizeRegistration(userInfo);
+  }
+
+  async function submitCompany() {
+    const name = document.getElementById('companyName').value.trim();
+    const firm = document.getElementById('companyFirm').value.trim();
+    const role = document.getElementById('companyRole').value;
+    const student = document.getElementById('companyStudent').value.trim();
+    if (!name) { showToast('이름을 입력해주세요!', 'error'); return; }
+    if (!firm) { showToast('회사명을 입력해주세요!', 'error'); return; }
+    if (!role) { showToast('직책을 선택해주세요!', 'error'); return; }
+    if (!student) { showToast('담당 학생 이름을 입력해주세요!', 'error'); return; }
+    const userInfo = { category: 'company', name, firm, role, student, grade: role };
+    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+    finalizeRegistration(userInfo);
+  }
+
+  function finalizeRegistration(userInfo) {
+    document.getElementById('modalOverlay').style.display = 'none';
+    updateUserCard(userInfo);
+    applyMenuByCategory(userInfo.category);
+    requestPermissionAndSetTags(userInfo);
+    showToast(`${userInfo.name}님 등록 완료! 🎉`, 'success');
+    // 예비신입생: 합격·모집 소식 놓치지 않도록 알림 안내 강화
+    if (userInfo.category === 'prospect') {
+      setTimeout(() => { showProspectNotifyGuide(); }, 1200);
+    } else {
+      setTimeout(() => { checkAndShowInstallGuide(true); }, 2500);
+    }
+  }
+
+  // ============ 예비신입생 전용: 알림 필수 안내 ============
+  function showProspectNotifyGuide() {
+    const device = detectDevice();
+    const installed = isStandalone();
+    let bodyHtml = '';
+    if (device === 'ios' && !installed) {
+      // 아이폰 미설치 → 설치가 알림의 전제조건
+      bodyHtml = `
+        <p style="font-size:14px;color:#334155;line-height:1.65;margin:0 0 14px;">
+          아이폰은 <b>홈 화면에 앱을 설치</b>해야 합격·모집 알림을 받을 수 있어요.
+        </p>
+        <div style="background:#EEF4FF;border-radius:12px;padding:14px;text-align:left;font-size:13px;color:#1e3a8a;line-height:1.7;">
+          <b>설치 방법 (30초)</b><br>
+          1. 하단 <b>공유 버튼</b> <span style="font-size:15px;">⬆️</span> 누르기<br>
+          2. <b>"홈 화면에 추가"</b> 선택<br>
+          3. 홈 화면 아이콘으로 다시 열기<br>
+          4. 알림 <b>"허용"</b> 누르기
+        </div>`;
+    } else if (device === 'android' && !installed) {
+      bodyHtml = `
+        <p style="font-size:14px;color:#334155;line-height:1.65;margin:0 0 14px;">
+          <b>앱으로 설치</b>하면 합격·모집 알림을 놓치지 않아요.
+        </p>
+        <div style="background:#E8F7F1;border-radius:12px;padding:14px;text-align:left;font-size:13px;color:#065f46;line-height:1.7;">
+          <b>설치 방법</b><br>
+          1. 아래 <b>"앱 설치하기"</b> 버튼 누르기<br>
+          2. 설치 후 알림 <b>"허용"</b> 누르기
+        </div>`;
+    } else {
+      // 이미 설치됨 → 알림 권한만 재확인
+      bodyHtml = `
+        <p style="font-size:14px;color:#334155;line-height:1.65;margin:0 0 6px;">
+          합격 발표·모집 일정·설명회 소식을<br><b>실시간 알림</b>으로 받아보세요.
+        </p>
+        <p style="font-size:12.5px;color:#64748b;line-height:1.5;margin:0;">
+          알림을 켜두면 중요한 안내를 놓치지 않아요.
+        </p>`;
+    }
+    const overlay = document.createElement('div');
+    overlay.id = 'prospectNotifyOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:10000;padding:24px;';
+    overlay.innerHTML = `
+      <div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+        <div style="font-size:44px;margin-bottom:8px;">🔔</div>
+        <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:12px;letter-spacing:-0.3px;">알림을 켜주세요!</div>
+        ${bodyHtml}
+        <button id="prospectNotifyPrimary" style="width:100%;margin-top:18px;padding:14px;background:#1A6FB3;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">
+          ${(device !== 'other' && !installed) ? '📱 설치 방법 보기' : '🔔 알림 켜기'}
+        </button>
+        <button id="prospectNotifyLater" style="width:100%;margin-top:8px;padding:11px;background:transparent;color:#94a3b8;border:none;font-size:13px;cursor:pointer;font-family:inherit;">나중에 할게요</button>
+      </div>`;
+    document.body.appendChild(overlay);
+    document.getElementById('prospectNotifyPrimary').addEventListener('click', () => {
+      overlay.remove();
+      if (device !== 'other' && !installed) {
+        checkAndShowInstallGuide(true);
+      } else {
+        // 알림 권한 재요청
+        try {
+          OneSignalDeferred.push(async function(OneSignal) {
+            try { await OneSignal.Notifications.requestPermission(); } catch(e) {}
+            setTimeout(() => { try { updateStatus(OneSignal.User.PushSubscription.optedIn); } catch(e) {} }, 1500);
+          });
+        } catch(e) {}
+      }
+    });
+    document.getElementById('prospectNotifyLater').addEventListener('click', () => overlay.remove());
+  }
+
+  // ============ 알림 권한 요청 + Firebase 저장 ============
+  async function requestPermissionAndSetTags(userInfo) {
+    try {
+      OneSignalDeferred.push(async function(OneSignal) {
+        // 알림 권한 요청
+        let isSubscribed = false;
+        try { isSubscribed = OneSignal.User.PushSubscription.optedIn; } catch(e) {}
+        if (!isSubscribed) {
+          try {
+            await OneSignal.Notifications.requestPermission();
+            await new Promise(r => setTimeout(r, 1500));
+            try { isSubscribed = OneSignal.User.PushSubscription.optedIn; } catch(e) {}
+          } catch(e) { console.warn('[가입] 권한 요청 실패:', e); }
+        }
+        // OneSignal ID 가져오기
+        let osId = '';
+        try { osId = OneSignal.User.onesignalId || ''; } catch(e) {}
+        // OneSignal 태그 시도 (실패해도 Firebase로 대체됨)
+        try {
+          const tags = { 카테고리: userInfo.category, 이름: userInfo.name };
+          if (userInfo.category === 'student' && userInfo.grade) tags['학년'] = userInfo.grade;
+          if (userInfo.category === 'company' && userInfo.role) tags['직책'] = userInfo.role;
+          // role/역할 태그는 건드리지 않음 (관리자 설정 보존)
+          await OneSignal.User.addTags(tags);
+          // 카테고리에 무관한 stale 태그 정리 (role/역할은 절대 안 건드림)
+          const tagsToRemove = [];
+          if (userInfo.category !== 'student') tagsToRemove.push('학년');
+          if (userInfo.category !== 'company') tagsToRemove.push('직책');
+          if (tagsToRemove.length > 0) {
+            try { await OneSignal.User.removeTags(tagsToRemove); } catch(e) { console.warn('[가입] stale 태그 제거 실패:', e); }
+          }
+        } catch(e) { console.warn('[가입] OneSignal 태그 실패 (Firebase에 저장됨):', e); }
+        // ★ Firebase에 확실하게 저장 — 이게 핵심
+        await saveUserToFirebase(userInfo, osId);
+        try { updateStatus(OneSignal.User.PushSubscription.optedIn); } catch(e) {}
+      });
+    } catch(e) { console.error('[가입] 오류:', e); }
+  }
+
+  // ============ 앱 열 때마다 Firebase 동기화 (관리자 수정사항 반영) ============
+  async function syncUserData(info) {
+    if (!info || !info.name || !info.category) return;
+    const deviceId = localStorage.getItem('deviceId');
+
+    // deviceId가 있으면 Firebase에서 최신 정보 가져와서 localStorage 갱신
+    if (deviceId) {
+      try {
+        const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+        const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+        const app = getApps().length ? getApps()[0] : initializeApp(FB_CFG);
+        const db = getFirestore(app);
+        const snap = await getDoc(doc(db, 'users', deviceId));
+        if (snap.exists()) {
+          const latest = snap.data();
+          // 관리자가 휴지통으로 옮긴 경우 → 로컬 정보 삭제 + 가입 화면으로
+          if (latest.deleted === true) {
+            localStorage.removeItem('userInfo');
+            localStorage.removeItem('deviceId');
+            try {
+              if (window.OneSignalDeferred) {
+                window.OneSignalDeferred.push(async (OneSignal) => {
+                  try { await OneSignal.User.PushSubscription.optOut(); } catch(e) {}
+                });
+              }
+            } catch(e) {}
+            alert('관리자에 의해 가입 정보가 정리되었습니다. 다시 가입해주세요.');
+            location.reload();
+            return;
+          }
+          // 중도탈락 처리된 학생 → 알림(push) 중단. 앱은 계속 볼 수 있으나 태그 재등록 안 함
+          if (latest.dropout === true) {
+            try {
+              if (window.OneSignalDeferred) {
+                window.OneSignalDeferred.push(async (OneSignal) => {
+                  try { await OneSignal.User.PushSubscription.optOut(); } catch(e) {}
+                });
+              }
+            } catch(e) {}
+            // 화면 정보는 최신으로만 반영하고, 태그 재동기화(아래 로직)는 건너뜀
+            const upd = { ...info };
+            if (latest.name) upd.name = latest.name;
+            localStorage.setItem('userInfo', JSON.stringify(upd));
+            try { updateUserCard(upd); } catch(e) {}
+            return;
+          }
+          // ── 마지막 접속 기록 ──
+          // 어느 기기를 실제로 쓰고 있는지 알아야 중복 계정을 안전하게 정리할 수 있다.
+          // 쓰기 부담을 줄이려고 하루에 한 번만 기록한다.
+          try {
+            const LS_KEY = 'lastSeenSentAt';
+            const sentAt = Number(localStorage.getItem(LS_KEY) || 0);
+            if (Date.now() - sentAt > 20 * 60 * 60 * 1000) {
+              const { updateDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+              await updateDoc(doc(db, 'users', deviceId), { lastSeen: new Date().toISOString() });
+              localStorage.setItem(LS_KEY, String(Date.now()));
+            }
+          } catch(e) { /* 실패해도 앱 사용에는 지장 없음 */ }
+
+          // 관리자가 수정한 정보를 localStorage에 반영
+          const updated = { ...info };
+          if (latest.name) updated.name = latest.name;
+          if (latest.category) updated.category = latest.category;
+          if (latest.grade) updated.grade = latest.grade;
+          if (latest.dept) updated.dept = latest.dept;
+          if (latest.graduateYear) updated.graduateYear = latest.graduateYear;
+          if (latest.workplace) updated.workplace = latest.workplace;
+          if (latest.phone) updated.phone = latest.phone;
+          if (latest.school) updated.school = latest.school;
+          if (latest.interest) updated.interest = latest.interest;
+          if (latest.firm) updated.firm = latest.firm;
+          if (latest.role) updated.role = latest.role;
+          if (latest.student) updated.student = latest.student;
+          // 관리자 수정 감지 시 강제 태그 동기화
+          const needsForcedSync = latest._needsTagSync === true;
+          // 변경사항 있으면 화면 업데이트
+          if (JSON.stringify(updated) !== JSON.stringify(info) || needsForcedSync) {
+            localStorage.setItem('userInfo', JSON.stringify(updated));
+            updateUserCard(updated);
+            applyMenuByCategory(updated.category);
+            console.log('[Firebase] ✅ 관리자 수정사항 반영됨:', updated);
+          }
+          // OneSignal ID 업데이트
+          OneSignalDeferred.push(async function(OneSignal) {
+            try {
+              let osId = OneSignal.User.onesignalId || '';
+              if (osId && osId !== latest.oneSignalId) {
+                await saveUserToFirebase(updated, osId);
+              }
+              try {
+                const tags = { 카테고리: updated.category, 이름: updated.name };
+                if (updated.category === 'student' && updated.grade) tags['학년'] = updated.grade;
+                if (updated.category === 'company' && updated.role) tags['직책'] = updated.role;
+                // role/역할 태그는 건드리지 않음 (관리자 설정 보존)
+                await OneSignal.User.addTags(tags);
+                const tagsToRemove = [];
+                if (updated.category !== 'student') tagsToRemove.push('학년');
+                if (updated.category !== 'company') tagsToRemove.push('직책');
+                // 차단 태그 제거 (이전에 휴지통이었다가 복원된 경우)
+                tagsToRemove.push('blocked');
+                if (tagsToRemove.length > 0) {
+                  try { await OneSignal.User.removeTags(tagsToRemove); } catch(e) {}
+                }
+                // _needsTagSync 플래그 초기화 (다음 진입 시 또 동기화하지 않게)
+                if (needsForcedSync) {
+                  try {
+                    const { getFirestore, doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+                    await updateDoc(doc(db, 'users', deviceId), { _needsTagSync: false });
+                    console.log('[Firebase] 🔔 관리자 수정으로 강제 태그 동기화 완료');
+                  } catch(e) { console.warn('플래그 초기화 실패:', e); }
+                }
+              } catch(e) {}
+            } catch(e) {}
+          });
+          return;
+        }
+      } catch(e) { console.warn('[Firebase] 동기화 실패:', e); }
+    }
+
+    // Firebase에 문서 없으면 새로 저장
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        let osId = '';
+        try { osId = OneSignal.User.onesignalId || ''; } catch(e) {}
+        await saveUserToFirebase(info, osId);
+        try {
+          const tags = { 카테고리: info.category, 이름: info.name };
+          if (info.category === 'student' && info.grade) tags['학년'] = info.grade;
+          if (info.category === 'company' && info.role) tags['직책'] = info.role;
+          // role/역할 태그는 건드리지 않음 (관리자 설정 보존)
+          await OneSignal.User.addTags(tags);
+          const tagsToRemove = [];
+          if (info.category !== 'student') tagsToRemove.push('학년');
+          if (info.category !== 'company') tagsToRemove.push('직책');
+          if (tagsToRemove.length > 0) {
+            try { await OneSignal.User.removeTags(tagsToRemove); } catch(e) {}
+          }
+        } catch(e) {}
+      } catch(e) {}
+    });
+  }
+
+  // ============ 사용자 카드 표시 ============
+  function updateUserCard(userInfo) {
+    document.getElementById('userInfoCard').style.display = 'flex';
+    document.getElementById('userAvatar').textContent = userInfo.name.charAt(0);
+    document.getElementById('userNameDisplay').textContent = userInfo.name;
+    let gradeText = '', badgeHtml = '';
+    if (userInfo.category === 'student') {
+      badgeHtml = '<span class="user-category-badge badge-student">재학생</span>';
+      gradeText = userInfo.grade;
+    } else if (userInfo.category === 'graduate') {
+      badgeHtml = '<span class="user-category-badge badge-graduate">졸업생</span>';
+      gradeText = `${userInfo.dept} · ${userInfo.graduateYear}년 졸업`;
+    } else if (userInfo.category === 'prospect') {
+      badgeHtml = '<span class="user-category-badge badge-prospect">예비 신입생</span>';
+      gradeText = `${userInfo.school} · 관심: ${userInfo.interest}`;
+    } else if (userInfo.category === 'company') {
+      badgeHtml = '<span class="user-category-badge badge-company">전담인력</span>';
+      gradeText = `${userInfo.firm} · ${userInfo.role}`;
+    } else if (userInfo.category === 'teacher') {
+      badgeHtml = '<span class="user-category-badge badge-teacher">교·강사</span>';
+      gradeText = '일학습병행 교·강사';
+    }
+    document.getElementById('userGradeDisplay').innerHTML = badgeHtml + gradeText;
+  }
+
+  // ============ 카테고리별 메뉴 — 한 곳(MENU_CONFIG)에서 관리 ============
+  // 메뉴를 추가·수정할 때는 여기만 고친다. 화면은 renderMenus() 가 그린다.
+  //  lead : 맨 위 큰 카드 / grid : 4칸 타일 / extra : 타일 아래 넓은 카드 / rows : 아래 목록
+  //  feature : 관리자 "기능 켜기·끄기"에서 켜져 있을 때만 보임 (app_config/features)
+  const MI = {
+    notice:   { href:'notice.html',  box:'t-info',  icon:'i-notice',   label:'공지사항', value:'바로가기' },
+    library:  { href:'library.html', box:'t-learn', icon:'i-library',  label:'자료실',   value:'바로가기' },
+    calendar: { href:'calendar.html', box:'t-time', icon:'i-calendar', label:'일정',     value:'캘린더', cls:'calendar-card' },
+    dday:     { href:'exam-schedule.html', box:'t-time', icon:'i-dday', label:'다가오는 일정', value:'D-day 확인', cls:'examsched-card' },
+    consult:  { href:'consulting.html', box:'t-info', icon:'i-chat',   label:'1:1 상담', value:'궁금한 점이나 어려운 점을 알려주세요' },
+    feedback: { href:'feedback.html', box:'t-etc',  icon:'i-inbox',   label:'익명 의견함', value:'이름 없이 의견·건의 보내기' },
+  };
+  const MENU_CONFIG = {
+    student: {
+      grid: [ MI.notice, MI.library, MI.calendar,
+              { href:'exam.html', box:'t-eval', icon:'i-exam', label:'외부평가 연습', value:'모의시험', cls:'exam-card' } ],
+      extra: [ { feature:'helper', href:'helper.html', box:'t-info', icon:'i-chat', label:'사회생활 도우미', value:'말 다듬기 · 직장생활·직무 연습 · 내 권리', isNew:true } ],
+      rowsTitle: '센터에 말하기',
+      rows: [ MI.consult, MI.feedback ],
+    },
+    teacher: {
+      lead: { href:'library.html', box:'t-lead', icon:'i-docs', label:'수업 운영 · 평가 안내', value:'교·강사 자료실' },
+      grid: [ MI.notice, MI.calendar,
+              { href:'exam.html', box:'t-eval', icon:'i-exam', label:'외부평가 문제', value:'출제 범위·난이도' }, MI.dday ],
+      rowsTitle: '센터에 말하기',
+      rows: [ { ...MI.consult, label:'센터에 문의하기', value:'수업 운영 중 필요한 사항을 알려주세요' }, MI.feedback ],
+    },
+    graduate: {
+      grid: [ MI.notice, MI.library, { ...MI.calendar, value:'학교·동문 행사', cls:'' },
+              { href:'exam.html', box:'t-eval', icon:'i-exam', label:'외부평가 문제', value:'풀이 · 복습하기' },
+              { href:'companies.html', box:'t-etc', icon:'i-building', label:'학습기업', value:'디렉토리' },
+              { href:'jobs.html', box:'t-etc', icon:'i-job', label:'취업 정보', value:'바로가기' } ],
+      rowsTitle: '센터에 말하기',
+      rows: [ MI.consult, MI.feedback ],
+    },
+    prospect: {
+      lead: { href:'apply.html', box:'t-lead', icon:'i-apply', label:'일학습병행 참여 신청', value:'온라인으로 신청서 제출하기' },
+      grid: [ { href:'files/ebook/안산대학교_일학습병행_학생용_배포본.html', box:'t-learn', icon:'i-ebook', label:'소개 자료', value:'일학습병행이란' },
+              { href:'departments.html', box:'t-etc', icon:'i-school', label:'학과 소개', value:'어떤 학과가 있나' },
+              MI.notice, MI.library ],
+      extra: [ { feature:'jobTaste', href:'job-taste.html', box:'t-learn', icon:'i-ebook', label:'직무 미리 체험', value:'호텔 · 외식업체 · 일반기업 — 나와 맞는 일터 찾기', isNew:true } ],
+      rowsTitle: '센터에 말하기',
+      rows: [ { ...MI.consult, label:'입학 상담', value:'궁금한 점을 편하게 물어보세요' } ],
+    },
+    company: {
+      lead: { href:'company.html', box:'t-lead', icon:'i-docs', label:'학습기업 학습일지 관리', value:'의견서 · 면담일지 · 월별 확인서 · 내부평가지' },
+      grid: [ MI.notice, MI.library, MI.calendar, MI.dday ],
+      rowsTitle: '안내 · 문의',
+      rows: [ { href:'files/ebook/안산대학교_일학습병행_기업용_배포본.html', box:'t-learn', icon:'i-ebook', label:'기업용 소개 자료', value:'학습기업 안내를 한눈에', blank:true },
+              { ...MI.consult, label:'센터에 문의하기', value:'궁금한 점을 남겨주세요' } ],
+    },
+  };
+  const MENU_IDS = { student:'menuStudent', graduate:'menuGraduate', prospect:'menuProspect', company:'menuCompany', teacher:'menuTeacher' };
+
+  function _menuAttrs(it) {
+    const blank = it.blank ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const feat = it.feature ? ` data-feature="${it.feature}" style="display:none;"` : '';
+    return `href="${it.href}"${blank}${feat}`;
+  }
+  function _ico(it) { return `<span class="ibox ${it.box}"><svg class="ico"><use href="#${it.icon}"/></svg></span>`; }
+  const _newTag = '<span style="font-size:11px;background:#E8F1FB;color:#15537F;border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:700;">NEW</span>';
+
+  function renderMenus() {
+    Object.entries(MENU_CONFIG).forEach(([cat, m]) => {
+      const box = document.getElementById(MENU_IDS[cat]);
+      if (!box) { console.warn('[menu] 상자 없음:', cat); return; }
+      let h = '';
+      if (m.lead) h += `<a class="info-card full lead-card" ${_menuAttrs(m.lead)}>${_ico(m.lead)}<div class="label">${m.lead.label}</div><div class="value">${m.lead.value}</div></a>`;
+      h += '<div class="info-grid">' + m.grid.map(it =>
+        `<a class="info-card${it.cls ? ' ' + it.cls : ''}" ${_menuAttrs(it)}>${_ico(it)}<div class="label">${it.label}</div><div class="value">${it.value}</div></a>`).join('') + '</div>';
+      (m.extra || []).forEach(it => {
+        h += `<a class="info-card full" ${_menuAttrs(it)}><div style="display:flex;align-items:center;gap:10px;">${_ico(it)}<div style="flex:1;min-width:0;"><div class="label">${it.label}${it.isNew ? _newTag : ''}</div><div class="value">${it.value}</div></div><span class="chev">›</span></div></a>`;
+      });
+      if (m.rows && m.rows.length) {
+        h += `<div class="section-title">${m.rowsTitle}</div><div class="menu-rows">` + m.rows.map(it =>
+          `<a class="menu-row" ${_menuAttrs(it)}>${_ico(it)}<div><div class="label">${it.label}</div><div class="value">${it.value}</div></div><span class="chev">›</span></a>`).join('') + '</div>';
+      }
+      box.innerHTML = h;
+    });
+  }
+  // ⚠️ 아래 모듈 스크립트(showExamDday)가 .examsched-card 를 찾기 전에 그려야 하므로 즉시 실행한다.
+  try { renderMenus(); } catch (e) { console.error('[menu] 그리기 실패', e); }
+
+  // ============ 기능 켜기·끄기 (관리자 → app_config/features) ============
+  // 문서가 없거나 못 읽으면 기본값을 쓴다. 보강은 2026-12 현재 기본 '켜짐'.
+  const FEATURES_DEFAULT = { makeup: true, helper: false, jobTaste: false, reminder: false, ask: false };
+  let FEATURES = { ...FEATURES_DEFAULT };
+  try { Object.assign(FEATURES, JSON.parse(localStorage.getItem('appFeatures') || '{}')); } catch (e) {}
+  let SURVEY_OPEN = false;
+  let CURRENT_CAT = '';
+
+  function refreshTodo() {
+    const card = document.getElementById('todoCard');
+    if (!card) return;
+    const rows = [...card.querySelectorAll('.todo-row')];
+    rows.forEach(r => r.classList.remove('first'));
+    const on = rows.filter(r => r.classList.contains('on'));
+    if (on[0]) on[0].classList.add('first');
+    card.classList.toggle('on', on.length > 0);
+  }
+  window.refreshTodo = refreshTodo;
+
+  function applyFeatures() {
+    document.querySelectorAll('[data-feature]').forEach(el => {
+      el.style.display = FEATURES[el.dataset.feature] ? '' : 'none';
+    });
+    const isStudent = CURRENT_CAT === 'student';
+    document.getElementById('todoMakeup')?.classList.toggle('on', isStudent && !!FEATURES.makeup);
+    document.getElementById('todoSurvey')?.classList.toggle('on', isStudent && SURVEY_OPEN);
+    refreshTodo();
+    renderRemBar();
+  }
+
+  // ============ 홈 맨 위 두 칸 (⏰ 내 알림 · 💬 무엇이든 물어보세요) ============
+  const REM_CATS = ['student', 'teacher', 'company'];
+  function renderRemBar() {
+    const box = document.getElementById('quick2'), rem = document.getElementById('remBar'), ask = document.getElementById('askTile');
+    if (!box || !rem || !ask) return;
+    const okCat = REM_CATS.includes(CURRENT_CAT);
+    const showRem = okCat && !!FEATURES.reminder, showAsk = okCat && !!FEATURES.ask;
+    rem.classList.toggle('on', showRem);
+    ask.classList.toggle('on', showAsk);
+    box.classList.toggle('on', showRem || showAsk);
+    box.classList.toggle('one', showRem !== showAsk);
+    if (!showRem) return;
+    let items = [];
+    try { items = (JSON.parse(localStorage.getItem('remCache') || '{}').items || []); } catch (e) {}
+    const up = items.filter(x => x && x.next > Date.now()).sort((a, b) => a.next - b.next);
+    const sub = document.getElementById('remSub');
+    if (!up.length) { sub.textContent = '+ 알림 맞추기'; return; }
+    const d = new Date(up[0].next), now = new Date();
+    const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day0(d) - day0(now)) / 86400000);
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const when = diff === 0 ? hm : diff === 1 ? '내일 ' + hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+    sub.textContent = when + ' ' + up[0].text;
+  }
+  // 반복 알림은 보낸 뒤 다음 시각이 바뀌므로, 이 기기에 알림이 있으면 홈을 열 때 한 번 새로 받아 온다
+  let _remFetched = false;
+  async function refreshRemCache() {
+    const key = localStorage.getItem('remKey');
+    if (_remFetched || !key || !FEATURES.reminder || !REM_CATS.includes(CURRENT_CAT)) return;
+    _remFetched = true;
+    try {
+      const r = await fetch('https://damp-leaf-0c5c.dks3275.workers.dev/remind', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list', key })
+      });
+      if (!r.ok) return;
+      const d = await r.json();
+      localStorage.setItem('remCache', JSON.stringify({ at: Date.now(), items: (d.items || []).map(x => ({ text: x.text, next: x.next, repeat: x.repeat })) }));
+      renderRemBar();
+    } catch (e) {}
+  }
+
+  async function loadFeatures() {
+    try {
+      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const db = getFirestore(getApps().length ? getApps()[0] : initializeApp(FB_CFG));
+      const f = await getDoc(doc(db, 'app_config', 'features'));
+      if (f.exists()) {
+        const d = f.data(); FEATURES = { ...FEATURES_DEFAULT };
+        Object.keys(FEATURES_DEFAULT).forEach(k => { if (typeof d[k] === 'boolean') FEATURES[k] = d[k]; });
+        try { localStorage.setItem('appFeatures', JSON.stringify(FEATURES)); } catch (e) {}
+      }
+      // 만족도 조사 — 관리자 📋 만족도 탭에서 하나라도 '열기' 되어 있으면 오늘 할 일에 띄운다
+      const ids = ['initial', 'round1', 'round2', 'round3', 'round4'];
+      const docs = await Promise.all(ids.map(id => getDoc(doc(db, 'surveyConfig', id)).catch(() => null)));
+      SURVEY_OPEN = docs.some(x => x && x.exists() && x.data().open === true);
+    } catch (e) { console.warn('[features] 불러오기 실패 — 기본값 사용', e); }
+    applyFeatures();
+    refreshRemCache();
+  }
+
+  function applyMenuByCategory(category) {
+    // ⚠️ 메뉴 하나가 없어도 나머지가 멈추면 안 된다.
+    //    예전에 요소 하나가 빠져 여기서 오류가 나는 바람에 모든 카테고리가 빈 화면이 된 적이 있다.
+    Object.values(MENU_IDS).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+      else console.warn('[menu] 요소 없음:', id);
+    });
+    // ⚠️ 'grid' 로 못 박지 않는다. 바깥 상자는 block 이고 안쪽 info-grid 가 CSS 에서 grid 다.
+    const mine = document.getElementById(MENU_IDS[category] || '');
+    if (mine) mine.style.display = '';
+    else console.warn('[menu] 표시할 메뉴를 찾지 못함:', category);
+    CURRENT_CAT = category;
+
+    // 가장 가까운 일정(D-day)은 재학생의 "오늘 할 일"에만 (다른 유형은 메뉴 타일로 본다)
+    const dd = document.getElementById('ddayCard');
+    if (dd) dd.classList.toggle('on', category === 'student' && !!dd.dataset.filled);
+    applyFeatures();
+    refreshRemCache();
+  }
+
+  // ============ ⚙️ 설정 시트 ============
+  function openSettings() { document.getElementById('settingsOverlay').style.display = 'flex'; }
+  function closeSettings() { document.getElementById('settingsOverlay').style.display = 'none'; }
+  window.addEventListener('load', () => {
+    if (location.hash === '#settings' && localStorage.getItem('userInfo')) {
+      setTimeout(openSettings, 400);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  });
+
+  function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // 알림 OFF 띠를 누르면 곧바로 알림 허용을 요청한다.
+  // (예전엔 아래쪽 "알림 받기 시작" 버튼으로 스크롤했는데, 그 버튼은 ⚙️ 설정 안으로 옮겼다)
+  window.handleNotifBannerClick = function() { subscribeNotification(); };
+
+  // ============ 알림 상태 ============
+  function updateStatus(subscribed) {
+    const dot = document.getElementById('statusDot'), text = document.getElementById('statusText'), sub = document.getElementById('statusSub');
+    const subBtn = document.getElementById('subscribeBtn'), unsubBtn = document.getElementById('unsubscribeBtn');
+    const banner = document.getElementById('notifOffBanner');
+    // Phase B: 알림 OFF 배너 — 가입한 사용자가 알림 권한 없을 때만 표시
+    const _ui = JSON.parse(localStorage.getItem('userInfo') || '{}');
+    const hasUserInfo = !!_ui.category;
+    if (banner) {
+      banner.style.display = (!subscribed && hasUserInfo) ? 'block' : 'none';
+      // 예비신입생: 합격·모집 소식 강조 문구로 교체
+      if (!subscribed && _ui.category === 'prospect') {
+        const strongEl = banner.querySelector('.notif-off-text strong');
+        const spanEl = banner.querySelector('.notif-off-text span');
+        if (strongEl) strongEl.textContent = '🔔 합격·모집 알림이 꺼져 있어요';
+        if (spanEl) spanEl.innerHTML = '중요한 입학 소식을 놓칠 수 있어요 · <u>지금 켜기</u>';
+        banner.classList.add('notif-off-urgent');
+      } else if (banner.classList.contains('notif-off-urgent')) {
+        banner.classList.remove('notif-off-urgent');
+      }
+    }
+    if (subscribed) {
+      dot.classList.add('active'); text.textContent = '알림 수신 중 ✅';
+      sub.textContent = '공지사항 알림을 받을 준비가 되었습니다';
+      subBtn.style.display = 'none'; unsubBtn.style.display = 'block';
+    } else {
+      dot.classList.remove('active'); text.textContent = '알림 꺼짐';
+      sub.textContent = '아래 버튼을 눌러 알림을 활성화하세요';
+      subBtn.style.display = 'block'; unsubBtn.style.display = 'none';
+    }
+  }
+
+  async function subscribeNotification() {
+    try {
+      showToast('알림 설정 중...', 'info');
+      await OneSignal.Notifications.requestPermission();
+      setTimeout(async () => {
+        try {
+          const isSubscribed = OneSignal.User.PushSubscription.optedIn;
+          if (isSubscribed) {
+            updateStatus(true);
+            showToast('알림이 활성화되었습니다! 🔔', 'success');
+            // 알림 허용 후 Firebase에 OneSignal ID 업데이트
+            const saved = localStorage.getItem('userInfo');
+            if (saved) {
+              const info = JSON.parse(saved);
+              let osId = '';
+              try { osId = OneSignal.User.onesignalId || ''; } catch(e) {}
+              await saveUserToFirebase(info, osId);
+            }
+          } else { showToast('알림 허용을 눌러주세요', 'info'); }
+        } catch(e) { showToast('알림 허용을 눌러주세요', 'info'); }
+      }, 1500);
+    } catch(e) { showToast('브라우저에서 알림을 허용해주세요', 'error'); }
+  }
+
+  async function unsubscribeNotification() {
+    try { await OneSignal.User.PushSubscription.optOut(); updateStatus(false); showToast('알림이 꺼졌습니다', 'info'); }
+    catch(e) { showToast('오류가 발생했습니다', 'error'); }
+  }
+
+  // ============ 홈화면 추가 팝업 ============
+  function detectDevice() {
+    const ua = (navigator.userAgent || '').toLowerCase();
+    if (/ipad|iphone|ipod/.test(ua)) return 'ios';
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return 'ios';
+    if (/android/.test(ua)) return 'android';
+    return 'other';
+  }
+  function isStandalone() {
+    return (window.navigator.standalone === true) ||
+           (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  }
+  function checkAndShowInstallGuide(forceShow = false) {
+    if (isStandalone()) return;
+    // 옛 영구 차단 키 → 7일 차단으로 마이그레이션 (한 번만 실행)
+    if (localStorage.getItem('installGuideDismissed') === 'true') {
+      localStorage.removeItem('installGuideDismissed');
+      // 마이그레이션: 옛날에 차단했어도 한 번 다시 보여주기
+    }
+    // 7일 임시 차단 체크 (영구 X)
+    const dismissedAt = parseInt(localStorage.getItem('installGuideDismissedAt') || '0');
+    const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+    if (!forceShow && dismissedAt && (Date.now() - dismissedAt < SEVEN_DAYS)) return;
+    const device = detectDevice();
+    const overlay = document.getElementById('installOverlay');
+    const stepsIOS = document.getElementById('installStepsIOS');
+    const stepsAndroid = document.getElementById('installStepsAndroid');
+    const apkSection = document.getElementById('installAndroidApk');
+    const tipIOS = document.getElementById('installTipIOS');
+    const tipAndroid = document.getElementById('installTipAndroid');
+    const subText = document.getElementById('installSub');
+    // 모든 섹션 일단 숨김
+    stepsIOS.style.display = 'none'; stepsAndroid.style.display = 'none';
+    tipIOS.style.display = 'none'; if(tipAndroid) tipAndroid.style.display = 'none';
+    if (apkSection) apkSection.style.display = 'none';
+    if (device === 'ios') {
+      stepsIOS.style.display = 'block'; tipIOS.style.display = 'block';
+      subText.innerHTML = '홈 화면에 추가하면<br><strong style="color:#15537F">정식 앱처럼</strong> 사용할 수 있어요';
+    } else if (device === 'android') {
+      // 안드로이드: APK 추천 + PWA 옵션
+      if (apkSection) apkSection.style.display = 'block';
+      stepsAndroid.style.display = 'block';
+      if(tipAndroid) tipAndroid.style.display = 'block';
+      subText.innerHTML = '<b style="color:#10b981">📦 APK 직접 설치</b> 또는 홈 화면 추가';
+    } else {
+      if (!forceShow) return;
+      stepsIOS.style.display = 'block';
+      subText.innerHTML = '모바일(iPhone/Android)에서 접속하시면<br>앱처럼 설치해서 편하게 쓸 수 있어요';
+    }
+    overlay.classList.add('show');
+  }
+  function updateInstallBanner() {
+    const banner = document.getElementById('installBanner');
+    if (!banner) return;
+    banner.style.display = isStandalone() ? 'none' : 'block';
+  }
+  function closeInstallGuide() { document.getElementById('installOverlay').classList.remove('show'); }
+  function dismissInstallGuide() {
+    localStorage.setItem('installGuideDismissedAt', String(Date.now()));
+    document.getElementById('installOverlay').classList.remove('show');
+  }
+
+  // ============ 초기화 ============
+  window.addEventListener('load', () => {
+    // ⚠️ 예전에는 여기서 아이폰 사파리 진입자를 막고 return 했다.
+    //    설치 안 하면 공지·자료실·상담까지 전부 못 보게 되어 이탈이 컸다.
+    //    이제는 막지 않는다. 설치 안내는 위쪽 띠(device-check.js)로만 한다.
+    updateInstallBanner();
+    loadFeatures();
+    const saved = localStorage.getItem('userInfo');
+    if (saved) {
+      const info = JSON.parse(saved);
+      if (info.name && info.category) {
+        updateUserCard(info);
+        applyMenuByCategory(info.category);
+        document.getElementById('modalOverlay').style.display = 'none';
+        syncUserData(info);
+        setTimeout(() => { checkAndShowInstallGuide(false); }, 1500);
+        return;
+      }
+      // 구버전 마이그레이션 (category 없는 재학생)
+      if (info.name && info.grade) {
+        info.category = 'student';
+        localStorage.setItem('userInfo', JSON.stringify(info));
+        updateUserCard(info);
+        applyMenuByCategory('student');
+        document.getElementById('modalOverlay').style.display = 'none';
+        syncUserData(info);
+        setTimeout(() => { checkAndShowInstallGuide(false); }, 1500);
+        return;
+      }
+    }
+    document.getElementById('modalOverlay').style.display = 'flex';
+    // URL 파라미터로 카테고리 지정 (onboarding에서 넘어온 경우)
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramCategory = urlParams.get('category');
+    // QR을 대상별로 따로 만들면 (?category=student 등) 카테고리 고르는 단계가 사라진다.
+    // 학생이 QR을 찍으면 곧바로 이름 입력 화면이 뜬다.
+    if (['student','graduate','prospect','company','teacher'].includes(paramCategory)) {
+      setTimeout(() => selectCategory(paramCategory), 100);
+    }
+  });
+
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      const isSubscribed = OneSignal.User.PushSubscription.optedIn;
+      updateStatus(!!isSubscribed);
+      OneSignal.User.PushSubscription.addEventListener('change', (e) => { updateStatus(e.current.optedIn); });
+    } catch(e) { updateStatus(false); }
+  });
+</script>
+
+<!-- 메인 메뉴의 "다가오는 시험" 카드에 D-day 표시 -->
+<script type="module">
+  import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+  (async function showExamDday() {
+    const cards = document.querySelectorAll('.examsched-card');
+    const ddayCard = document.getElementById('ddayCard');
+    if (!cards.length && !ddayCard) return;
+    try {
+      const cfg = { apiKey:"AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain:"au-ilhaksub.firebaseapp.com", projectId:"au-ilhaksub", storageBucket:"au-ilhaksub.firebasestorage.app", messagingSenderId:"407960160823", appId:"1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+      const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+      const db = getFirestore(app);
+      const snap = await getDocs(collection(db, 'exam_schedules'));
+
+      const t0 = new Date(); t0.setHours(0,0,0,0);
+      const parse = s => { if (!s) return null; const [y,m,d] = s.split('-').map(Number); return (y&&m&&d) ? new Date(y,m-1,d) : null; };
+      const dd = d => Math.round((d - t0) / 86400000);
+
+      // 아직 안 끝난 시험 중 가장 가까운 것
+      const next = snap.docs.map(d => d.data())
+        .filter(e => e.startDate && dd(parse(e.endDate || e.startDate)) >= 0)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+      if (!next) return;
+
+      // exam-schedule.html의 getStatus()와 같은 규칙으로 라벨 결정
+      const dStart = dd(parse(next.startDate));
+      const dEnd = dd(parse(next.endDate || next.startDate));
+      let label, cls;
+      if (dStart <= 0) {
+        // 오늘 하루짜리면 D-DAY, 여러 날 이어지는 중이면 진행 중
+        label = (dStart === 0 && dEnd === 0) ? 'D-DAY' : '진행 중';
+        cls = 'today';
+      } else if (dStart <= 7) { label = 'D-' + dStart; cls = 'urgent'; }
+      else { label = 'D-' + dStart; cls = ''; }
+
+      cards.forEach(card => {
+        const pill = document.createElement('div');
+        pill.className = 'dday-pill ' + cls;
+        pill.textContent = label;
+        card.appendChild(pill);
+        const sub = card.querySelector('[data-exam-sub]');
+        if (sub) sub.textContent = next.title || next.type || 'D-day 확인하기';
+      });
+
+      // 재학생 화면 상단의 전용 카드도 채운다
+      if (ddayCard) {
+        const fmt = iso => { const [, m, d] = iso.split('-'); return `${+m}월 ${+d}일`; };
+        const sameDay = (next.endDate || next.startDate) === next.startDate;
+        ddayCard.querySelector('#ddayTitle').textContent = next.title || next.type || '';
+        ddayCard.querySelector('#ddayDate').textContent =
+          fmt(next.startDate) + (sameDay ? '' : ' ~ ' + fmt(next.endDate));
+        ddayCard.querySelector('#ddayNum').textContent = label;
+        ddayCard.dataset.filled = '1';
+        // 메뉴 표시가 이미 끝난 뒤에 자료가 도착할 수 있다 → 재학생이면 여기서 켠다
+        if (document.getElementById('menuStudent')?.style.display !== 'none') ddayCard.classList.add('on');
+        if (window.refreshTodo) window.refreshTodo();
+      }
+    } catch(e) { /* 실패해도 카드는 그대로 노출 */ }
+  })();
+</script>
+
+<!-- 알림 종 위젯 -->
+<script type="module" src="./js/notification-bell.js"></script>
+</body>
+</html>

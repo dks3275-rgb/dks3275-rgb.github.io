@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AU 보강 과제</title>
+<script src="js/back-nav.js"></script>
+<script src="device-check.js" data-auto-block></script>
+<script src="dark-mode.js"></script>
+<meta name="theme-color" content="#1F2D4A" />
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root {
+    --tk-bg: #F2F4F6; --tk-surface: #FFFFFF; --tk-surface-alt: #F9FAFB;
+    --tk-text: #191F28; --tk-text-sub: #4E5968; --tk-text-muted: #8B95A1;
+    --tk-border: #E5E8EB; --tk-border-strong: #D1D6DB;
+    --tk-primary: #1A6FB3; --tk-primary-dark: #15537F; --tk-primary-soft: #E9F1F8;
+    --tk-success: #2F7D5B; --tk-warning: #8A6A24; --tk-danger: #F04452;
+    --au-blue: #1A6FB3; --ink-navy: #1F2D4A;
+    --tk-radius: 10px; --tk-radius-lg: 12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;
+         background:var(--tk-bg); color:var(--tk-text); -webkit-text-size-adjust:100%; }
+  .header { background:var(--ink-navy); padding:13px 16px; display:flex; align-items:center; gap:11px; }
+  .header .au-logo { height:20px; width:auto; margin-left:2px; }
+  .header h1 { color:#fff; font-size:16px; font-weight:700; letter-spacing:-0.4px; }
+  .home-btn { background:var(--tk-bg); color:var(--tk-text); width:36px; height:36px; border-radius:10px;
+              font-size:18px; display:flex; align-items:center; justify-content:center;
+              text-decoration:none; flex-shrink:0; font-weight:600; }
+  .container { max-width:700px; margin:0 auto; padding:20px 16px 48px; }
+  .card { background:var(--tk-surface); border:1px solid var(--tk-border);
+          border-radius:var(--tk-radius-lg); padding:18px 16px; margin-bottom:14px; }
+  .card-title { font-size:16px; font-weight:700; letter-spacing:-0.4px; margin-bottom:12px; }
+  .hint { background:var(--tk-surface-alt); border-radius:var(--tk-radius); padding:12px 14px;
+          font-size:13px; color:var(--tk-text-sub); line-height:1.65; margin-bottom:14px; }
+  label.fl { display:block; font-size:12.5px; font-weight:600; color:var(--tk-text-sub); margin:12px 0 6px; }
+  .fi { width:100%; padding:12px 13px; border:1px solid var(--tk-border); border-radius:var(--tk-radius);
+        font-family:inherit; font-size:14px; color:var(--tk-text); background:var(--tk-surface); }
+  .fi:focus { outline:none; border-color:var(--tk-primary); }
+  textarea.fi { min-height:130px; resize:vertical; line-height:1.7; }
+  .btn { background:var(--tk-primary); color:#fff; border:none; border-radius:var(--tk-radius);
+         padding:13px 20px; font-family:inherit; font-size:14.5px; font-weight:700; cursor:pointer;
+         letter-spacing:-0.3px; }
+  .btn:hover { background:var(--tk-primary-dark); }
+  .btn:disabled { background:var(--tk-border-strong); cursor:not-allowed; }
+  .btn.gray { background:var(--tk-surface); color:var(--tk-text-sub); border:1px solid var(--tk-border); }
+  .btn.gray:hover { background:var(--tk-bg); }
+  .btn.wide { width:100%; }
+  .row { display:flex; gap:9px; flex-wrap:wrap; margin-top:14px; }
+  .row .btn { flex:1; min-width:130px; }
+  /* 아코디언 */
+  .acc { border:1px solid var(--tk-border); border-radius:var(--tk-radius); margin-bottom:8px; overflow:hidden; }
+  .acc > summary { padding:13px 14px; font-size:14px; font-weight:600; cursor:pointer;
+                   background:var(--tk-surface-alt); list-style:none; }
+  .acc > summary::-webkit-details-marker { display:none; }
+  .acc > summary::after { content:'⌄'; float:right; color:var(--tk-text-muted); }
+  .acc[open] > summary::after { content:'⌃'; }
+  .acc .body { padding:14px; font-size:13.5px; line-height:1.75; color:var(--tk-text-sub);
+               border-top:1px solid var(--tk-border); white-space:pre-line; }
+  /* 진행바 */
+  .pbar { height:6px; background:var(--tk-border); border-radius:99px; overflow:hidden; margin-bottom:6px; }
+  .pbar > i { display:block; height:100%; background:var(--tk-primary); transition:width .25s; }
+  .pnum { font-size:12px; color:var(--tk-text-muted); margin-bottom:14px; }
+  /* 선지 */
+  .opt { display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left;
+         padding:14px; margin-bottom:8px; border:1.5px solid var(--tk-border);
+         border-radius:var(--tk-radius); background:var(--tk-surface); cursor:pointer;
+         font-family:inherit; font-size:14px; line-height:1.55; color:var(--tk-text); }
+  .opt:hover { border-color:var(--tk-border-strong); }
+  .opt.sel { border-color:var(--tk-primary); background:var(--tk-primary-soft); font-weight:600; }
+  .opt .no { flex-shrink:0; width:22px; height:22px; border-radius:50%; background:var(--tk-bg);
+             color:var(--tk-text-sub); font-size:12px; font-weight:700;
+             display:flex; align-items:center; justify-content:center; }
+  .opt.sel .no { background:var(--tk-primary); color:#fff; }
+  .qtext { font-size:15.5px; font-weight:700; line-height:1.6; margin-bottom:14px; letter-spacing:-0.3px; }
+  .unit { display:inline-block; font-size:11px; color:var(--tk-success); background:#E9F2EC;
+          padding:3px 8px; border-radius:5px; margin-bottom:10px; }
+  /* 검토 그리드 */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:7px; margin:12px 0; }
+  .gq { aspect-ratio:1; border:1.5px solid var(--tk-border); border-radius:8px; background:var(--tk-surface);
+        font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--tk-text-sub); }
+  .gq.done { border-color:var(--tk-primary); background:var(--tk-primary-soft); color:var(--tk-primary); }
+  .gq.miss { border-color:var(--tk-danger); color:var(--tk-danger); }
+  /* 결과 */
+  .score { text-align:center; padding:26px 16px; border-radius:var(--tk-radius-lg); margin-bottom:14px; }
+  .score.pass { background:#E9F2EC; } .score.fail { background:#FBECEA; }
+  .score .n { font-size:44px; font-weight:800; letter-spacing:-1.5px; }
+  .score.pass .n { color:var(--tk-success); } .score.fail .n { color:#B4453C; }
+  .score .t { font-size:14px; font-weight:700; margin-top:4px; }
+  .score .s { font-size:12.5px; color:var(--tk-text-sub); margin-top:6px; }
+  .rv { border:1px solid var(--tk-border); border-radius:var(--tk-radius); padding:13px; margin-bottom:9px; }
+  .rv.wrong { border-color:#F0C9C4; background:#FFF9F8; }
+  .rv .ans { font-size:12.5px; margin-top:8px; }
+  .rv .ok { color:var(--tk-success); font-weight:600; }
+  .rv .no2 { color:#B4453C; font-weight:600; }
+  .rv .exp { font-size:12.5px; color:var(--tk-text-sub); background:var(--tk-surface-alt);
+             border-radius:8px; padding:10px 12px; margin-top:9px; line-height:1.7; }
+  .cnt { font-size:12px; color:var(--tk-text-muted); text-align:right; margin-top:5px; }
+  .cnt.bad { color:var(--tk-danger); font-weight:600; }
+  /* 이수증 */
+  .cert { border:2px solid var(--ink-navy); border-radius:var(--tk-radius-lg); padding:26px 22px;
+          background:#fff; text-align:center; }
+  .cert .ttl { font-size:19px; font-weight:800; letter-spacing:-0.5px; color:var(--ink-navy); }
+  .cert .no3 { font-size:12.5px; color:var(--tk-text-muted); margin-top:5px; letter-spacing:0.5px; }
+  .cert table { width:100%; margin:18px 0; border-collapse:collapse; font-size:13.5px; }
+  .cert td { padding:9px 6px; border-bottom:1px solid var(--tk-border); text-align:left; }
+  .cert td:first-child { color:var(--tk-text-muted); width:38%; }
+  .cert .sign { font-size:13px; color:var(--tk-text-sub); margin-top:14px; line-height:1.8; }
+  @media print {
+    body { background:#fff; }
+    .header, .noprint { display:none !important; }
+    .cert { border:2px solid #1F2D4A; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="index.html" class="home-btn" aria-label="홈으로">←</a>
+  <img class="au-logo" src="assets/logo-au-white.png" alt="안산대학교" width="613" height="128">
+  <h1>보강 과제</h1>
+</div>
+
+<div class="container">
+  <!-- 1. 응시자 정보 -->
+  <section id="vInfo">
+    <div class="card">
+      <div class="card-title">보강 수업 안내</div>
+      <div class="hint">
+        결석·지각·OFF-JT 미이수로 모자란 훈련시간을 채우기 위한 보강입니다.<br>
+        <b>평가 20문항 · 80점 이상 합격</b> — 떨어지면 해설을 보고 다시 볼 수 있습니다.<br>
+        합격한 뒤 <b>과제 3항목</b>을 작성하면 끝납니다.
+      </div>
+      <div class="hint" style="background:#FFF8E8;color:#6B5411;">
+        ⚠️ <b>이름과 학습기업만 적습니다.</b> 학번·연락처 같은 다른 정보는 받지 않습니다.
+      </div>
+      <label class="fl">학습기업</label>
+      <select class="fi" id="iFirm"><option value="">불러오는 중...</option></select>
+      <label class="fl">이름</label>
+      <input class="fi" id="iName" placeholder="본인 이름" maxlength="20" autocomplete="off">
+      <div class="row"><button class="btn wide" id="bStart" onclick="enter()">보강 시작하기</button></div>
+    </div>
+  </section>
+
+  <!-- 1-2. 진행 현황 — 두 과정을 따로 하고, 둘 다 끝나야 이수증이 나온다 -->
+  <section id="vHome" style="display:none;">
+    <div class="card">
+      <div class="card-title" id="homeWho"></div>
+      <div class="hint">
+        <b>성취도 평가</b>와 <b>보강 과제</b>를 <b>둘 다</b> 마쳐야 보강이 이수됩니다.<br>
+        순서는 상관없고, 중간에 창을 닫아도 같은 기기·같은 이름이면 이어서 할 수 있습니다.
+      </div>
+      <div id="homeCards"></div>
+      <button class="btn wide" id="bCert" onclick="showCert()" style="margin-top:6px;" disabled>
+        보강 이수증 발급</button>
+      <div id="certHint" style="font-size:12.5px;color:var(--tk-text-muted);margin-top:8px;line-height:1.6;"></div>
+      <div class="row">
+        <button class="btn gray" onclick="switchUser()" style="font-size:12.5px;">다른 사람이 하기</button>
+        <button class="btn gray" id="bReset" onclick="resetProgress()"
+                style="font-size:12.5px;">진행 내용 지우기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 핵심 정리 -->
+  <section id="vNotes" style="display:none;">
+    <div class="card">
+      <div class="card-title">핵심 정리</div>
+      <div class="hint">응시 전에 한 번 훑어보세요. <b>응시가 시작되면 이 화면은 볼 수 없습니다.</b></div>
+      <div id="notes"></div>
+      <div class="row">
+        <button class="btn gray" onclick="go('vHome')">← 진행 현황</button>
+        <button class="btn" onclick="startQuiz()">평가 응시하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 응시 -->
+  <section id="vQuiz" style="display:none;">
+    <div class="card">
+      <div class="pbar"><i id="pb" style="width:0%"></i></div>
+      <div class="pnum" id="pn"></div>
+      <div class="unit" id="qUnit"></div>
+      <div class="qtext" id="qText"></div>
+      <div id="qOpts"></div>
+      <div class="row">
+        <button class="btn gray" id="bPrev" onclick="move(-1)">← 이전</button>
+        <button class="btn" id="bNext" onclick="move(1)">다음 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 제출 전 검토 -->
+  <section id="vReview" style="display:none;">
+    <div class="card">
+      <div class="card-title">제출 전 확인</div>
+      <div class="hint" id="rvHint"></div>
+      <div class="grid" id="rvGrid"></div>
+      <div class="row">
+        <button class="btn gray" onclick="go('vQuiz')">← 계속 풀기</button>
+        <button class="btn" onclick="submitQuiz()">제출하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 결과 -->
+  <section id="vResult" style="display:none;">
+    <div id="scoreBox"></div>
+    <div class="hint" id="saveMsg">센터로 보내는 중...</div>
+    <div class="card">
+      <div class="card-title">문항별 확인</div>
+      <div id="rvList"></div>
+    </div>
+    <div class="row noprint" id="resBtns"></div>
+  </section>
+
+  <!-- 6. 이수증 -->
+  <section id="vCert" style="display:none;">
+    <div class="card"><div id="certBox"></div></div>
+    <div class="row noprint">
+      <button class="btn gray" onclick="go('vHome')">← 진행 현황</button>
+      <button class="btn" onclick="window.print()">인쇄 · PDF 저장</button>
+    </div>
+  </section>
+
+  <!-- 7. 과제 -->
+  <section id="vTask" style="display:none;">
+    <div class="card">
+      <div class="card-title">보강 과제</div>
+      <div class="hint">
+        세 항목 모두 <b>300자 이상</b> 써야 제출할 수 있습니다 (공백 제외).<br>
+        쓰는 중에 자동으로 저장되니 나중에 이어서 쓰셔도 됩니다.
+      </div>
+      <div id="taskFields"></div>
+      <div class="cnt" id="taskWarn" style="text-align:left;"></div>
+      <div class="row">
+        <button class="btn gray" onclick="go('vHome')">← 진행 현황</button>
+        <button class="btn gray" onclick="copyTask()">내용 복사</button>
+        <button class="btn" id="bTask" onclick="finishTask()" disabled>작성 완료 처리</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. 제출본 -->
+  <section id="vDone" style="display:none;">
+    <div class="card">
+      <div class="card-title">제출본</div>
+      <div class="hint" id="doneMsg">센터로 보내는 중...</div>
+      <div class="hint">종이로도 내야 한다면 아래 내용을 <b>복사하거나 인쇄</b>해서 전담자에게 전해주세요.</div>
+      <div id="doneBox" style="font-size:13px;line-height:1.8;white-space:pre-line;
+           background:var(--tk-surface-alt);border-radius:10px;padding:14px;"></div>
+      <div class="row noprint">
+        <button class="btn gray" onclick="renderHome();go('vHome')">← 진행 현황</button>
+        <button class="btn gray" onclick="copyDone()">복사</button>
+        <button class="btn gray" onclick="window.print()">인쇄 · PDF</button>
+        <button class="btn" onclick="location.href='index.html'">홈으로</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   보강 과제 — 1단계(임시)
+   ──────────────────────────────────────────────────────────
+   지금은 응시 기록이 서버에 저장되지 않습니다.
+   학생이 결과를 인쇄·복사해서 전담자에게 내는 방식입니다.
+   2단계에서 Firestore 저장·대상자 지정·전담자 확인이 붙습니다.
+
+   ⚠️ 정답이 이 파일 안에 있습니다. 개발자도구로 볼 수 있으므로
+      전담자가 보는 앞에서 치르는 것을 전제로 합니다.
+   ══════════════════════════════════════════════════════════ */
+const BANK = [{"id":"HF-001","unit":"연회 행사 준비","type":"4지선다","q":"연회 행사의 세부 사항을 기록하여 관련 부서에 배부하는 핵심 문서는?","o":["변경 요청서(revise sheet)","연회 행사 지시서(BEO)","재고 조사표","좌석 배치도(table layout)"],"a":2,"e":"BEO(Banquet Event Order)는 고객과 합의된 내용을 담아 직·간접으로 관련된 모든 부서에 배부하는 연회 운영의 기준 문서입니다. 호텔에 따라 group reservation order 등으로도 부릅니다."},{"id":"HF-002","unit":"연회 행사 준비","type":"4지선다","q":"연회 정산의 기준이 되는, 고객과 합의한 인원을 가리키는 말은?","o":["지불 보증 인원(guaranteed)","예약 접수 인원","예상 참석 인원","최종 입장 인원"],"a":1,"e":"식사·음료 정산은 실제 참석 인원이 아니라 고객과 합의된 지불 보증 인원(guaranteed)을 기준으로 합니다. BEO에도 이 인원을 계약 인원으로 적습니다."},{"id":"HF-003","unit":"연회 행사 준비","type":"4지선다","q":"식음료 자재 재고 조사 방법을 바르게 묶은 것은?","o":["선입선출법과 후입선출법","표본 조사법과 전수 조사법","정액법과 정률법","실지 재고 조사법과 계속 기록법"],"a":4,"e":"재고 관리 조사 방법은 직접 세어 확인하는 실지 재고 조사법과, 입출고를 장부에 계속 적는 계속 기록법으로 나뉩니다."},{"id":"HF-004","unit":"연회 행사 준비","type":"OX","q":"일반적으로 재고 관리비는 재고 자산 총액의 약 30% 정도로 본다.","o":["O","X"],"a":1,"e":"맞습니다. 재고 관리비는 재고 자산 총액의 30% 정도로 보며, 소모 분량도 원재료의 30~40%를 차지해 관리가 중요합니다."},{"id":"HF-005","unit":"연회 행사 진행","type":"4지선다","q":"연회 행사 당일 행사장 점검(check function room)은 언제 실시하는가?","o":["행사 10분 전","행사 직후","행사 40분 전","행사 2시간 전"],"a":3,"e":"행사장 점검은 행사 40분 전에 실시하며, 이때 참석 예상 인원을 최종 확인합니다. 현장 인원 교육은 1시간 전, 안내 데스크 배치는 30분 전입니다."},{"id":"HF-006","unit":"연회 행사 진행","type":"4지선다","q":"연회 행사 당일 현장 인원 교육은 언제 실시하는가?","o":["행사 40분 전","행사 3시간 전","행사 30분 전","행사 1시간 전"],"a":4,"e":"현장 인원 교육은 행사 1시간 전에 실시하며 행사 성격, 진행 절차, VIP 참석자 유무, 서비스 요령, 메뉴 등을 전달합니다."},{"id":"HF-007","unit":"연회 행사 진행","type":"4지선다","q":"원탁 테이블 배열 시 의자와 의자 사이에 확보해야 할 간격은?","o":["90cm","30cm","20cm","150cm"],"a":1,"e":"테이블과 테이블 간격은 3.3m 정도, 의자와 의자 사이는 90cm 정도, 양쪽 통로는 60cm 공간을 확보합니다."},{"id":"HF-008","unit":"연회 행사 진행","type":"4지선다","q":"연회장 양쪽 통로에 확보해야 할 공간은?","o":["20cm","200cm","60cm","120cm"],"a":3,"e":"양쪽 통로는 60cm 공간을 확보하도록 합니다."},{"id":"HF-009","unit":"연회 행사 진행","type":"4지선다","q":"고객 불평 처리 절차의 첫 단계로 가장 알맞은 것은?","o":["원인을 먼저 설명한다","즉시 책임자에게 넘긴다","보상 금액을 먼저 제시한다","고객의 지적과 불평 내용을 끝까지 경청한다"],"a":4,"e":"불평 처리의 첫 단계는 고객의 지적·불평 내용을 잘 듣는 자세입니다. 다음으로 원인을 구분하고, 최종 단계에서 고객이 만족하도록 마무리합니다."},{"id":"HF-010","unit":"식음료 고객 관리","type":"4지선다","q":"식음료 고객 정보를 수집할 때 반드시 선행해야 하는 절차는?","o":["우선 수집한 뒤 사후 통지한다","연령대만 확인하면 동의는 생략한다","수집·이용 목적을 알리고 동의를 받는다","담당 지배인의 구두 승인만 받는다"],"a":3,"e":"「개인정보 보호법」에 따라 개인을 알아볼 수 있는 정보는 반드시 수집·이용 목적을 고객에게 알리고 동의를 받아야 합니다."},{"id":"HF-011","unit":"식음료 고객 관리","type":"OX","q":"고객에게 100% 잘못이 있는 경우에는 그 사실을 분명히 지적하여 바로잡는 것이 올바른 불평 처리 방법이다.","o":["O","X"],"a":2,"e":"아닙니다. 고객 자신에게 전적으로 잘못이 있더라도 정해진 요령에 따라 처리해 나가야 하며, 감정적 표현과 감정의 노출은 피해야 합니다."},{"id":"HF-012","unit":"식음료 고객 관리","type":"4지선다","q":"고객 불평 처리 시 담당자가 지켜야 할 태도로 옳지 않은 것은?","o":["불평의 원인을 반드시 파악한다","일보 후퇴하여 냉정하게 검토한다","고객의 만족 여부를 끝까지 확인한다","감정을 그대로 드러내 맞대응한다"],"a":4,"e":"감정적 표현과 감정의 노출은 피하고 일보 후퇴하여 냉정하게 검토해야 합니다. 공감은 표현하되 감정적으로 반응해서는 안 됩니다."},{"id":"HF-013","unit":"식음료 고객 관리","type":"4지선다","q":"식음료 고객 정보를 수집하는 단계로 알맞은 것은?","o":["도착 단계와 이용 단계에서만","예약 단계에서 한 번에","이용 전 단계 → 도착 단계 → 이용 단계 → 이용 후 단계","이용 후 단계에서만"],"a":3,"e":"고객 정보는 이용 전 단계, 도착 단계, 이용 단계, 이용 후 단계를 통해 단계적으로 수집합니다. 한 번에 많은 정보를 수집하기는 어렵습니다."},{"id":"HF-014","unit":"위생 관리","type":"4지선다","q":"세계보건기구(WHO)가 정의한 식품 위생의 범위로 가장 알맞은 것은?","o":["섭취 직전 단계에 한정","재배·생산 또는 제조부터 사람이 섭취할 때까지 모든 단계","조리 단계에 한정","판매 단계에 한정"],"a":2,"e":"WHO 환경위생전문위원회는 식품 위생을 \"식품의 재배, 생산 또는 제조로부터 최종적으로 사람에게 섭취될 때까지의 모든 단계에서 안전성·건전성·건강성을 확보하기 위한 모든 수단\"으로 정의했습니다."},{"id":"HF-015","unit":"위생 관리","type":"4지선다","q":"다중이용업소 비상 피난 안내도의 기본 규격은?","o":["규격 제한 없음","A4(210mm×297mm) 이상","A5 이상","B4(257mm×364mm) 이상"],"a":4,"e":"기본은 B4(257mm×364mm) 이상이며, 층별 영업장 면적 또는 해당 층 바닥 면적이 각각 400㎡ 이상인 경우에는 A3(297mm×420mm) 이상이어야 합니다."},{"id":"HF-016","unit":"위생 관리","type":"4지선다","q":"영업장 바닥 면적 합계가 얼마 이하이면 비상 피난 안내도 설치 대상에서 제외되는가?","o":["33㎡ 이하","100㎡ 이하","150㎡ 이하","400㎡ 이하"],"a":1,"e":"영업장으로 사용하는 바닥 면적의 합계가 33㎡ 이하인 경우 등은 설치 대상에서 제외됩니다."},{"id":"HF-017","unit":"위생 관리","type":"4지선다","q":"음료를 먼저 입고된 것부터 먼저 사용하는 재고 관리 방법은?","o":["총평균법","선입선출(FIFO)","개별법","후입선출(LIFO)"],"a":2,"e":"음료는 선입선출(FIFO) 방법으로 관리하며, 음료 특성에 맞게 보관해야 합니다."},{"id":"HF-018","unit":"위생 관리","type":"4지선다","q":"원가가 6,000원인 음료를 목표 원가율 30%로 판매할 때 판매가는?","o":["60,000원","18,000원","20,000원","7,800원"],"a":3,"e":"판매가 = 원가 ÷ 목표 원가율 이므로 6,000원 ÷ 0.3 = 20,000원입니다. 음료 영업장의 원가율은 보통 20~40% 수준입니다."},{"id":"HF-019","unit":"웨딩 행사 준비","type":"4지선다","q":"신부 대기실은 보통 언제부터 사용하는가?","o":["결혼식 직전 5분 전","결혼식 시작 1시간~30분 전","결혼식 종료 후","결혼식 3시간 전"],"a":2,"e":"웨딩 시작 1시간~30분 전부터 신부가 웨딩드레스를 입고 대기실에서 하객을 맞이하며, 웨딩이 종료되면 사용을 마칩니다."},{"id":"HF-020","unit":"웨딩 행사 준비","type":"4지선다","q":"웨딩 무대로 사용하는 이동식 무대(movable stage)의 높이 범위는?","o":["높이 제한 없음","최소 40cm ~ 최대 60cm","최소 100cm ~ 최대 150cm","최소 10cm ~ 최대 20cm"],"a":2,"e":"웨딩 무대가 잘 보이도록 최소 40cm에서 최대 60cm까지의 이동식 무대를 설치합니다."},{"id":"HF-021","unit":"웨딩 행사 준비","type":"4지선다","q":"폐백 시 시아버지와 시어머니의 기본 착석 위치는?","o":["시아버지 서쪽, 시어머니 동쪽","두 분 모두 남쪽","시아버지 동쪽, 시어머니 서쪽","정해진 기준이 없다"],"a":3,"e":"폐백 절차의 기본 정석은 시아버지가 동쪽에, 시어머니가 서쪽에 앉는 것입니다."},{"id":"HF-022","unit":"웨딩 행사 준비","type":"4지선다","q":"폐백의 절차를 주관하고 절을 도와주는 사람을 무엇이라 하는가?","o":["주례","사회자","웨딩 플래너","수모"],"a":4,"e":"수모는 폐백 음식을 차리고, 폐백을 드리고 받는 법과 순서를 안내하며 절을 도와주는 사람입니다."},{"id":"HF-023","unit":"연회 행사 정산","type":"4지선다","q":"연회 행사 계약금은 일반적으로 행사 예상 금액의 몇 %가 적당한가?","o":["30%","10%","1%","50%"],"a":2,"e":"계약금은 보통 행사 예상 금액의 10%가 적당하며, 행사 주최의 호텔 신용도에 따라 달라질 수 있습니다."},{"id":"HF-024","unit":"연회 행사 정산","type":"4지선다","q":"최소 지불 보증 인원에 대비해 통상 준비하는 여유분은?","o":["50%","0%","5%","30%"],"a":3,"e":"정산 기준인 최소 지불 보증 인원에 대해 보통 5% 정도의 여유분을 준비합니다."},{"id":"HF-025","unit":"연회 행사 정산","type":"OX","q":"연회 행사 지시서(BEO)에는 행사 내용만 적으며, 결제 방법은 행사가 끝난 뒤 정산 단계에서 정하면 된다.","o":["O","X"],"a":2,"e":"아닙니다. BEO를 작성할 때 반드시 결제 방법도 함께 생각해야 하며, 계약금 접수나 지급 방법을 미리 명확히 해두어야 분쟁을 막을 수 있습니다."},{"id":"HF-026","unit":"연회 행사 정산","type":"4지선다","q":"후불(여신) 거래의 기본 원칙으로 가장 알맞은 것은?","o":["요청이 있으면 모두 승인한다","사전에 행사 성격과 주최자 신용을 파악해 승인 여부를 확인한다","금액이 크면 무조건 승인한다","행사 종료 후에 신용을 확인한다"],"a":2,"e":"행사의 성격이나 주최자의 신용을 파악하여 사전에 후불 요청에 대한 승인 여부를 확인하며, 신용 제공을 제한하는 것이 기본 원칙입니다."},{"id":"HF-027","unit":"출장 연회","type":"4지선다","q":"출장 연회 행사 당일, 현장에 도착해 준비를 시작해야 하는 시점은?","o":["행사 시작 직전","행사 시작 30분 전","행사 시작 1시간 전","행사 시작 3시간 전"],"a":4,"e":"출장 연회는 행사 당일 시작 3시간 전에 도착하여 준비할 수 있도록 계획해야 합니다."},{"id":"HF-028","unit":"출장 연회","type":"4지선다","q":"출장 연회에서 기물은 세팅 수량보다 어느 정도 여분으로 준비하는가?","o":["여분 없이 정확히","약 50%","약 10%","약 1%"],"a":3,"e":"기물 파손이나 참석 인원 변동에 대비해 세팅 수량보다 10% 정도 여분으로 준비합니다."},{"id":"HF-029","unit":"출장 연회","type":"4지선다","q":"출장 연회의 식음료 자재는 계약 인원 대비 어느 정도 여유 있게 준비하는가?","o":["50~60%","여유 없이","10~20%","1~2%"],"a":3,"e":"식음료 자재는 보통 계약 인원의 10~20% 정도 여유 있도록 준비합니다."},{"id":"HF-030","unit":"출장 연회","type":"OX","q":"출장 연회는 행사 도중 기물이나 식음료, 직원을 추가하기 어렵기 때문에 계획 단계에서의 점검이 특히 중요하다.","o":["O","X"],"a":1,"e":"맞습니다. 출장 연회는 행사 중 추가 조달이 어려우므로 계획 단계에서 빠진 장비가 없는지 반드시 다시 확인해야 합니다."},{"id":"HF-031","unit":"식음료 업장 운영","type":"4지선다","q":"영업 전 시설물 점검표로 작동 상태를 확인해야 하는 것으로 묶인 것은?","o":["거래처 계약서와 발주서","직원 급여대장과 근무표","조명·BGM·제빙기·커피머신·냉장고·와인셀러·환풍기·POS","고객 명단과 매출 보고서"],"a":3,"e":"영업 전에는 시설물 점검표에 따라 조명, BGM(음향), 전화, 제빙기, 커피 머신, 냉장고, 와인셀러, 환풍기, POS 등의 작동 상태를 확인합니다. 출입문 잠금 장치와 화장실·부수 공간도 함께 봅니다."},{"id":"HF-032","unit":"식음료 업장 운영","type":"4지선다","q":"영업에 필요한 기물·메뉴·소모품을 모아 두는 곳을 무엇이라 하는가?","o":["서비스 스테이션","팬트리 캐비닛","로그 북","예약 장부"],"a":1,"e":"서비스 스테이션은 영업에 필요한 모든 준비물(기물, 메뉴, 소모품 등)을 보관하는 곳입니다."},{"id":"HF-033","unit":"식음료 업장 운영","type":"4지선다","q":"레스토랑 영업장에서 근무 조 사이의 의사 전달 수단으로 쓰이며, 회의 내용과 일별·월별 사항을 기록하는 것은?","o":["수정 계산서","시설물 점검표","매출 마감 보고서","로그 북"],"a":4,"e":"로그 북은 영업장의 의사 전달 수단으로, 회의 내용과 월별·일별 기록을 남깁니다. 출근하면 전날 근무 조가 작성해 둔 로그 북을 먼저 확인합니다."},{"id":"HF-034","unit":"식음료 업장 운영","type":"4지선다","q":"유제품의 냉장 저장 조건으로 알맞은 것은?","o":["-18℃ 이하","상온 보관","0~10℃","15~20℃"],"a":3,"e":"유제품류는 0~10℃의 저장 조건을 유지하며 냉장 보관합니다. 발효유 중 냉동 제품은 -15℃ 이하, 가공 치즈 중 냉동 제품은 -18℃ 이하입니다."},{"id":"HF-035","unit":"식음료 업장 운영","type":"OX","q":"운영자금(House Fund)은 영업 시작 30분 전까지 제너럴 캐셔에게 미리 받아 둔다.","o":["O","X"],"a":1,"e":"맞습니다. 영업 전에 경리부(재경부)의 제너럴 캐셔에게 운영자금을 영업시간 30분 전까지 미리 받아 둡니다. 마감 때는 본인에게 할당된 운영자금이 맞는지 반드시 점검합니다."}];
+const PICK = 20, PASS = 80, MIN_CHARS = 300;
+const FB = { apiKey:"AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain:"au-ilhaksub.firebaseapp.com",
+             projectId:"au-ilhaksub", storageBucket:"au-ilhaksub.firebasestorage.app",
+             messagingSenderId:"407960160823", appId:"1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+
+const NOTES = [
+  ['연회 행사 준비·진행',
+   '· 연회 행사 지시서(BEO) — 고객과 합의한 내용을 적어 관련 부서에 모두 배부하는 기준 문서\n· 정산 기준은 실제 참석 인원이 아니라 지불 보증 인원(guaranteed)\n· 재고 조사 — 실지 재고 조사법과 계속 기록법. 재고 관리비는 재고 자산의 30% 정도\n· 당일 시간표 — 현장 인원 교육 1시간 전 / 행사장 점검 40분 전 / 안내 데스크 30분 전\n· 배치 — 의자 사이 90cm, 양쪽 통로 60cm, 테이블 사이 3.3m\n· 불평 처리 — 끝까지 듣기 → 원인 파악 → 만족 확인'],
+  ['웨딩 · 출장 연회',
+   '· 신부 대기실은 예식 1시간~30분 전부터 사용\n· 이동식 무대 높이 40~60cm\n· 폐백 — 시아버지 동쪽, 시어머니 서쪽. 절차를 돕는 사람은 수모\n· 출장연회는 행사 3시간 전 도착\n· 기물은 세팅 수량보다 10% 여유, 식음료 자재는 계약 인원의 10~20% 여유\n· 출장연회는 도중에 추가가 어려우니 계획 단계 점검이 핵심'],
+  ['연회 행사 정산',
+   '· 계약금은 행사 예상 금액의 10%\n· 최소 지불 보증 인원 대비 5% 여유분 준비\n· BEO 작성 시 결제 방법까지 함께 정한다\n· 후불(여신)은 행사 성격·주최자 신용을 먼저 확인하고 승인'],
+  ['위생 관리',
+   '· 식품위생(WHO) — 재배·생산부터 섭취까지 모든 단계의 안전성 확보\n· 비상 피난 안내도 B4(257×364) 이상, 400㎡ 이상이면 A3. 33㎡ 이하는 제외\n· 음료는 선입선출(FIFO)\n· 원가율 20~40% · 판매가 = 원가 ÷ 목표 원가율 (6,000원 ÷ 0.3 = 20,000원)'],
+  ['식음료 업장 운영',
+   '· 영업 전 시설물 점검 — 출입문 잠금장치, 조명·BGM·전화·제빙기·커피머신·냉장고·와인셀러·환풍기·POS, 화장실·부수공간\n· 서비스 스테이션 — 기물·메뉴·소모품 등 영업 준비물을 모아 두는 곳\n· 로그 북 — 근무 조 사이의 의사 전달 수단. 출근하면 전날 것을 먼저 확인\n· 유제품 냉장 0~10℃ (발효유 냉동 -15℃ 이하, 가공 치즈 냉동 -18℃ 이하)\n· 유통기한은 식품 회사가 자율 설정. 지난 제품은 유통·판매 금지\n· 운영자금(House Fund)은 영업 30분 전까지 제너럴 캐셔에게 수령, 마감 때 재확인\n· 예약 장부 — 일시·인원(어른/아이 구분)·특이사항을 반드시 확인'],
+  ['식음료 고객 관리',
+   '· 고객정보는 수집·이용 목적을 알리고 동의를 받은 뒤 수집 (개인정보 보호법)\n· 정보 수집은 이용 전 → 도착 → 이용 → 이용 후 단계로 나눠서\n· 불평 처리 — 원인을 반드시 파악하고, 감정 노출은 피한다\n· 고객에게 잘못이 있어도 정해진 요령대로 처리한다']
+];
+
+const TASKS = [
+  ['① 위생·안전 상황 판단',
+   '아래 세 상황을 읽고, 각각 무엇이 문제인지 · 근거가 되는 기준 · 즉시 할 조치를 적어 주세요.\n\n  (1) 조리한 음식을 상온에 2시간 두었다가 내려 함\n  (2) 육류를 썬 도마를 헹구기만 하고 채소를 썲\n  (3) 냉장고 온도계가 14℃를 가리킴\n\n※ 세 상황을 모두 다뤄야 합니다.'],
+  ['② 고객 불평 응대 스크립트',
+   '아래 두 상황에 대해 실제로 할 말을 그대로 적어 주세요.\n\n  (1) 창가 좌석으로 예약했는데 홀 중앙 자리로 안내됨\n  (2) 음식에서 이물이 나왔다고 함\n\n각 상황마다 다섯 단계로 나눠 씁니다.\n  경청 → 사과 → 사실 확인 → 해결 제시 → 보고'],
+  ['③ 연회 행사 지시서(BEO) 작성',
+   '아래 조건으로 연회 행사 지시서(BEO)를 작성해 주세요.\n\n[조건]\n  · 주최: (주)한빛전자 총무팀 / 담당 김지훈 과장 / 010-1234-5678\n  · 행사: 2026년 송년회 (만찬 · 양식 정식)\n  · 일시: 12월 20일(일) 18:00 착석 ~ 21:00 종료\n  · 장소: 그랜드볼룸\n  · 지불 보증 인원: 80명\n  · 1인 단가: 60,000원 (부가세·봉사료 별도)\n  · 계약금: 예상 금액의 10% 를 이미 받음\n  · 고객 요청: 축사용 마이크, 사진 촬영, 케이크\n\n교재의 네 부문을 모두 채웁니다.\n\n  ① 행사 기본 — 발행 고유번호 / 개최 일시 / 연회장 명칭 /\n     행사 성격·연회 형태 / 주최자·담당자·비상 연락처\n\n  ② 인원·메뉴·배치 — 지불 보증 인원 / 식사 구분별 메뉴 /\n     테이블 배치 / 무대·포디엄 설치 여부\n\n  ③ 기자재 — 마이크 종류별 수량 / 조명·음향 /\n     꽃 장식·사진·케이크 등 고객 요청 사항\n\n  ④ 정산 — 1인 단가(부가세·봉사료 포함 여부 반드시 명기) /\n     정산 기준 인원 / 직불·후불 구분 / 이미 받은 계약금 금액\n\n※ 총액과 계약금은 숫자로 계산해서 적어 주세요.']
+];
+// ⚠️ 예전에는 ③번이 '취약 부분 보완 계획'이라 평가를 봤는지에 따라 안내문을 바꿨다.
+//    지금 ③번은 BEO 작성이라 평가와 무관하다. 그래서 분기를 없앴다.
+//    (그 분기가 남아 있던 탓에 평가 전에는 BEO 지문 대신 옛 안내문이 보였다)
+
+let me = { firm:'', name:'' };
+let qs = [], ans = [], cur = 0, attempt = 0, last = null;
+const $ = id => document.getElementById(id);
+const VIEWS = ['vInfo','vHome','vNotes','vQuiz','vReview','vResult','vCert','vTask','vDone'];
+function go(v) { VIEWS.forEach(x => $(x).style.display = x === v ? '' : 'none'); window.scrollTo(0,0); }
+function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shuffle(a) { for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ── Firestore 연결 (한 번만) ── */
+let _db = null;
+async function db() {
+  if (_db) return _db;
+  const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+  const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+  const app = getApps().length ? getApps()[0] : initializeApp(FB);
+  _db = getFirestore(app);
+  return _db;
+}
+
+/* ── 기록 보내기 ──
+   보안규칙상 학생은 '제출'만 할 수 있다. 낸 것을 읽거나 고치지는 못한다.
+   ⚠️ 저장이 실패해도 응시·과제 작성은 절대 막지 않는다.
+      인터넷이 끊겨도 화면에서 인쇄해 제출할 수 있어야 하기 때문이다. */
+async function saveRecord(data, tag) {
+  const badge = $(tag);
+  try {
+    const { collection, addDoc, serverTimestamp } =
+      await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    await addDoc(collection(await db(), 'makeupRecords'), {
+      firm: me.firm, name: me.name, track: '호텔식음료서비스_L3',
+      ...data, createdAt: serverTimestamp()
+    });
+    if (badge) badge.innerHTML = '<span style="color:var(--tk-success)">✅ 센터에 제출되었습니다</span>';
+    return true;
+  } catch (e) {
+    if (badge) badge.innerHTML =
+      '<span style="color:var(--tk-danger)">⚠️ 센터로 보내지 못했습니다 — 아래 내용을 인쇄하거나 복사해서 전담자에게 전해주세요</span>';
+    return false;
+  }
+}
+
+/* ── 학습기업 목록 — 센터가 관리하는 목록을 그대로 쓴다 ── */
+async function loadFirms() {
+  const sel = $('iFirm');
+  try {
+    const { collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    const snap = await getDocs(collection(await db(), 'companies'));
+    const names = snap.docs.map(d => d.data().name).filter(Boolean)
+                      .sort((a,b) => a.localeCompare(b,'ko'));
+    sel.innerHTML = '<option value="">학습기업을 선택하세요</option>' +
+      names.map(n => `<option>${esc(n)}</option>`).join('') +
+      '<option value="__etc">목록에 없음 (직접 입력)</option>';
+  } catch (e) {
+    // 목록을 못 불러와도 보강은 진행할 수 있어야 한다
+    sel.innerHTML = '<option value="">기업 목록을 불러오지 못했어요</option><option value="__etc">직접 입력</option>';
+  }
+  sel.onchange = () => {
+    if (sel.value === '__etc') {
+      const v = prompt('학습기업 이름을 적어주세요');
+      if (v && v.trim()) { const o=document.createElement('option'); o.textContent=v.trim(); o.selected=true; sel.insertBefore(o, sel.lastChild); }
+      else sel.value = '';
+    }
+  };
+}
+
+/* ── 진행 상태 ──
+   평가와 과제는 서로 독립이고, 둘 다 끝나야 이수증이 나온다.
+   중간에 창을 닫아도 이어서 할 수 있도록 기기에 저장해 둔다.
+   ⚠️ 기기에 저장되는 값이라 마음먹으면 고칠 수 있다.
+      실제 확인은 센터로 들어온 기록(makeupRecords)으로 한다. */
+let prog = { quiz: null, task: null };
+/* 저장 열쇠는 띄어쓰기를 지우고 만든다.
+   "김 민서" 와 "김민서" 를 다른 사람으로 보면 진행 내용이 둘로 갈린다. */
+const slug = s => String(s || '').replace(/\s+/g, '');
+const uid = () => slug(me.firm) + '|' + slug(me.name);
+const pkey = () => 'mkProg_' + uid();
+function loadProg() {
+  try { prog = JSON.parse(localStorage.getItem(pkey()) || 'null')
+               || { quiz: null, task: null }; }
+  catch (_) { prog = { quiz: null, task: null }; }
+}
+function saveProg() { try { localStorage.setItem(pkey(), JSON.stringify(prog)); } catch (_) {} }
+
+function enter() {
+  const firm = $('iFirm').value, name = $('iName').value.trim();
+  if (!firm || firm === '__etc') { alert('학습기업을 선택해주세요.'); return; }
+  if (name.length < 2) { alert('이름을 적어주세요.'); return; }
+  me = { firm, name };
+  // 다음에 들어왔을 때 다시 입력하지 않도록 기억해 둔다
+  try { localStorage.setItem('mkLastMe', JSON.stringify(me)); } catch (_) {}
+  loadProg();
+  if (prog.quiz) { attempt = prog.quiz.attempt || 1; }
+  $('notes').innerHTML = NOTES.map(([t,b]) =>
+    `<details class="acc"><summary>${esc(t)}</summary><div class="body">${esc(b)}</div></details>`).join('');
+  renderHome();
+  go('vHome');
+}
+
+function renderHome() {
+  $('homeWho').textContent = `${me.name} · ${me.firm}`;
+  const q = prog.quiz, t = prog.task;
+  const card = (icon, title, state, color, desc, btn, fn) => `
+    <div style="border:1px solid var(--tk-border);border-radius:var(--tk-radius);
+                padding:15px 14px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
+        <b style="font-size:15px;">${icon} ${title}</b>
+        <span style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;
+                     background:${color[0]};color:${color[1]};">${state}</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--tk-text-sub);margin-bottom:11px;">${desc}</div>
+      <button class="btn ${fn === 'done' ? 'gray' : ''}" style="width:100%;padding:11px;"
+              onclick="${fn}">${btn}</button>
+    </div>`;
+
+  let html = '';
+  if (!q) html += card('📝', '성취도 평가', '미응시', ['var(--tk-bg)','var(--tk-text-sub)'],
+      `${PICK}문항 · ${PASS}점 이상 합격`, '평가 응시하기', "go('vNotes')");
+  else if (!q.passed) html += card('📝', '성취도 평가', `불합격 · ${q.score}점`, ['#FBECEA','#B4453C'],
+      `${q.attempt}회 응시 · ${PASS}점 이상이어야 합격입니다`, '재시험 응시하기', "go('vNotes')");
+  else html += card('📝', '성취도 평가', `합격 · ${q.score}점`, ['#E9F2EC','#2F7D5B'],
+      `${q.attempt}회 응시 · ${q.correct}/${q.total}문항 정답`, '결과 다시 보기', "reshowResult()");
+
+  if (!t) html += card('✍️', '보강 과제', '미작성', ['var(--tk-bg)','var(--tk-text-sub)'],
+      `서술 3항목 · 항목마다 ${MIN_CHARS}자 이상`, '과제 작성하기', "openTask()");
+  else if (!t.done) html += card('✍️', '보강 과제', '작성 중', ['#F5F0E5','#8A6A24'],
+      `지금까지 ${(t.lengths||[]).join(' / ')}자`, '이어서 작성하기', "openTask()");
+  else html += card('✍️', '보강 과제', '작성 완료', ['#E9F2EC','#2F7D5B'],
+      `${(t.lengths||[]).join(' / ')}자`, '내용 보기 · 고치기', "openTask()");
+
+  $('homeCards').innerHTML = html;
+
+  const ok = !!(q && q.passed) && !!(t && t.done);
+  $('bCert').disabled = !ok;
+  const left = [];
+  if (!(q && q.passed)) left.push('성취도 평가 합격');
+  if (!(t && t.done)) left.push('보강 과제 작성 완료');
+  $('certHint').innerHTML = ok
+    ? '✅ 두 과정을 모두 마쳤습니다. 이수증을 발급받으세요.'
+    : `남은 과정 — <b>${left.join(' · ')}</b>`;
+}
+
+function openTask() { buildTask(); go('vTask'); }
+function reshowResult() {
+  // 창을 닫았다 다시 들어오면 직전 결과 화면은 남아 있지 않다.
+  // 점수는 진행 현황에 보이므로, 그때는 핵심 정리로 보낸다.
+  if (last) { go('vResult'); return; }
+  alert('지난 결과 화면은 창을 닫으면 남지 않습니다.\n점수는 진행 현황에서 확인하실 수 있어요.');
+  go('vNotes');
+}
+
+/* 공용 PC 대비 — 앞사람 기록이 남아 헷갈리지 않게 직접 지울 수 있다 */
+let _resetArmed = false;
+function resetProgress() {
+  const b = $('bReset');
+  if (!_resetArmed) {
+    _resetArmed = true;
+    b.textContent = '한 번 더 누르면 지워집니다';
+    setTimeout(() => { _resetArmed = false; b.textContent = '진행 내용 지우기'; }, 4000);
+    return;
+  }
+  try { localStorage.removeItem(pkey()); localStorage.removeItem(tkey()); } catch (_) {}
+  prog = { quiz: null, task: null }; last = null; attempt = 0;
+  _resetArmed = false; b.textContent = '진행 내용 지우기';
+  renderHome();
+}
+
+/* ── 응시 ── */
+function startQuiz() {
+  attempt++;
+  qs = shuffle(BANK.slice()).slice(0, PICK).map(q => {
+    // 선지도 섞는다. OX 는 O·X 순서를 지킨다.
+    if (q.type === 'OX') return { ...q, oo: q.o.slice(), aa: q.a };
+    const idx = shuffle(q.o.map((_,i) => i));
+    return { ...q, oo: idx.map(i => q.o[i]), aa: idx.indexOf(q.a - 1) + 1 };
+  });
+  ans = new Array(qs.length).fill(null);
+  cur = 0;
+  render();
+  go('vQuiz');
+}
+function render() {
+  const q = qs[cur];
+  $('pb').style.width = ((cur+1)/qs.length*100) + '%';
+  $('pn').textContent = `${cur+1} / ${qs.length}문항 · ${attempt}회차`;
+  $('qUnit').textContent = q.unit;
+  $('qText').textContent = q.q;
+  $('qOpts').innerHTML = q.oo.map((o,i) =>
+    `<button class="opt${ans[cur]===i+1?' sel':''}" onclick="pick(${i+1})">
+       <span class="no">${i+1}</span><span>${esc(o)}</span></button>`).join('');
+  $('bPrev').style.visibility = cur === 0 ? 'hidden' : '';
+  $('bNext').textContent = cur === qs.length-1 ? '검토하기 →' : '다음 →';
+}
+function pick(n) { ans[cur] = n; render(); if (cur < qs.length-1) setTimeout(() => move(1), 180); }
+function move(d) {
+  if (d > 0 && cur === qs.length-1) { review(); return; }
+  cur = Math.max(0, Math.min(qs.length-1, cur + d)); render();
+}
+function review() {
+  const miss = ans.filter(a => a === null).length;
+  $('rvHint').innerHTML = miss
+    ? `아직 <b style="color:var(--tk-danger)">${miss}문항</b>이 비어 있습니다. 비워 두면 오답 처리됩니다.`
+    : '모든 문항에 답하셨습니다.';
+  $('rvGrid').innerHTML = qs.map((_,i) =>
+    `<button class="gq ${ans[i]?'done':'miss'}" onclick="jump(${i})">${i+1}</button>`).join('');
+  go('vReview');
+}
+function jump(i) { cur = i; render(); go('vQuiz'); }
+
+/* ── 채점 ── */
+function grade() {
+  let ok = 0;
+  const detail = qs.map((q,i) => {
+    const correct = ans[i] === q.aa;
+    if (correct) ok++;
+    return { q, mine: ans[i], correct };
+  });
+  return { ok, total: qs.length, score: Math.round(ok / qs.length * 100), detail };
+}
+function submitQuiz() {
+  const r = grade();
+  const passed = r.score >= PASS;
+  last = { ...r, passed, at: new Date() };
+  $('scoreBox').innerHTML =
+    `<div class="score ${passed?'pass':'fail'}">
+       <div class="n">${r.score}점</div>
+       <div class="t">${passed ? '합격입니다' : `불합격 — ${PASS}점 이상이어야 합니다`}</div>
+       <div class="s">${r.total}문항 중 ${r.ok}문항 정답 · ${attempt}회차 응시</div>
+     </div>`;
+  $('rvList').innerHTML = r.detail.map((d,i) => {
+    const mine = d.mine ? `${d.mine}. ${esc(d.q.oo[d.mine-1])}` : '(답하지 않음)';
+    return `<div class="rv${d.correct?'':' wrong'}">
+      <div style="font-size:11.5px;color:var(--tk-text-muted);">${i+1}번 · ${esc(d.q.unit)}</div>
+      <div style="font-weight:600;margin:5px 0;">${esc(d.q.q)}</div>
+      <div class="ans">내 답 — <span class="${d.correct?'ok':'no2'}">${esc(mine)}</span></div>
+      ${d.correct ? '' :
+        `<div class="ans">정답 — <span class="ok">${d.q.aa}. ${esc(d.q.oo[d.q.aa-1])}</span></div>
+         <div class="exp">${esc(d.q.e)}</div>`}
+    </div>`;
+  }).join('');
+  prog.quiz = { passed, score: r.score, attempt, correct: r.ok, total: r.total };
+  saveProg();
+  $('resBtns').innerHTML = passed
+    ? `<button class="btn" onclick="renderHome();go('vHome')">진행 현황으로 →</button>`
+    : `<button class="btn gray" onclick="go('vNotes')">핵심 정리 다시 보기</button>
+       <button class="btn" onclick="startQuiz()">재시험 응시</button>
+       <button class="btn gray" onclick="renderHome();go('vHome')">진행 현황으로</button>`;
+  go('vResult');
+
+  // 틀린 능력단위를 모아 둔다 — 전담자가 어디가 약한지 바로 보게
+  const wrong = {};
+  r.detail.filter(d => !d.correct).forEach(d => { wrong[d.q.unit] = (wrong[d.q.unit] || 0) + 1; });
+  saveRecord({
+    kind: 'attempt',
+    attempt, score: r.score, passed,
+    correct: r.ok, total: r.total,
+    items: r.detail.map(d => ({ id: d.q.id, unit: d.q.unit, ok: d.correct })),
+    wrongUnits: Object.entries(wrong).map(([u, n]) => `${u} ${n}문항`)
+  }, 'saveMsg');
+}
+
+/* ── 이수증 ── */
+function certNo() {
+  const y = new Date().getFullYear();
+  let seq = parseInt(localStorage.getItem('mkSeq') || '0', 10) + 1;
+  localStorage.setItem('mkSeq', String(seq));
+  return `BG-${y}-${String(seq).padStart(4,'0')}`;
+}
+function showCert() {
+  // 버튼이 막혀 있지만, 혹시 다른 경로로 불려도 한 번 더 막는다
+  if (!(prog.quiz && prog.quiz.passed) || !(prog.task && prog.task.done)) {
+    alert('성취도 평가 합격과 보강 과제 작성 완료가 모두 끝나야 발급됩니다.');
+    renderHome(); go('vHome'); return;
+  }
+  if (!prog.certNo) { prog.certNo = certNo(); saveProg(); }
+  const d = new Date();
+  const ds = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+  $('certBox').innerHTML = `
+    <div class="cert">
+      <div class="ttl">보 강 이 수 증</div>
+      <div class="no3">${prog.certNo}</div>
+      <table>
+        <tr><td>성명</td><td><b>${esc(me.name)}</b></td></tr>
+        <tr><td>학습기업</td><td>${esc(me.firm)}</td></tr>
+        <tr><td>훈련종목</td><td>호텔식음료서비스 L3</td></tr>
+        <tr><td>성취도 평가</td><td><b>${prog.quiz.score}점</b> 합격 / ${PASS}점 이상</td></tr>
+        <tr><td>응시 횟수</td><td>${prog.quiz.attempt}회</td></tr>
+        <tr><td>보강 과제</td><td><b>작성 완료</b> (${prog.task.lengths.join(' / ')}자)</td></tr>
+        <tr><td>이수일</td><td>${ds}</td></tr>
+      </table>
+      <div class="sign">위 사람은 보강 평가를 이수하였음을 확인합니다.<br>
+        <b>안산대학교 일학습병행 공동훈련센터</b></div>
+    </div>
+    <div class="hint noprint" style="margin-top:14px;">
+      ⚠️ 이 이수증은 <b>본인이 출력한 확인용</b>입니다. 정식 인정은 전담자 확인 후에 이루어집니다.
+    </div>`;
+  go('vCert');
+}
+
+/* ── 과제 ── */
+const tkey = () => 'mkTask_' + uid();
+function buildTask() {
+  const saved = JSON.parse(localStorage.getItem(tkey()) || '[]');
+  $('taskFields').innerHTML = TASKS.map(([t,g0],i) => {
+    const g = g0;
+    return `
+    <label class="fl">${esc(t)}</label>
+    <div class="hint" style="margin-bottom:7px;white-space:pre-line;">${esc(g)}</div>
+    <textarea class="fi" id="t${i}" oninput="onTask()">${esc(saved[i]||'')}</textarea>
+    <div class="cnt" id="c${i}"></div>`; }).join('');
+  onTask();
+}
+function tlen(s) { return s.replace(/\s/g,'').length; }
+function onTask() {
+  const vals = TASKS.map((_,i) => $('t'+i).value);
+  let allOk = true;
+  vals.forEach((v,i) => {
+    const n = tlen(v), ok = n >= MIN_CHARS;
+    if (!ok) allOk = false;
+    const el = $('c'+i);
+    el.textContent = `${n}자 / ${MIN_CHARS}자`;
+    el.className = 'cnt' + (ok ? '' : ' bad');
+  });
+  localStorage.setItem(tkey(), JSON.stringify(vals));
+  // 작성 중 상태도 진행 현황에 남긴다 (이미 완료 처리했으면 완료를 유지)
+  const wasDone = !!(prog.task && prog.task.done);
+  if (vals.some(v => v.trim())) {
+    prog.task = { done: wasDone, lengths: vals.map(tlen) };
+    saveProg();
+  }
+  $('bTask').disabled = !allOk;
+  $('taskWarn').textContent = allOk ? '' : `※ 글자 수는 공백을 뺀 기준입니다.`;
+}
+function taskText() {
+  const d = last && last.at ? last.at : new Date();
+  return [
+    `[보강 과제 제출본]`,
+    `성명: ${me.name}`,
+    `학습기업: ${me.firm}`,
+    `훈련종목: 호텔식음료서비스 L3`,
+    prog.quiz
+      ? `평가 점수: ${prog.quiz.score}점 (${prog.quiz.attempt}회차) — ${prog.quiz.passed ? '합격' : '불합격'}`
+      : `구분: 과제만 (평가 없음)`,
+    `작성일: ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
+    ``,
+    ...TASKS.map(([t],i) => `${t}\n${$('t'+i).value.trim()}\n`)
+  ].join('\n');
+}
+function copyTask() { copy(taskText()); }
+function finishTask() {
+  const vals = TASKS.map((_, i) => $('t'+i).value.trim());
+  prog.task = { done: true, lengths: vals.map(tlen) };
+  saveProg();
+  $('doneBox').textContent = taskText();
+  go('vDone');
+  const q = prog.quiz;
+  saveRecord({
+    kind: 'task',
+    mode: q ? 'quiz' : 'task',          // 평가도 본 경우 / 과제만 낸 경우
+    answers: vals,
+    lengths: vals.map(tlen),
+    score: q ? q.score : null,
+    attempt: q ? (q.attempt || 1) : 0,
+    certNo: prog.certNo || ''
+  }, 'doneMsg');
+}
+function copyDone() { copy($('doneBox').textContent); }
+function copy(t) {
+  navigator.clipboard.writeText(t)
+    .then(() => alert('복사했습니다. 전담자에게 붙여넣어 제출해 주세요.'))
+    .catch(() => alert('복사가 안 됩니다. 화면의 내용을 길게 눌러 직접 복사해 주세요.'));
+}
+
+/* ── 시작 ── */
+/* 앱을 나갔다 다시 들어오면 이름부터 다시 묻는 게 번거롭고,
+   조금만 다르게 적어도 앞서 한 내용이 사라진 것처럼 보인다.
+   그래서 마지막으로 들어온 사람을 기억했다가 바로 진행 현황으로 보낸다. */
+function restoreMe() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('mkLastMe') || 'null'); } catch (_) {}
+  if (!saved || !saved.name || !saved.firm) return false;
+  const sel = $('iFirm');
+  // 기업 목록에 없으면(목록이 바뀌었거나 직접 입력이었으면) 항목을 만들어 넣는다
+  if (![...sel.options].some(o => o.value === saved.firm)) {
+    const o = document.createElement('option');
+    o.value = saved.firm; o.textContent = saved.firm;
+    sel.insertBefore(o, sel.lastChild);
+  }
+  sel.value = saved.firm;
+  $('iName').value = saved.name;
+  me = saved;
+  loadProg();
+  if (prog.quiz) attempt = prog.quiz.attempt || 1;
+  $('notes').innerHTML = NOTES.map(([t, b]) =>
+    `<details class="acc"><summary>${esc(t)}</summary><div class="body">${esc(b)}</div></details>`).join('');
+  renderHome();
+  go('vHome');
+  return true;
+}
+/* 다른 학생이 같은 기기를 쓸 때 — 응시자 정보 화면으로 되돌린다 */
+function switchUser() {
+  try { localStorage.removeItem('mkLastMe'); } catch (_) {}
+  me = { firm: '', name: '' };
+  prog = { quiz: null, task: null }; last = null; attempt = 0;
+  $('iName').value = '';
+  go('vInfo');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadFirms();          // 기업 목록이 채워진 뒤라야 이전 선택을 되살릴 수 있다
+  restoreMe();
+  if (window.BackNav) BackNav.init(v => go(v), 'vInfo');
+});
+</script>
+</body>
+</html>

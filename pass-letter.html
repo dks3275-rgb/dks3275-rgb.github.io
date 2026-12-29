@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P-TECH 합격통지서</title>
+<meta name="robots" content="noindex, nofollow">
+<!-- P-TECH 합격통지서 작성·인쇄 (2026-12-22) — 관리자 전용. 앱 가입자 정보와 연결하지 않음.
+     ⚠️ 직인 그림을 이 파일에 넣지 말 것. 저장소가 공개라 누구나 꺼내 쓸 수 있다.
+        직인은 Firestore adminAssets/seal 에만 있다 (firestore.rules 맨 끝 '그 외 모든 컬렉션: 관리자만').
+     · 학생 이름·생년월일은 어디에도 저장하지 않는다. 인쇄 기록에는 장수만 남긴다. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9ebee;color:#1c2430;font-family:"Malgun Gothic","맑은 고딕","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;display:grid;grid-template-columns:340px minmax(0,1fr);min-height:100vh}
+aside{background:#fff;border-right:1px solid #cfd4da;padding:22px 20px;height:100vh;position:sticky;top:0;overflow:auto}
+aside h1{font-size:18px;margin:0 0 14px}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 5px}
+input,textarea{width:100%;font:inherit;font-size:14px;padding:8px 9px;border:1px solid #aab2bc;border-radius:4px;background:#fff;color:inherit}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid #1d4e89;outline-offset:1px}
+textarea{resize:vertical;line-height:1.5}
+.hint{font-size:12px;color:#55606d;margin:5px 0 0;line-height:1.5}
+button{width:100%;margin-top:18px;padding:12px;font:inherit;font-weight:700;color:#fff;background:#173f73;border:0;border-radius:4px;cursor:pointer}
+button:hover{background:#0f2f58}
+fieldset{border:1px solid #cfd4da;border-radius:4px;margin:0 0 10px;padding:4px 12px 12px;background:#f7f8fa}
+legend{font-size:13px;font-weight:700;padding:0 4px}
+fieldset label{margin:8px 0 4px}
+.sub{margin-top:0;padding:9px;background:#fff;color:#173f73;border:1px solid #173f73}
+.sub:hover{background:#eef2f7}
+.del{width:auto;margin:10px 0 0;padding:4px 10px;font-size:12px;font-weight:400;background:#fff;color:#8a1f1f;border:1px solid #c9a3a3}
+.del:hover{background:#fbf1f1}
+#status{font-size:13px;margin:10px 0 0;line-height:1.5;color:#8a3b00}
+main{padding:28px;overflow:auto}
+.sheet{width:210mm;height:297mm;margin:0 auto 24px;background:#fff;padding:14mm;box-shadow:0 1px 6px rgba(0,0,0,.2);font-family:"Batang","바탕","Noto Serif KR","Noto Serif CJK KR",serif;color:#111}
+.frame{height:100%;border:1.2mm double #173f73;padding:13mm 15mm 12mm;display:flex;flex-direction:column}
+.sheet h2{font-size:32pt;letter-spacing:.35em;text-indent:.35em;text-align:center;margin:13mm 0 14mm;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13pt}
+th,td{border:.3mm solid #5b6776;padding:3mm 4mm;text-align:left;height:13mm}
+th{width:34mm;background:#eef2f7;font-weight:700;text-align:center}
+.body{font-size:14pt;line-height:1.95;margin:14mm 0 12mm;text-indent:1em}
+.info{font-size:11pt;line-height:1.7;margin:0;padding-left:1.4em}
+.info li{margin-bottom:1mm}
+.foot{margin-top:auto;padding-top:7mm;text-align:center}
+.date{font-size:14pt;margin:0 0 9mm}
+.issuer{font-size:18pt;font-weight:700;margin:0;position:relative}
+.seal{font-size:11pt;font-weight:400;margin-left:3mm;color:#555}
+.stamp{position:absolute;right:0;top:50%;transform:translate(74%,-50%);mix-blend-mode:multiply}
+.name{position:relative;display:inline-block}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}.check input{width:18px;height:18px;margin:0}
+.empty{background:#fff3c4;display:inline-block;min-width:24mm;min-height:1.1em}
+@media(max-width:900px){body{display:block}aside{height:auto;position:static;border-right:0}main{padding:14px}}
+@page{size:A4;margin:0}
+@media print{body{display:block;background:#fff}aside{display:none}main{padding:0;overflow:visible}.sheet{margin:0;box-shadow:none;break-after:page}.sheet:last-child{break-after:auto}.empty{background:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#gate{position:fixed;inset:0;z-index:99;background:#0f2540;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate div{background:#fff;border-radius:12px;padding:30px 26px;max-width:360px;width:100%;text-align:center;line-height:1.6}
+#gate a{display:block;margin-top:16px;padding:12px;background:#173f73;color:#fff;border-radius:6px;text-decoration:none;font-weight:700}
+.back{display:inline-block;font-size:13px;color:#173f73;margin-bottom:10px}
+[hidden]{display:none!important}
+@media print{#gate{display:none}body.locked main{display:none}}
+</style></head><body class="locked">
+<div id="gate"><div><b>🎓 P-TECH 합격통지서</b><p id="gateMsg">확인 중...</p><a id="gateLink" href="admin.html" hidden>관리자 로그인하러 가기</a></div></div>
+<aside>
+<a class="back" href="admin.html">← 관리자로</a>
+<h1>합격통지서 작성</h1>
+<div id="rows"></div>
+<button id="add" class="sub" type="button">+ 학생 추가</button>
+<p class="hint">엑셀에서 이름, 생년월일, 고등학교 세 칸을 복사해 이름 칸에 붙여 넣으면 여러 명이 한꺼번에 들어갑니다.</p>
+<label for="year">학년도</label><input id="year" value="2027">
+<label for="dept">학과</label><input id="dept" value="글로벌호텔관광학과">
+<label for="tel">문의 전화</label><input id="tel" value="031-363-7765">
+<label for="date">발급일</label><input id="date" type="date">
+<label for="issuer">발급 명의</label><input id="issuer" value="안산대학교 AU일학습병행공동훈련센터장">
+<label class="check"><input id="sealOn" type="checkbox" checked> 직인 넣기</label>
+<label for="sealSize">직인 크기 (mm)</label><input id="sealSize" type="number" min="15" max="40" value="24">
+<button id="sealPick" class="sub" type="button" style="margin-top:8px">직인 그림 등록·바꾸기</button>
+<input id="sealFile" type="file" accept="image/png" hidden>
+<p class="hint" id="sealState"></p>
+<p id="status" role="status"></p>
+<button id="print" type="button">인쇄 또는 PDF 저장</button>
+<p class="hint">학생 정보는 저장되거나 전송되지 않습니다. 창을 닫으면 지워집니다. (인쇄 기록에는 장수만 남습니다)</p>
+</aside>
+<main id="out" aria-label="통지서 미리보기"></main>
+<script type="module">
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const FB_CFG={ apiKey:"AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain:"au-ilhaksub.firebaseapp.com", projectId:"au-ilhaksub", storageBucket:"au-ilhaksub.firebasestorage.app", messagingSenderId:"407960160823", appId:"1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+const app=getApps().length?getApps()[0]:initializeApp(FB_CFG), auth=getAuth(app), db=getFirestore(app);
+let SEAL='', user=null;
+const $=id=>document.getElementById(id), v=id=>$(id).value.trim();
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=s=>s?esc(s):'<span class="empty"></span>';
+const day=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+y}년 ${+m}월 ${+d}일`};
+function render(){
+ const on=$('sealOn').checked&&!!SEAL, mm=Math.min(40,Math.max(15,parseFloat($('sealSize').value)||24));
+ const all=[...document.querySelectorAll('#rows fieldset')].map(x=>[...x.querySelectorAll('input')].map(e=>e.value.trim()));
+ let list=all.filter(s=>s.some(Boolean)); const count=list.length; if(!count)list=[[]];
+ $('out').innerHTML=list.map((s,i)=>`<section class="sheet"><div class="frame">
+ <h2>합격통지서</h2>
+ <table><tr><th>성명</th><td>${f(s[0]||'')}</td></tr><tr><th>생년월일</th><td>${f(s[1]||'')}</td></tr><tr><th>출신고교</th><td>${f(s[2]||'')}</td></tr>
+ <tr><th>과정명</th><td>고숙련 일학습병행(P-TECH)</td></tr><tr><th>학과</th><td>${f(v('dept'))}</td></tr></table>
+ <p class="body">위 사람은 ${f(v('year'))}학년도 안산대학교 AU일학습병행공동훈련센터 고숙련 일학습병행(P-TECH) 과정 참여자 선발에 최종 합격하였음을 통지합니다.</p>
+ <ol class="info"><li>본 통지서는 P-TECH 과정 참여자 선발 결과를 알려드리는 문서이며, 대학 입학 전형과 등록은 안산대학교 입학 일정에 따라 별도로 진행됩니다.</li>
+ <li>문의: AU일학습병행공동훈련센터 ${f(v('tel'))}</li></ol>
+ <div class="foot"><p class="date">${f(day(v('date')))}</p><p class="issuer"><span class="name">${f(v('issuer'))}${on?`<img class="stamp" alt="직인" src="${SEAL}" style="width:${mm}mm;height:${mm}mm">`:''}</span>${on?'':'<span class="seal">(직인)</span>'}</p></div>
+ </div></section>`).join('');
+ const e=document.querySelectorAll('#out .empty').length;
+ $('status').textContent=(count?`합격자 ${count}명, ${count}장입니다. `:'학생을 입력하면 한 명당 한 장씩 만들어집니다. ')+(e?`노란색 빈칸 ${e}곳을 확인하세요. `:'')+($('sealOn').checked&&!SEAL?'직인 그림이 등록되지 않아 (직인) 글자로 나옵니다.':'');
+}
+let uid=0;
+function number(){const a=[...document.querySelectorAll('#rows fieldset')];a.forEach((x,i)=>{x.querySelector('legend').textContent='학생 '+(i+1);x.querySelector('.del').hidden=a.length===1})}
+function addRow(vals=[]){
+ const x=document.createElement('fieldset'),n=++uid;
+ x.innerHTML='<legend></legend>'+[['이름','홍길동'],['생년월일','2008.01.01'],['고등학교','예시고등학교']].map(([t,ph],i)=>`<label for="s${n}_${i}">${t}</label><input id="s${n}_${i}" placeholder="${ph}" autocomplete="off">`).join('')+'<button class="del" type="button">이 학생 삭제</button>';
+ x.querySelectorAll('input').forEach((e,i)=>e.value=vals[i]||'');
+ x.querySelector('.del').onclick=()=>{x.remove();number();render()};
+ $('rows').append(x);number();return x;
+}
+$('rows').addEventListener('paste',e=>{
+ const t=(e.clipboardData||window.clipboardData).getData('text');
+ if(!/[\t\n]/.test(t.trim()))return;
+ e.preventDefault();
+ const data=t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t').map(s=>s.trim()));
+ document.querySelectorAll('#rows fieldset').forEach(x=>{if([...x.querySelectorAll('input')].every(i=>!i.value.trim()))x.remove()});
+ data.forEach(d=>addRow(d));render();
+});
+$('add').addEventListener('click',()=>{addRow().querySelector('input').focus();render()});
+{const t=new Date();$('date').value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}   // 발급일 기본값 = 오늘
+addRow();
+document.querySelector('aside').addEventListener('input',render);
+$('print').addEventListener('click',()=>{
+ const n=[...document.querySelectorAll('#rows fieldset')].filter(x=>[...x.querySelectorAll('input')].some(e=>e.value.trim())).length;
+ if(!n){$('status').textContent='학생을 먼저 입력해 주세요.';return}
+ log('send',`합격통지서 인쇄 창 열기: ${n}장${$('sealOn').checked&&SEAL?' (직인 포함)':' (직인 없음)'}`);
+ window.print();
+});
+render();
+
+// ── 관리자 확인 + 직인 ──
+async function log(action,detail){
+ try{await addDoc(collection(db,'audit_logs'),{action,target:'admission',targetId:null,detail,timestamp:Date.now(),admin:(user&&user.email)||'admin'})}
+ catch(e){console.warn('기록 실패',e)}
+}
+function sealState(){ $('sealState').textContent=SEAL?'직인 그림: 등록됨 (관리자만 볼 수 있는 곳에 보관)':'직인 그림: 아직 없음 — PNG 그림을 등록해 주세요.' }
+onAuthStateChanged(auth,async u=>{
+ user=u;SEAL='';document.body.classList.add('locked');$('gate').hidden=false;$('gateLink').hidden=true;
+ if(!u){$('gateMsg').textContent='관리자 로그인이 필요합니다.';$('gateLink').hidden=false;render();return}
+ try{
+  const s=await getDoc(doc(db,'adminAssets','seal'));   // 관리자가 아니면 여기서 거절된다
+  if(s.exists())SEAL=s.data().dataUrl||'';
+  sealState();render();$('gate').hidden=true;document.body.classList.remove('locked');
+ }catch(e){
+  $('gateMsg').textContent=e.code==='permission-denied'?'관리자 계정만 쓸 수 있습니다.':'불러오지 못했습니다: '+(e.code||e.message);
+  $('gateLink').hidden=false;
+ }
+});
+$('sealPick').addEventListener('click',()=>$('sealFile').click());
+$('sealFile').addEventListener('change',()=>{
+ const f0=$('sealFile').files[0];$('sealFile').value='';if(!f0)return;
+ if(f0.type!=='image/png'||f0.size>600*1024){$('sealState').textContent='PNG 그림, 600KB 이하만 됩니다.';return}
+ const r=new FileReader();
+ r.onload=async()=>{
+  try{
+   await setDoc(doc(db,'adminAssets','seal'),{dataUrl:r.result,updatedAt:Date.now(),updatedBy:(user&&user.email)||''});
+   SEAL=r.result;sealState();render();log('update','합격통지서 직인 그림 바꿈');
+  }catch(e){$('sealState').textContent='등록 실패: '+(e.code||e.message)}
+ };
+ r.readAsDataURL(f0);
+});
+</script></body></html>

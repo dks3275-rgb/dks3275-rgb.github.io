@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>면담일지 - AU 일학습병행</title>
+<meta name="theme-color" content="#1F2D4A">
+<meta name="robots" content="noindex, nofollow">
+<script src="js/back-nav.js"></script>
+<!-- 엑셀 내보내기 (SheetJS) — 2026-12-09 취약점 패치본 0.20.3 으로 교체. cdnjs 로 되돌리지 말 것. -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  :root { --navy:#1F2D4A; --blue:#1A6FB3; --light:#f0f4f8; --gray:#8a9ab5;
+          --line:#e4eaf4; --text:#1a202c; --sub:#4a5568;
+          --ok:#10b981; --warn:#f59e0b; --danger:#ef4444; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family: 'Pretendard Variable','Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,sans-serif; background:var(--light); color:var(--text); min-height:100vh; }
+
+  /* ── 로그인 게이트 ── */
+  #authGate { position:fixed; inset:0; background:#0f2540; z-index:9999; display:flex;
+              align-items:center; justify-content:center; padding:20px; }
+  .auth-box { background:white; border-radius:12px; padding:32px 26px; width:100%; max-width:380px;
+              box-shadow:0 10px 40px rgba(0,0,0,0.3); }
+  .auth-box h2 { font-size:19px; margin-bottom:6px; }
+  .auth-box p { font-size:13px; color:var(--gray); margin-bottom:20px; line-height:1.5; }
+  .auth-box input { width:100%; padding:13px 14px; border:1.5px solid var(--line); border-radius:10px;
+                    font-size:15px; font-family:inherit; margin-bottom:10px; }
+  .auth-box button { width:100%; padding:14px; background:var(--navy); color:white; border:none;
+                     border-radius:10px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .auth-box button:disabled { background:var(--gray); }
+  .auth-err { color:var(--danger); font-size:13px; margin-bottom:10px; display:none; }
+
+  /* ── 헤더 ── */
+  .header { background:var(--ink-navy, #1F2D4A); padding:14px 16px; display:flex; align-items:center; gap:10px;
+            position:sticky; top:0; z-index:50; }
+  .header h1 { color:white; font-size:16px; font-weight:700; }
+  .back-btn { background:rgba(255,255,255,0.2); color:white; width:34px; height:34px; border-radius:9px;
+              font-size:17px; display:flex; align-items:center; justify-content:center;
+              text-decoration:none; flex-shrink:0; }
+  .who { margin-left:auto; font-size:11px; color:rgba(255,255,255,0.85); text-align:right; line-height:1.3; }
+  .logout-btn { background:none; border:1px solid rgba(255,255,255,0.4); color:white; font-size:11px;
+                padding:3px 8px; border-radius:6px; cursor:pointer; font-family:inherit; margin-top:3px; }
+
+  .container { max-width:820px; margin:0 auto; padding:16px 14px 60px; }
+  .card { background:white; border-radius:14px; padding:18px; margin-bottom:14px;
+          box-shadow:0 2px 8px rgba(33,150,243,0.07); }
+  .card-title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex;
+                align-items:center; gap:8px; flex-wrap:wrap; }
+  .field { margin-bottom:14px; }
+  .label { display:block; font-size:13px; font-weight:700; color:var(--sub); margin-bottom:6px; }
+  .hint { font-size:11.5px; color:var(--gray); font-weight:400; }
+  .input, select.input, textarea.input {
+    width:100%; padding:11px 13px; border:1.5px solid var(--line); border-radius:10px;
+    font-size:14px; font-family:inherit; background:white; color:var(--text); }
+  textarea.input { min-height:84px; resize:vertical; line-height:1.6; }
+  .input:focus { outline:none; border-color:var(--blue); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:520px) { .row2 { grid-template-columns:1fr; } }
+
+  /* ── 탭 ── */
+  .tabs { display:flex; background:white; border-radius:12px; padding:5px; margin-bottom:14px;
+          box-shadow:0 2px 8px rgba(33,150,243,0.07); }
+  .tab { flex:1; padding:11px 6px; border:none; background:none; font-family:inherit; font-size:13px;
+         font-weight:700; color:var(--gray); border-radius:9px; cursor:pointer; }
+  .tab.active { background:var(--navy); color:white; }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  /* ── 체크리스트 ── */
+  .chk-group { margin-bottom:16px; }
+  .chk-group-title { font-size:13px; font-weight:700; color:var(--navy); margin-bottom:8px;
+                     padding-bottom:6px; border-bottom:1.5px solid var(--line); }
+  .chk-item { display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-radius:10px;
+              cursor:pointer; margin-bottom:5px; background:#f8fafc; transition:background .12s; }
+  .chk-item:hover { background:#eef2f7; }
+  .chk-item.on { background:#fef2f2; }
+  .chk-item input { width:19px; height:19px; margin-top:1px; flex-shrink:0; accent-color:var(--danger); }
+  .chk-item span { font-size:13.5px; line-height:1.5; }
+
+  .risk-box { position:sticky; bottom:0; background:white; border-top:2px solid var(--line);
+              padding:13px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+              border-radius:0 0 14px 14px; margin:0 -18px -18px; }
+  .risk-count { font-size:22px; font-weight:700; }
+  .risk-badge { font-size:13px; font-weight:700; padding:5px 13px; border-radius:12px; }
+  .risk-note { font-size:12px; color:var(--sub); flex:1; min-width:180px; line-height:1.45; }
+
+  /* ── 버튼 ── */
+  .btn { padding:14px; border:none; border-radius:11px; font-size:15px; font-weight:700;
+         font-family:inherit; cursor:pointer; width:100%; }
+  .btn-primary { background:var(--navy); color:white; }
+  .btn-ghost { background:white; color:var(--sub); border:1.5px solid var(--line); }
+  .btn-row { display:flex; gap:10px; margin-top:6px; }
+  .btn:disabled { opacity:0.55; }
+
+  .toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#1a202c;
+           color:white; padding:12px 22px; border-radius:12px; font-size:13.5px; z-index:900;
+           opacity:0; pointer-events:none; transition:opacity .2s; }
+  .toast.show { opacity:1; }
+  .draft-note { font-size:11.5px; color:var(--warn); margin-top:8px; display:none; }
+  .mode-bar { background:#fef3c7; border:1.5px solid #fcd34d; color:#92400e; border-radius:12px;
+              padding:11px 14px; font-size:13px; margin-bottom:12px; display:flex;
+              align-items:center; gap:10px; flex-wrap:wrap; }
+  .mode-btn { margin-left:auto; background:white; border:1.5px solid #fcd34d; color:#92400e;
+              padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700;
+              font-family:inherit; cursor:pointer; }
+  .view-switch { display:flex; gap:8px; margin-bottom:12px; }
+  .view-switch button { flex:1; padding:11px; border:1.5px solid var(--line); background:white;
+                        border-radius:11px; font-family:inherit; font-size:13.5px; font-weight:700;
+                        color:var(--gray); cursor:pointer; }
+  .view-switch button.on { background:var(--navy); border-color:var(--navy); color:white; }
+  .rec-item { border:1.5px solid var(--line); border-radius:12px; padding:13px 15px; margin-bottom:9px; }
+  .rec-top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:5px; }
+  .rec-name { font-size:14.5px; font-weight:700; }
+  .rec-act { display:flex; gap:6px; margin-top:9px; }
+  .rec-act button { flex:1; padding:8px; border:1.5px solid var(--line); background:white;
+                    border-radius:8px; font-size:12px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .rec-act .del { color:var(--danger); border-color:#fecaca; }
+  .overdue { background:#fef2f2; border-color:#fecaca; }
+  /* 작성 도움말 */
+  .help-btn { background:none; border:none; color:var(--blue); font-size:11.5px; font-weight:700;
+              font-family:inherit; cursor:pointer; padding:2px 5px; margin-left:5px; }
+  .help-box { display:none; background:#eff6ff; border-left:3px solid var(--blue); border-radius:0 9px 9px 0;
+              padding:11px 13px; margin-bottom:8px; font-size:12.5px; line-height:1.65; }
+  .help-box.open { display:block; }
+  .help-h { font-weight:700; color:#1e40af; font-size:11.5px; margin-bottom:4px; }
+  .help-ask { color:#1e3a8a; padding-left:4px; }
+  .help-write { color:#334155; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:7px; }
+  .chip { background:#f1f5f9; border:1px solid var(--line); color:var(--sub); font-size:11.5px;
+          font-weight:600; padding:5px 10px; border-radius:12px; font-family:inherit; cursor:pointer; }
+  .chip:active { background:var(--blue); color:white; }
+  .rule-box { background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:13px 15px;
+              margin-bottom:14px; font-size:12.5px; color:#92400e; line-height:1.7; }
+  .rule-box b { color:#78350f; }
+  @media print { .help-btn, .help-box, .chips, .rule-box { display:none !important; } }
+
+  /* ── 이력 ── */
+  .hist-item { border-left:3px solid var(--blue); background:#f8fafc; border-radius:0 10px 10px 0;
+               padding:12px 14px; margin-bottom:9px; cursor:pointer; }
+  .hist-item .top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:4px; }
+  .hist-date { font-size:12px; color:var(--gray); }
+  .hist-meta { font-size:12.5px; color:var(--sub); }
+  .empty { text-align:center; padding:40px 16px; color:var(--gray); font-size:13.5px; }
+
+  /* ── 인쇄 ── */
+  @media print {
+    body { background:white; }
+    .header, .tabs, .btn-row, .risk-box, .no-print, #authGate { display:none !important; }
+    .tab-panel { display:block !important; page-break-inside:avoid; }
+    .card { box-shadow:none; border:1px solid #ccc; margin-bottom:10px; }
+    .container { max-width:100%; padding:0; }
+    .chk-item { background:none; padding:4px 0; }
+    .chk-group { page-break-inside:avoid; }
+    .field { page-break-inside:avoid; }
+    /* 높이는 인쇄 직전 JS가 내용에 맞춰 늘려준다 (min-height를 0으로 두지 않음) */
+    textarea.input { border:none; padding:0; resize:none; overflow:visible; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ 로그인 ══════════ -->
+<div id="authGate">
+  <div class="auth-box">
+    <h2>📋 면담일지</h2>
+    <p>AU 일학습병행 공동훈련센터<br>담당자 계정으로 로그인해주세요.</p>
+    <div class="auth-err" id="authErr"></div>
+    <input type="email" id="authId" placeholder="이메일" autocomplete="username">
+    <input type="password" id="authPw" placeholder="비밀번호" autocomplete="current-password">
+    <button id="authSubmit">로그인</button>
+  </div>
+</div>
+
+<div class="header">
+  <a href="admin.html" class="back-btn" aria-label="관리자로">←</a>
+  <h1>학습근로자 면담일지</h1>
+  <div class="who">
+    <div id="whoEmail">-</div>
+    <button class="logout-btn" id="logoutBtn">로그아웃</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="view-switch no-print">
+    <button class="on" id="viewWriteBtn">✍️ 상담 작성</button>
+    <button id="viewListBtn">📚 기록 보기</button>
+    <button id="viewDropoutBtn">⚠️ 중도탈락</button>
+  </div>
+
+  <!-- ══════ 기록 보기 ══════ -->
+  <div id="listView" class="no-print" style="display:none;">
+    <div class="card">
+      <div class="card-title">
+        📚 면담일지 기록
+        <button class="mode-btn" style="margin-left:auto;" id="recReload">🔄 새로고침</button>
+      </div>
+      <input type="text" class="input" id="recSearch" placeholder="🔍 이름 · 학습기업 · 면담자 검색" style="margin-bottom:9px;">
+      <select class="input" id="recFilter" style="margin-bottom:12px;">
+        <option value="all">전체 보기</option>
+        <option value="overdue">⚠️ 위험군인데 사후 보고서 미작성</option>
+        <option value="high">위험군만</option>
+        <option value="warn">주의 이상</option>
+      </select>
+      <div id="recList"><div class="empty">불러오는 중...</div></div>
+    </div>
+  </div>
+
+  <!-- ══════ 중도탈락 ══════ -->
+  <div id="dropoutView" class="no-print" style="display:none;">
+    <div class="card">
+      <div class="card-title">⚠️ 중도탈락 등록</div>
+      <div class="rule-box" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">
+        중도탈락으로 등록하면 그 학생은 <b>공지·알림 발송 대상에서 제외</b>됩니다.<br>
+        <small>이미 가입한 학생을 고르면 기본 정보가 자동으로 채워집니다.</small>
+      </div>
+      <input type="hidden" id="doEditId" value="">
+      <input type="hidden" id="doStudentId" value="">
+      <div class="field">
+        <label class="label">대상 학생 <span class="hint">(가입 안 한 학생은 “직접 입력”)</span></label>
+        <input type="text" class="input" id="doStudentSearch" placeholder="🔍 이름으로 찾기" style="margin-bottom:8px;">
+        <select class="input" id="doStudentPick"><option value="">불러오는 중...</option></select>
+        <div id="doManualHint" style="display:none;font-size:12px;color:#9a3412;background:#fff7ed;border-radius:8px;padding:8px 11px;margin-top:8px;line-height:1.5;">
+          ✏️ <b>직접 입력 모드</b> — 아래 이름·유형·학습기업을 손으로 채워주세요. (가입 계정과 연결되지 않아 알림 차단은 적용되지 않습니다.)
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="label">이름</label>
+          <input type="text" class="input" id="doName" placeholder="학생 이름">
+        </div>
+        <div class="field">
+          <label class="label">학번 / 유형</label>
+          <input type="text" class="input" id="doType" placeholder="예: P-TECH 2학년 / 전문대 재학생 단계">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="label">학습기업명</label>
+          <input type="text" class="input" id="doFirm" placeholder="학습기업명">
+        </div>
+        <div class="field">
+          <label class="label">회차</label>
+          <input type="text" class="input" id="doRound" placeholder="예: 1회차">
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">훈련과정명</label>
+        <input type="text" class="input" id="doCourse" placeholder="훈련과정명">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="label">훈련개시일</label>
+          <input type="text" class="input" id="doStart" placeholder="예: 2025.03.04">
+        </div>
+        <div class="field">
+          <label class="label">탈락일</label>
+          <input type="date" class="input" id="doDate">
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">탈락유형</label>
+        <select class="input" id="doKind">
+          <option value="자발적탈락">자발적탈락</option>
+          <option value="기업사정">기업사정</option>
+          <option value="훈련부적합">훈련부적합</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label">탈락 원인 분석 <span class="hint">(없으면 - )</span></label>
+        <textarea class="input" id="doCorp" placeholder="기업 요인" style="min-height:50px;"></textarea>
+        <textarea class="input" id="doSchool" placeholder="학교 요인" style="min-height:50px;margin-top:6px;"></textarea>
+        <textarea class="input" id="doStudentCause" placeholder="학생 요인 (주 사유)" style="min-height:50px;margin-top:6px;"></textarea>
+      </div>
+      <div class="field">
+        <label class="label">개선과제</label>
+        <textarea class="input" id="doTask" style="min-height:50px;"></textarea>
+      </div>
+      <div class="field">
+        <label class="label">개선조치 내용</label>
+        <textarea class="input" id="doAction" style="min-height:50px;"></textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="label">시행시기</label>
+          <input type="text" class="input" id="doWhen" placeholder="예: 2026.07">
+        </div>
+        <div class="field">
+          <label class="label">현재상태</label>
+          <select class="input" id="doStatus">
+            <option value="조치완료">조치완료</option>
+            <option value="진행중">진행중</option>
+            <option value="미조치">미조치</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="doCancelBtn" style="display:none;">취소</button>
+        <button class="btn btn-primary" id="doSaveBtn" style="background:#dc2626;">⚠️ 중도탈락 등록</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        📋 중도탈락 명단
+        <button class="mode-btn" style="margin-left:auto;" id="doExcel">📊 엑셀</button>
+        <button class="mode-btn" id="doReload">🔄 새로고침</button>
+      </div>
+      <div id="doStat" style="font-size:12.5px;color:#4a5568;margin-bottom:10px;"></div>
+      <div id="doList"><div class="empty">불러오는 중...</div></div>
+    </div>
+  </div>
+
+  <div id="writeView">
+  <!-- ── 대상 선택 ── -->
+  <div class="mode-bar no-print" id="editBar" style="display:none;">
+    ✏️ <b id="editWho">기존 기록</b> 수정 중입니다. 저장하면 이 기록이 바뀝니다.
+    <button class="mode-btn" id="newBtn">🆕 새 상담 시작</button>
+  </div>
+
+  <div class="card no-print" id="pickCard">
+    <div class="card-title">👤 상담 대상</div>
+    <div class="field">
+      <label class="label">학습근로자</label>
+      <input type="text" class="input" id="studentSearch" placeholder="🔍 이름으로 찾기" style="margin-bottom:8px;">
+      <select class="input" id="studentPick"><option value="">불러오는 중...</option></select>
+    </div>
+    <div class="field" id="manualWrap" style="display:none;">
+      <div class="row2">
+        <div>
+          <label class="label">이름 (직접 입력)</label>
+          <input type="text" class="input" id="manualName" placeholder="학습근로자명">
+        </div>
+        <div>
+          <label class="label">학과</label>
+          <select class="input" id="manualDept">
+            <option value="">선택</option>
+            <option>P-TECH 1학년</option><option>P-TECH 2학년</option>
+            <option>전문대 마케팅경영학과</option><option>전문대 호텔관광학과</option>
+            <option>전문대 호텔조리학과</option><option>전문대 회계세무학과</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label class="label">학습기업명</label>
+        <input type="text" class="input" id="firmName" placeholder="학습기업명">
+      </div>
+      <div class="field">
+        <label class="label">면담 일자</label>
+        <input type="date" class="input" id="meetDate">
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">면담자 <span class="hint">(상담을 진행한 담당자 이름)</span></label>
+      <input type="text" class="input" id="counselor" placeholder="예: 홍길동" list="counselorList">
+      <datalist id="counselorList"></datalist>
+    </div>
+    <div id="histWrap"></div>
+  </div>
+
+  <!-- ── 인쇄용 머리말 ── -->
+  <div class="card" id="printHead" style="display:none;">
+    <div style="text-align:center;font-weight:700;font-size:17px;margin-bottom:4px;">AU 일학습병행 공동훈련센터</div>
+    <div style="text-align:center;font-weight:700;font-size:15px;margin-bottom:12px;">학습근로자 면담일지</div>
+    <div id="printMeta" style="font-size:13px;line-height:1.8;"></div>
+  </div>
+
+  <div class="tabs no-print">
+    <button class="tab active" data-tab="check">① 체크리스트</button>
+    <button class="tab" data-tab="record">② 면담기록</button>
+    <button class="tab" data-tab="after">③ 사후 보고서</button>
+  </div>
+
+  <!-- ══════ 탭1: 위험도 체크리스트 ══════ -->
+  <div class="tab-panel active" id="panel-check">
+    <div class="card">
+      <div class="card-title">⚠️ 위험도 판정 체크리스트</div>
+      <div id="chkList"></div>
+      <div class="risk-box">
+        <span class="risk-count" id="riskCount">0</span>
+        <span class="risk-badge" id="riskBadge">관찰</span>
+        <span class="risk-note" id="riskNote">해당하는 항목을 체크해주세요.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ 탭2: 면담기록 ══════ -->
+  <div class="tab-panel" id="panel-record">
+    <div class="card">
+      <div class="card-title">📝 기본 정보</div>
+      <div class="row2">
+        <div class="field">
+          <label class="label">면담 구분</label>
+          <select class="input" id="meetType">
+            <option>정기</option><option>지도</option><option>경고</option><option>기타</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">면담 방식</label>
+          <select class="input" id="meetWay">
+            <option>대면</option><option>전화</option><option>온라인</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">면담 배경</label>
+        <textarea class="input" id="meetBg" style="min-height:60px;" placeholder="면담을 하게 된 배경"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">💬 면담 기록 <span class="hint">(발언 중심)</span></div>
+      <div class="rule-box no-print">
+        <b>📌 작성 원칙</b><br>
+        ① 학생이 한 말은 <b>따옴표로 그대로</b> — “일이 너무 많아 힘들다”고 함<br>
+        ② <b>사실과 판단을 나눕니다</b> — 평가·해석은 아래 ‘면담자 판단’란에. 여기는 들은 것만<br>
+        ③ 해당 없으면 <b>“특이사항 없음”</b>이라고 적어주세요. 빈칸은 안 물어본 건지 없는 건지 구분이 안 됩니다
+      </div>
+      <div id="recordFields"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔍 면담자 판단 · 후속 계획</div>
+      <div class="field">
+        <label class="label">면담자 판단 <span class="hint">(문제점 원인)</span></label>
+        <textarea class="input" id="judgement"></textarea>
+      </div>
+      <div class="field">
+        <label class="label">후속 관리 계획</label>
+        <textarea class="input" id="followup"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ 탭3: 사후 보고서 ══════ -->
+  <div class="tab-panel" id="panel-after">
+    <div class="card">
+      <div class="card-title">📄 사후 보고서 <span class="hint">(필요 시에만 작성)</span></div>
+      <div class="field">
+        <label class="label">보고서 유형</label>
+        <select class="input" id="afterKind">
+          <option value="">작성 안 함</option>
+          <option value="중도탈락">중도탈락 사후 분석 보고서</option>
+          <option value="위험군">위험군 사후 조치 보고서 (2주 이내)</option>
+        </select>
+      </div>
+      <div id="afterBody" style="display:none;">
+        <div class="row2">
+          <div class="field">
+            <label class="label">참여유형</label>
+            <input type="text" class="input" id="joinType" placeholder="예: 재학생단계 / P-TECH">
+          </div>
+          <div class="field" id="afterDateWrap" style="display:none;">
+            <label class="label">사후 조치 면담일</label>
+            <input type="date" class="input" id="afterDate">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" id="afterCatLabel">탈락 유형</label>
+          <div id="afterCats" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="field">
+          <label class="label">원인 분석</label>
+          <textarea class="input" id="afterCause"></textarea>
+        </div>
+        <div class="field">
+          <label class="label" id="afterHistLabel">기존 조치 이력</label>
+          <textarea class="input" id="afterHistory"></textarea>
+        </div>
+        <div class="field">
+          <label class="label">사후 개선 방향</label>
+          <textarea class="input" id="afterPlan"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row no-print">
+    <button class="btn btn-ghost" id="printBtn">🖨️ 인쇄 · PDF</button>
+    <button class="btn btn-primary" id="saveBtn">💾 저장</button>
+  </div>
+  <div class="draft-note" id="draftNote"></div>
+  </div><!-- /writeView -->
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc, query, where, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const FB_CFG = { apiKey:"AIzaSyD6r6R593RIfe8GCMjM3lgQgCcfiF0Rbuc", authDomain:"au-ilhaksub.firebaseapp.com", projectId:"au-ilhaksub", storageBucket:"au-ilhaksub.firebasestorage.app", messagingSenderId:"407960160823", appId:"1:407960160823:web:1e830d6b0d69e4a7b84db2" };
+const app = getApps().length ? getApps()[0] : initializeApp(FB_CFG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// ══════════ 서식 정의 (업로드된 양식 원문 그대로) ══════════
+const CHECKLIST = [
+  { group: '출석 근태 관련', items: [
+    'OFF-JT 지각, 조퇴가 월 3회 이상 발생',
+    'OFF-JT 결석 이력이 있음',
+    '비콘 누락이 반복적으로 발생 (월 3회 이상)',
+    '누적 출석률 80% 미만 가능성 있음',
+    '기업 근무시간과 학교 수업 일정 충돌 지속 (OFF-JT 전날 근무 일정 포함)'
+  ]},
+  { group: '학습 참여 및 태도', items: [
+    '학습일지 미작성 또는 지연',
+    '학습일지 내용 반복 혹은 형식적'
+  ]},
+  { group: '기업 적응 및 현장 문제', items: [
+    '야간, 과다 근무 등으로 피로 누적',
+    '기업 담당자로부터 지적 발생',
+    '현장 내 인간관계 문제 발생',
+    '기업 불만 표출'
+  ]},
+  { group: '의사소통 및 심리적 신호 발생', items: [
+    '학교 연락에 대한 회신 지연 또는 연락 두절',
+    '면담 요청에 회피',
+    '그만두고 싶다, 힘들다는 직접적 표현 여부',
+    '제도, 규정에 대한 불만 표현 증가'
+  ]},
+  { group: '개인 사정 및 외부 환경', items: [
+    '건강 문제로 인한 지속 어려움',
+    '진로 변경 의사 표명',
+    '가정, 경제, 주거 등 개인 사정 변화',
+    '학업, 근로 병행 부담 지속 호소'
+  ]}
+];
+// [키, 제목, 부제, 이렇게 물어보세요, 이런 걸 적으세요, 빠른 입력 버튼]
+const RECORD_FIELDS = [
+  ['work', '근무현황', '어떤 근무 / 어떤 식으로 하는지 / 적응도 등',
+    ['요즘 어떤 업무를 주로 하세요?', '하루 일과가 어떻게 되나요?', '일은 좀 익숙해지셨어요?'],
+    '담당 업무, 근무 형태(주간·교대), 주당 근무시간, 본인이 말한 적응 정도',
+    ['적응 양호', '업무 익숙해지는 중', '업무 과중 호소', '교대 근무', '특이사항 없음']],
+
+  ['relation', '회사 내 대인관계, 인간관계', '',
+    ['같이 일하는 분들과는 어떠세요?', '모르는 게 있을 때 물어볼 사람은 있나요?'],
+    '사수·동료와의 관계, 어려움 유무, 도움을 받을 사람이 있는지',
+    ['원만함', '물어볼 사람 있음', '어려움 호소', '특이사항 없음']],
+
+  ['hrd', 'HRD담당자, 기업현장교사 확인', '',
+    ['기업현장교사님이 누구신지 아세요?', 'OJT 지도는 받고 계세요?'],
+    '현장교사를 알고 있는지, 실제 지도 빈도, 담당자 변경 여부',
+    ['현장교사 인지함', '현장교사 모름 → 안내함', '담당자 변경됨', '특이사항 없음']],
+
+  ['beacon', '비콘 출결 안내', '훈련시간, 출석입력요청대장 등',
+    ['출퇴근 찍는 건 잘 되나요?', '누락된 날 있었어요?'],
+    '누락 여부와 원인, 훈련시간 인지 여부, 출석입력요청대장 작성법 안내 여부',
+    ['누락 없음', '누락 발생 → 대장 작성 안내', '훈련시간 재안내', '특이사항 없음']],
+
+  ['ojt', 'OJT에 대한 기본적인 이해도', '',
+    ['지금 배우는 능력단위가 뭔지 아세요?', 'OJT가 어떤 건지 설명해주실 수 있어요?'],
+    '이해 수준, 잘못 알고 있던 부분, 다시 안내한 내용',
+    ['이해하고 있음', '일부 혼동 → 재안내', '재안내함', '특이사항 없음']],
+
+  ['guide', '학습안내서 / 학습활동서 활용법', '',
+    ['학습안내서 보신 적 있으세요?', '작성하다 막히는 부분 있나요?'],
+    '활용 여부, 작성 시점, 안내한 내용',
+    ['활용 중', '미활용 → 사용법 안내', '작성 지연', '특이사항 없음']],
+
+  ['ask', '건의사항 및 애로사항', '',
+    ['학교나 회사에 바라는 점 있으세요?', '불편한 점은 없으세요?'],
+    '학생이 말한 그대로. 요구사항과 감정 표현을 구분해서 적기',
+    ['건의사항 없음', '학교에 건의', '기업에 건의', '특이사항 없음']],
+
+  ['free', '하고싶은 말', '',
+    ['마지막으로 더 하고 싶은 말 있으세요?'],
+    '자유 발언. 없으면 "특이사항 없음"',
+    ['특이사항 없음']]
+];
+const AFTER_CATS = ['근태', '적응', '학업', '개인사유', '기타', '해당없음'];
+// 위험도 기준: 0~2 관찰 / 3~5 주의 / 6 이상 위험군
+const RISK_WARN = 3, RISK_HIGH = 6;
+
+// ══════════ 유틸 ══════════
+const $ = id => document.getElementById(id);
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+// 계정을 4명이 함께 쓰므로 "누가 상담했는지"는 면담자 이름으로 남긴다.
+// 한 번 쓴 이름은 기기에 기억해두고 다음부터 자동 채움 + 선택 목록으로 제공.
+const CS_KEY = 'counselorNames';
+function counselorNames() {
+  try { return JSON.parse(localStorage.getItem(CS_KEY) || '[]'); } catch { return []; }
+}
+function rememberCounselor(name) {
+  if (!name) return;
+  const list = counselorNames().filter(n => n !== name);
+  list.unshift(name);
+  localStorage.setItem(CS_KEY, JSON.stringify(list.slice(0, 8)));
+  renderCounselorList();
+}
+function renderCounselorList() {
+  const names = counselorNames();
+  $('counselorList').innerHTML = names.map(n => `<option value="${n}">`).join('');
+  if (!$('counselor').value && names[0]) $('counselor').value = names[0];
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ══════════ 로그인 ══════════
+function authMsg(code) {
+  switch (code) {
+    case 'auth/invalid-email': return '이메일 형식이 올바르지 않습니다.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential': return '이메일 또는 비밀번호가 일치하지 않습니다.';
+    case 'auth/too-many-requests': return '시도 횟수 초과. 잠시 후 다시 시도해주세요.';
+    case 'auth/network-request-failed': return '네트워크 오류. 인터넷 연결을 확인해주세요.';
+    default: return '로그인 실패 (' + (code || '알 수 없는 오류') + ')';
+  }
+}
+$('authSubmit').onclick = async () => {
+  const btn = $('authSubmit'), err = $('authErr');
+  const email = $('authId').value.trim(), pw = $('authPw').value.trim();
+  if (!email || !pw) { err.textContent = '이메일과 비밀번호를 입력해주세요.'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.textContent = '확인 중...';
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    err.style.display = 'none';
+  } catch(e) {
+    err.textContent = authMsg(e.code); err.style.display = 'block';
+    $('authPw').value = ''; $('authPw').focus();
+  }
+  btn.disabled = false; btn.textContent = '로그인';
+};
+$('authPw').onkeydown = e => { if (e.key === 'Enter') $('authSubmit').click(); };
+$('logoutBtn').onclick = () => signOut(auth);
+
+let currentUser = null;
+onAuthStateChanged(auth, user => {
+  currentUser = user || null;
+  if (user) {
+    $('authGate').style.display = 'none';
+    $('whoEmail').textContent = user.email || '';
+    logView();            // 열람 기록 (점검표 28번)
+    loadStudents();
+  } else {
+    $('authGate').style.display = 'flex';
+    $('whoEmail').textContent = '-';
+  }
+});
+
+// ══════════ 열람 기록 ══════════
+// 대학 정보시스템 표준 보안점검표 28번.
+// 이 화면은 면담일지(심리·개인 사정 포함)라 가장 민감한데,
+// 2026-12-09 점검에서 보니 열람·변경 기록이 하나도 남지 않고 있었다.
+// 누가 언제 열었는지 남겨서 누적 접근을 확인할 수 있게 한다.
+//
+// ⚠️ 새로고침할 때마다 쌓이면 로그가 폭증한다 → 같은 사람은 30분에 한 번만 남긴다.
+async function logView() {
+  try {
+    const k = 'viewLog.counseling';
+    const last = Number(sessionStorage.getItem(k) || 0);
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    sessionStorage.setItem(k, String(Date.now()));
+  } catch (e) { /* 저장소를 못 쓰면 그냥 기록한다 */ }
+  try {
+    await addDoc(collection(db, 'audit_logs'), {
+      action: 'view',
+      target: 'counseling',
+      targetId: '',
+      detail: '면담일지 화면 열람 (심리·개인 사정 포함)',
+      timestamp: Date.now(),
+      admin: currentUser?.email || 'admin'
+    });
+  } catch (e) { console.warn('열람 기록 실패:', e); }
+}
+
+// ══════════ 화면 그리기 ══════════
+function buildChecklist() {
+  $('chkList').innerHTML = CHECKLIST.map((g, gi) => `
+    <div class="chk-group">
+      <div class="chk-group-title">${g.group}</div>
+      ${g.items.map((t, ii) => `
+        <label class="chk-item" data-k="${gi}_${ii}">
+          <input type="checkbox" data-chk="${gi}_${ii}">
+          <span>${t}</span>
+        </label>`).join('')}
+    </div>`).join('');
+  document.querySelectorAll('[data-chk]').forEach(cb => {
+    cb.onchange = () => {
+      cb.closest('.chk-item').classList.toggle('on', cb.checked);
+      updateRisk(); saveDraft();
+    };
+  });
+}
+function checkedKeys() {
+  return Array.from(document.querySelectorAll('[data-chk]:checked')).map(c => c.dataset.chk);
+}
+function riskLevel(n) {
+  if (n >= RISK_HIGH) return { label:'위험군', bg:'#fee2e2', fg:'#991b1b',
+    note:'⚠️ 위험군입니다. 2주 이내에 <b>③ 사후 보고서</b>(위험군 사후 조치)를 작성해주세요.' };
+  if (n >= RISK_WARN) return { label:'주의', bg:'#fef3c7', fg:'#92400e',
+    note:'주의 단계입니다. 면담 기록을 상세히 남기고 후속 계획을 세워주세요.' };
+  return { label:'관찰', bg:'#dcfce7', fg:'#166534', note:'현재 특이 위험 신호는 낮습니다.' };
+}
+function updateRisk() {
+  const n = checkedKeys().length;
+  const r = riskLevel(n);
+  $('riskCount').textContent = n;
+  $('riskCount').style.color = r.fg;
+  const b = $('riskBadge');
+  b.textContent = r.label; b.style.background = r.bg; b.style.color = r.fg;
+  $('riskNote').innerHTML = r.note;
+}
+function buildRecordFields() {
+  $('recordFields').innerHTML = RECORD_FIELDS.map(([k, title, hint, asks, writes, chips]) => `
+    <div class="field">
+      <label class="label">
+        ${title}${hint ? ` <span class="hint">(${hint})</span>` : ''}
+        <button type="button" class="help-btn" data-help="${k}">? 작성 도움말</button>
+      </label>
+      <div class="help-box" id="help-${k}">
+        <div class="help-h">🗣 이렇게 물어보세요</div>
+        ${asks.map(a => `<div class="help-ask">“${a}”</div>`).join('')}
+        <div class="help-h" style="margin-top:9px;">✍️ 이런 걸 적으세요</div>
+        <div class="help-write">${writes}</div>
+      </div>
+      <div class="chips">
+        ${chips.map(c => `<button type="button" class="chip" data-chip="${k}" data-txt="${c}">${c}</button>`).join('')}
+      </div>
+      <textarea class="input" data-rec="${k}"></textarea>
+    </div>`).join('');
+
+  document.querySelectorAll('[data-rec]').forEach(t => { t.oninput = saveDraft; });
+  document.querySelectorAll('[data-help]').forEach(b => {
+    b.onclick = () => {
+      const box = $('help-' + b.dataset.help);
+      const open = box.classList.toggle('open');
+      b.textContent = open ? '✕ 도움말 닫기' : '? 작성 도움말';
+    };
+  });
+  // 자주 쓰는 표현 — 누르면 뒤에 이어 붙는다 (이미 있으면 무시)
+  document.querySelectorAll('[data-chip]').forEach(b => {
+    b.onclick = () => {
+      const ta = document.querySelector(`[data-rec="${b.dataset.chip}"]`);
+      const txt = b.dataset.txt;
+      const cur = ta.value.trim();
+      if (cur.includes(txt)) return;
+      ta.value = cur ? cur + (cur.endsWith('.') || cur.endsWith('음') ? ' / ' : ' / ') + txt : txt;
+      ta.focus();
+      saveDraft();
+    };
+  });
+}
+// ── 판단·계획·사후보고서 칸에도 같은 도움말을 붙인다 ──
+// [입력칸 id, 안내 제목, 안내 줄들, 적을 내용, 빠른 입력 버튼]
+const GUIDES = [
+  ['judgement', '🧭 이렇게 정리하세요',
+    ['위에서 확인한 사실 중 <b>무엇이 문제로 보이는지</b>를 먼저 씁니다.',
+     '그 원인이 어디에 있는지 구분합니다 — 개인 / 기업 / 학교·제도.',
+     '체크리스트에서 나온 신호와 연결해서 씁니다.'],
+    '평가는 여기에만 씁니다. 위 면담 기록은 들은 사실만 남겨주세요.',
+    ['근태 문제', '기업 적응 어려움', '학업·근로 병행 부담', '개인 사정', '제도 이해 부족', '현재 특이 문제 없음']],
+
+  ['followup', '🧭 이렇게 정리하세요',
+    ['<b>누가 · 무엇을 · 언제까지</b> 할지 적습니다.',
+     '학생에게 할 것 / 기업에 확인할 것 / 학교가 조치할 것으로 나눠 적으면 좋습니다.',
+     '위험군이면 <b>2주 이내 사후 조치</b>가 필요합니다.'],
+    '예) 2주 내 재면담 예정 / 기업 담당자에게 근무시간 조정 협의 요청',
+    ['2주 내 재면담', '기업 담당자 유선 확인', '학습활동서 작성 지도', '출결 집중 관리', '경과 관찰', '조치 불필요']],
+
+  ['afterCause', '🧭 이렇게 정리하세요',
+    ['<b>언제부터 어떤 신호</b>가 있었는지 시간 순으로 씁니다.',
+     '직접 원인과 배경 원인을 나눠 씁니다.',
+     '앞선 면담 기록에서 근거를 가져오면 좋습니다.'],
+    '예) 9월부터 지각 반복 → 야간 근무 후 등교 부담이 배경 원인',
+    ['근태 악화', '기업 부적응', '학업 부담', '건강 문제', '진로 변경', '가정·경제 사정']],
+
+  ['afterHistory', '🧭 이렇게 정리하세요',
+    ['<b>날짜 + 무엇을 했는지 + 결과</b>를 시간 순으로 씁니다.',
+     '면담, 유선 연락, 기업 협의, 학습 지원 등 모두 포함합니다.',
+     '조치했는데 효과가 없었다면 그것도 적어주세요.'],
+    '예) 9/12 1차 면담 → 9/20 기업 담당자 협의(근무시간 조정) → 9/30 재면담',
+    ['1차 면담 실시', '기업 담당자 협의', '보호자 연락', '학습 지원 연계', '출결 개선 지도']],
+
+  ['afterPlan', '🧭 이렇게 정리하세요',
+    ['<b>같은 일이 반복되지 않으려면 무엇을 바꿔야 하는지</b> 씁니다.',
+     '이 학생 개별 조치 + 운영·제도 차원 개선으로 나눠 적으면 좋습니다.',
+     '다른 학생에게도 해당된다면 그 점을 명시해주세요.'],
+    '예) 야간 근무 학습근로자는 배정 전 근무시간 사전 협의 필요',
+    ['정기 면담 주기 단축', '기업 사전 협의 강화', '입학 전 안내 보완', '멘토링 연계', '유사 사례 모니터링']]
+];
+
+function buildGuides() {
+  GUIDES.forEach(([id, head, lines, writes, chips]) => {
+    const ta = $(id);
+    if (!ta) return;
+    const label = ta.parentElement.querySelector('.label');
+    if (label) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'help-btn'; btn.textContent = '? 작성 도움말';
+      btn.onclick = () => {
+        const open = box.classList.toggle('open');
+        btn.textContent = open ? '✕ 도움말 닫기' : '? 작성 도움말';
+      };
+      label.appendChild(btn);
+    }
+    const box = document.createElement('div');
+    box.className = 'help-box';
+    box.innerHTML = `<div class="help-h">${head}</div>`
+      + lines.map(l => `<div class="help-write">· ${l}</div>`).join('')
+      + `<div class="help-h" style="margin-top:9px;">✍️ 참고</div><div class="help-write">${writes}</div>`;
+    ta.parentElement.insertBefore(box, ta);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'chips';
+    wrap.innerHTML = chips.map(c => `<button type="button" class="chip" data-txt="${c}">${c}</button>`).join('');
+    wrap.querySelectorAll('.chip').forEach(b => {
+      b.onclick = () => {
+        const cur = ta.value.trim();
+        if (cur.includes(b.dataset.txt)) return;
+        ta.value = cur ? cur + ' / ' + b.dataset.txt : b.dataset.txt;
+        ta.focus(); saveDraft();
+      };
+    });
+    ta.parentElement.insertBefore(wrap, ta);
+  });
+}
+
+function buildAfterCats() {
+  $('afterCats').innerHTML = AFTER_CATS.map(c =>
+    `<label class="chk-item" style="width:auto;margin:0;padding:8px 12px;">
+       <input type="checkbox" data-acat="${c}"><span>${c}</span>
+     </label>`).join('');
+  document.querySelectorAll('[data-acat]').forEach(cb => { cb.onchange = saveDraft; });
+}
+$('afterKind').onchange = () => {
+  const v = $('afterKind').value;
+  $('afterBody').style.display = v ? 'block' : 'none';
+  $('afterDateWrap').style.display = v === '위험군' ? 'block' : 'none';
+  $('afterCatLabel').textContent = v === '위험군' ? '문제 유형' : '탈락 유형';
+  $('afterHistLabel').textContent = v === '위험군' ? '조치 이력' : '기존 조치 이력';
+  saveDraft();
+};
+
+// 탭 전환
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('panel-' + t.dataset.tab).classList.add('active');
+  };
+});
+
+// ══════════ 학습근로자 명단 ══════════
+let students = [];
+async function loadStudents() {
+  const sel = $('studentPick');
+  try {
+    // workers(센터 등록 명단) 우선, 없으면 users의 재학생으로 대체
+    let list = [];
+    try {
+      const ws = await getDocs(collection(db, 'workers'));
+      list = ws.docs.map(d => ({ id:d.id, src:'workers', ...d.data() }));
+    } catch(_) {}
+    if (list.length === 0) {
+      const us = await getDocs(query(collection(db, 'users'), where('category', '==', 'student')));
+      list = us.docs.map(d => {
+        const v = d.data();
+        return {
+          id: d.id, src: 'users',
+          name: v.name || '', dept: v.grade || '', firm: '',
+          deleted: v.deleted === true,          // 휴지통에 넣은 계정은 제외해야 함
+          dropout: v.dropout === true,          // 중도탈락 학생도 상담 대상에서 제외
+          oneSignalId: v.oneSignalId || '',
+          lastSeen: v.lastSeen || v.updatedAt || ''
+        };
+      });
+    }
+    // 휴지통·중도탈락 계정 제외
+    let alive = list.filter(s => s.name && !s.deleted && !s.dropout);
+    // 아직 정리 안 된 중복이 있어도 드롭다운에는 한 명만 뜨게 (알림 살아있는 것 → 최근 접속 순)
+    const byPerson = new Map();
+    alive.forEach(s => {
+      const key = `${s.name}|${s.dept || ''}`;
+      const prev = byPerson.get(key);
+      if (!prev) { byPerson.set(key, s); return; }
+      const better = (a, b) => {
+        const oa = a.oneSignalId ? 1 : 0, ob = b.oneSignalId ? 1 : 0;
+        if (oa !== ob) return oa > ob ? a : b;
+        return (Date.parse(a.lastSeen || 0) || 0) >= (Date.parse(b.lastSeen || 0) || 0) ? a : b;
+      };
+      byPerson.set(key, better(prev, s));
+    });
+    students = Array.from(byPerson.values())
+      .sort((a, b) => (a.dept || '').localeCompare(b.dept || '', 'ko') || a.name.localeCompare(b.name, 'ko'));
+    renderStudentOptions('');
+  } catch(e) {
+    sel.innerHTML = '<option value="manual">✏️ 직접 입력 (명단 불러오기 실패)</option>';
+    toast('명단을 불러오지 못했어요: ' + e.message);
+  }
+  // 명단을 다 채운 다음에 임시저장 복원 (순서가 바뀌면 학생이 안 잡힘)
+  if (!draftChecked) { draftChecked = true; restoreDraft(); }
+}
+let draftChecked = false;
+// 이름으로 명단 좁히기 (명단이 커져도 찾기 쉽게)
+$('studentSearch').oninput = () => renderStudentOptions($('studentSearch').value.trim());
+function renderStudentOptions(kw) {
+  const sel = $('studentPick');
+  const keep = sel.value;
+  const k = (kw || '').toLowerCase();
+  const shown = students.filter(s => !k || (s.name + ' ' + (s.dept||'') + ' ' + (s.firm||'')).toLowerCase().includes(k));
+  sel.innerHTML = '<option value="">— 학습근로자 선택 —</option>'
+    + shown.map(s => `<option value="${s.id}">${s.name} (${s.dept || '학과 미상'})</option>`).join('')
+    + '<option value="manual">✏️ 명단에 없음 — 직접 입력</option>';
+  if (Array.from(sel.options).some(o => o.value === keep)) sel.value = keep;
+}
+
+// 대상이 바뀌면 작성 중이던 내용이 섞이지 않도록 폼 전체를 비운다.
+let lastPick = '';
+$('studentPick').onchange = () => {
+  const v = $('studentPick').value;
+  if (v !== lastPick && hasContent() &&
+      !confirm('상담 대상을 바꾸면 지금까지 입력한 내용이 지워집니다.\n계속할까요?')) {
+    $('studentPick').value = lastPick;      // 되돌리기
+    return;
+  }
+  lastPick = v;
+  clearForm();                              // editingId도 여기서 초기화됨
+  $('manualWrap').style.display = v === 'manual' ? 'block' : 'none';
+  if (v && v !== 'manual') {
+    const s = students.find(x => x.id === v);
+    $('firmName').value = (s && s.firm) ? s.firm : '';
+    loadHistory(s);
+  } else {
+    $('firmName').value = '';
+    $('histWrap').innerHTML = '';
+  }
+  saveDraft();
+};
+function currentTarget() {
+  const v = $('studentPick').value;
+  if (v === 'manual') {
+    return { studentId:'', name:$('manualName').value.trim(), dept:$('manualDept').value, manual:true };
+  }
+  const s = students.find(x => x.id === v);
+  return s ? { studentId:s.id, name:s.name, dept:s.dept || '', manual:false }
+           : { studentId:'', name:'', dept:'', manual:false };
+}
+
+// 입력된 내용이 있는지 (경고를 띄울지 판단)
+function hasContent() {
+  if (checkedKeys().length > 0) return true;
+  const texts = ['meetBg','judgement','followup','afterCause','afterHistory','afterPlan'];
+  if (texts.some(id => ($(id).value || '').trim())) return true;
+  return Array.from(document.querySelectorAll('[data-rec]')).some(el => el.value.trim());
+}
+
+// 폼 비우기 — 대상/면담자/면담일자는 유지, 나머지는 전부 초기화
+function clearForm() {
+  document.querySelectorAll('[data-chk]').forEach(cb => {
+    cb.checked = false; cb.closest('.chk-item').classList.remove('on');
+  });
+  updateRisk();
+  document.querySelectorAll('[data-rec]').forEach(el => { el.value = ''; });
+  ['meetBg','judgement','followup','joinType','afterDate','afterCause','afterHistory','afterPlan']
+    .forEach(id => { $(id).value = ''; });
+  $('meetType').value = '정기'; $('meetWay').value = '대면';
+  $('afterKind').value = ''; $('afterKind').onchange();
+  document.querySelectorAll('[data-acat]').forEach(cb => {
+    cb.checked = false; cb.closest('.chk-item').classList.remove('on');
+  });
+  setEditing(null);
+}
+
+// 수정 모드 표시 — 지금 무엇을 저장하게 되는지 항상 보이게 한다
+function setEditing(id, who) {
+  editingId = id || null;
+  const bar = $('editBar');
+  if (editingId) { bar.style.display = 'flex'; $('editWho').textContent = who || '기존 기록'; }
+  else { bar.style.display = 'none'; }
+}
+$('newBtn').onclick = () => {
+  if (hasContent() && !confirm('작성 중인 내용을 지우고 새 상담을 시작할까요?')) return;
+  clearForm();
+  localStorage.removeItem(DRAFT_KEY);
+  $('draftNote').style.display = 'none';
+  toast('새 상담을 시작합니다');
+};
+
+// ══════════ 상담 이력 ══════════
+async function loadHistory(s) {
+  const wrap = $('histWrap');
+  if (!s || !s.id) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = '<div class="empty">이력 확인 중...</div>';
+  try {
+    const snap = await getDocs(query(collection(db, 'counseling'), where('studentId', '==', s.id)));
+    const list = snap.docs.map(d => ({ id:d.id, ...d.data() }))
+      .sort((a, b) => (b.meetDate || '').localeCompare(a.meetDate || ''));
+    if (list.length === 0) { wrap.innerHTML = '<div class="empty">📭 이전 상담 기록이 없어요</div>'; return; }
+    wrap.innerHTML = `<div class="label" style="margin-top:6px;">이전 상담 ${list.length}건</div>`
+      + list.slice(0, 6).map(c => {
+        const r = riskLevel(c.riskCount || 0);
+        return `<div class="hist-item" data-load="${c.id}">
+          <div class="top">
+            <span class="hist-date">${c.meetDate || '-'}</span>
+            <span class="risk-badge" style="background:${r.bg};color:${r.fg};font-size:11px;padding:2px 9px;">
+              ${r.label} ${c.riskCount || 0}
+            </span>
+            ${c.after && c.after.kind ? `<span class="risk-badge" style="background:#ede9fe;color:#5b21b6;font-size:11px;padding:2px 9px;">${c.after.kind}</span>` : ''}
+          </div>
+          <div class="hist-meta">${c.meetType || ''} · ${c.meetWay || ''} · 면담자 ${c.counselor || c.authorEmail || '-'}</div>
+        </div>`;
+      }).join('');
+    wrap.querySelectorAll('[data-load]').forEach(el => {
+      el.onclick = () => {
+        const c = list.find(x => x.id === el.dataset.load);
+        if (c && confirm('이 상담 기록을 불러와 수정할까요?\n(작성 중인 내용은 사라집니다)')) { loadInto(c); toast('불러왔어요'); }
+      };
+    });
+  } catch(e) { wrap.innerHTML = '<div class="empty">이력을 불러오지 못했어요</div>'; }
+}
+
+// ══════════ 폼 ↔ 데이터 ══════════
+function collect() {
+  const t = currentTarget();
+  const rec = {};
+  document.querySelectorAll('[data-rec]').forEach(el => { rec[el.dataset.rec] = el.value.trim(); });
+  const checks = checkedKeys();
+  const kind = $('afterKind').value;
+  const data = {
+    studentId: t.studentId, studentName: t.name, dept: t.dept, manualEntry: t.manual,
+    firm: $('firmName').value.trim(),
+    meetDate: $('meetDate').value,
+    counselor: $('counselor').value.trim(),
+    meetType: $('meetType').value, meetWay: $('meetWay').value, meetBg: $('meetBg').value.trim(),
+    checks, riskCount: checks.length, riskLabel: riskLevel(checks.length).label,
+    record: rec,
+    judgement: $('judgement').value.trim(),
+    followup: $('followup').value.trim()
+  };
+  if (kind) {
+    data.after = {
+      kind,
+      joinType: $('joinType').value.trim(),
+      afterDate: $('afterDate').value,
+      cats: Array.from(document.querySelectorAll('[data-acat]:checked')).map(c => c.dataset.acat),
+      cause: $('afterCause').value.trim(),
+      history: $('afterHistory').value.trim(),
+      plan: $('afterPlan').value.trim()
+    };
+  }
+  return data;
+}
+function loadInto(c) {
+  $('firmName').value = c.firm || '';
+  $('meetDate').value = c.meetDate || localToday();
+  if (c.counselor) $('counselor').value = c.counselor;
+  $('meetType').value = c.meetType || '정기';
+  $('meetWay').value = c.meetWay || '대면';
+  $('meetBg').value = c.meetBg || '';
+  document.querySelectorAll('[data-chk]').forEach(cb => {
+    cb.checked = Array.isArray(c.checks) && c.checks.includes(cb.dataset.chk);
+    cb.closest('.chk-item').classList.toggle('on', cb.checked);
+  });
+  updateRisk();
+  document.querySelectorAll('[data-rec]').forEach(el => { el.value = (c.record || {})[el.dataset.rec] || ''; });
+  $('judgement').value = c.judgement || '';
+  $('followup').value = c.followup || '';
+  const a = c.after || {};
+  $('afterKind').value = a.kind || '';
+  $('afterKind').onchange();
+  $('joinType').value = a.joinType || '';
+  $('afterDate').value = a.afterDate || '';
+  $('afterCause').value = a.cause || '';
+  $('afterHistory').value = a.history || '';
+  $('afterPlan').value = a.plan || '';
+  document.querySelectorAll('[data-acat]').forEach(cb => {
+    cb.checked = Array.isArray(a.cats) && a.cats.includes(cb.dataset.acat);
+    cb.closest('.chk-item').classList.toggle('on', cb.checked);
+  });
+  if (c.id) { setEditing(c.id, `${c.studentName || ''} · ${c.meetDate || ''}`); loadedSnapshot = c; }
+}
+
+// ══════════ 임시 저장 (기기에 보관) ══════════
+const DRAFT_KEY = 'counselingDraft';
+let draftTimer = null;
+function saveDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        at: Date.now(), pick: $('studentPick').value, editingId, data: collect()
+      }));
+      $('draftNote').textContent = '📝 임시 저장됨 · ' + new Date().toLocaleTimeString('ko-KR');
+      $('draftNote').style.display = 'block';
+    } catch(_) {}
+  }, 600);
+}
+// 명단을 다 불러온 뒤에 실행해야 학생 선택이 제대로 복원된다
+function restoreDraft() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch(_) {}
+  if (!d || !d.data) return;
+  const ageH = (Date.now() - (d.at || 0)) / 3600000;
+  if (ageH > 24) { localStorage.removeItem(DRAFT_KEY); return; }   // 하루 지난 임시본은 폐기
+  const who = d.data.studentName || '이름 미입력';
+  if (!confirm(`작성하다 만 면담일지가 있어요.\n\n대상: ${who}\n작성: ${new Date(d.at).toLocaleString('ko-KR')}\n\n이어서 작성할까요?`)) {
+    localStorage.removeItem(DRAFT_KEY); return;
+  }
+  // pick은 학생 문서 ID(안정적인 값)로 저장됨 → 명단 순서가 바뀌어도 안전
+  if (d.pick) {
+    if (Array.from($('studentPick').options).some(o => o.value === d.pick)) $('studentPick').value = d.pick;
+    else if (d.data.manualEntry) $('studentPick').value = 'manual';
+    lastPick = $('studentPick').value;
+    $('manualWrap').style.display = $('studentPick').value === 'manual' ? 'block' : 'none';
+    const s = students.find(x => x.id === d.pick);
+    if (s) loadHistory(s);
+  }
+  if (d.data.manualEntry) { $('manualName').value = d.data.studentName || ''; $('manualDept').value = d.data.dept || ''; }
+  loadInto(d.data);
+  setEditing(d.editingId || null, `${who} · ${d.data.meetDate || ''}`);
+}
+
+// ══════════ 저장 ══════════
+let editingId = null;
+let loadedSnapshot = null;   // 불러온 원본 (대상이 바뀌었는지 판단용)
+$('saveBtn').onclick = async () => {
+  const d = collect();
+  if (!d.studentName) { toast('학습근로자를 선택해주세요'); return; }
+  if (!d.meetDate) { toast('면담 일자를 입력해주세요'); return; }
+  if (!d.counselor) { toast('면담자 이름을 입력해주세요'); $('counselor').focus(); return; }
+  rememberCounselor(d.counselor);
+  const btn = $('saveBtn'); btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    d.authorEmail = currentUser ? currentUser.email : '';
+    d.authorUid = currentUser ? currentUser.uid : '';
+    if (editingId) {
+      // 수정 모드일 때 대상이 바뀌었으면 남의 기록을 덮어쓰는 것 → 반드시 확인
+      const orig = loadedSnapshot;
+      if (orig && orig.studentName && orig.studentName !== d.studentName) {
+        if (!confirm(`불러온 기록은 "${orig.studentName}" 님의 것입니다.\n"${d.studentName}" 님의 내용으로 덮어쓸까요?\n\n[취소]를 누르면 새 기록으로 저장합니다.`)) {
+          setEditing(null);
+          const ref2 = await addDoc(collection(db, 'counseling'), { ...d, createdAt: serverTimestamp() });
+          setEditing(ref2.id, `${d.studentName} · ${d.meetDate}`);
+          loadedSnapshot = { ...d, id: ref2.id };
+          toast('✅ 새 기록으로 저장했어요');
+          localStorage.removeItem(DRAFT_KEY);
+          $('draftNote').style.display = 'none';
+          if (d.studentId) loadHistory({ id: d.studentId });
+          btn.disabled = false; btn.textContent = '💾 저장';
+          return;
+        }
+      }
+      await updateDoc(doc(db, 'counseling', editingId), { ...d, updatedAt: serverTimestamp() });
+      loadedSnapshot = { ...d, id: editingId };
+      toast('✅ 수정했어요');
+    } else {
+      const ref = await addDoc(collection(db, 'counseling'), { ...d, createdAt: serverTimestamp() });
+      setEditing(ref.id, `${d.studentName} · ${d.meetDate}`);
+      loadedSnapshot = { ...d, id: ref.id };
+      toast('✅ 저장했어요 · 이어서 수정할 수 있어요');
+    }
+    localStorage.removeItem(DRAFT_KEY);
+    $('draftNote').style.display = 'none';
+    if (d.studentId) loadHistory({ id: d.studentId });
+  } catch(e) {
+    toast('저장 실패: ' + e.message);
+  }
+  btn.disabled = false; btn.textContent = '💾 저장';
+};
+
+// ══════════ 인쇄 ══════════
+$('printBtn').onclick = () => {
+  const d = collect();
+  $('printMeta').innerHTML = `
+    <b>학습기업명</b> ${d.firm || '-'} &nbsp;|&nbsp;
+    <b>학습근로자명</b> ${d.studentName || '-'} (${d.dept || '-'})<br>
+    <b>면담 일자</b> ${d.meetDate || '-'} &nbsp;|&nbsp;
+    <b>면담 구분</b> ${d.meetType} &nbsp;|&nbsp; <b>면담 방식</b> ${d.meetWay}<br>
+    <b>면담자</b> ${d.counselor || '-'} &nbsp;|&nbsp;
+    <b>위험도</b> 체크 ${d.riskCount}개 · ${d.riskLabel}`;
+  $('printHead').style.display = 'block';
+  // textarea는 height:auto가 안 먹어서 인쇄 시 내용이 잘린다 → 내용 높이만큼 강제로 펼침
+  const areas = Array.from(document.querySelectorAll('textarea.input'));
+  const saved = areas.map(a => a.style.height);
+  areas.forEach(a => { a.style.height = 'auto'; a.style.height = (a.scrollHeight + 4) + 'px'; });
+  window.print();
+  setTimeout(() => {
+    $('printHead').style.display = 'none';
+    areas.forEach((a, i) => { a.style.height = saved[i]; });
+  }, 400);
+};
+
+// ══════════ 기록 보기 (전체 조회 · 검색 · 삭제) ══════════
+let allRecords = [];
+// 휴대폰 뒤로가기로 이전 화면(작성/기록/중도탈락)으로 돌아가게 한다
+if (window.BackNav) BackNav.init(m => drawView(m || 'write'), 'write');
+function switchView(mode) {
+  drawView(mode);
+  if (window.BackNav && BackNav.current() !== mode) BackNav.go(mode);
+}
+function drawView(mode) {
+  $('writeView').style.display = mode === 'write' ? 'block' : 'none';
+  $('listView').style.display = mode === 'list' ? 'block' : 'none';
+  $('dropoutView').style.display = mode === 'dropout' ? 'block' : 'none';
+  $('viewWriteBtn').classList.toggle('on', mode === 'write');
+  $('viewListBtn').classList.toggle('on', mode === 'list');
+  $('viewDropoutBtn').classList.toggle('on', mode === 'dropout');
+  if (mode === 'list') loadRecords();
+  if (mode === 'dropout') { renderDropoutStudents(''); loadDropouts(); }
+}
+$('viewWriteBtn').onclick = () => switchView('write');
+$('viewListBtn').onclick = () => switchView('list');
+$('viewDropoutBtn').onclick = () => switchView('dropout');
+$('recReload').onclick = () => loadRecords(true);
+$('recSearch').oninput = renderRecords;
+$('recFilter').onchange = renderRecords;
+
+async function loadRecords(force) {
+  const el = $('recList');
+  if (allRecords.length && !force) { renderRecords(); return; }
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  try {
+    const snap = await getDocs(collection(db, 'counseling'));
+    allRecords = snap.docs.map(d => ({ id:d.id, ...d.data() }))
+      .sort((a, b) => (b.meetDate || '').localeCompare(a.meetDate || ''));
+    renderRecords();
+  } catch(e) { el.innerHTML = '<div class="empty">불러오기 실패: ' + e.message + '</div>'; }
+}
+// 위험군인데 사후 보고서가 없고 2주가 지난 건
+function isOverdue(c) {
+  if ((c.riskCount || 0) < RISK_HIGH) return false;
+  if (c.after && c.after.kind) return false;
+  if (!c.meetDate) return false;
+  const [y, m, d] = c.meetDate.split('-').map(Number);
+  if (!y) return false;
+  const t0 = new Date(); t0.setHours(0,0,0,0);
+  return Math.round((t0 - new Date(y, m-1, d)) / 86400000) > 14;
+}
+function daysSince(dateStr) {
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y) return null;
+  const t0 = new Date(); t0.setHours(0,0,0,0);
+  return Math.round((t0 - new Date(y, m-1, d)) / 86400000);
+}
+function renderRecords() {
+  const el = $('recList');
+  const kw = ($('recSearch').value || '').trim().toLowerCase();
+  const f = $('recFilter').value;
+  let items = allRecords.slice();
+  if (f === 'overdue') items = items.filter(isOverdue);
+  else if (f === 'high') items = items.filter(c => (c.riskCount || 0) >= RISK_HIGH);
+  else if (f === 'warn') items = items.filter(c => (c.riskCount || 0) >= RISK_WARN);
+  if (kw) items = items.filter(c =>
+    `${c.studentName || ''} ${c.firm || ''} ${c.counselor || ''} ${c.dept || ''}`.toLowerCase().includes(kw));
+
+  const overdueN = allRecords.filter(isOverdue).length;
+  const head = `<div style="font-size:12.5px;color:#4a5568;margin-bottom:10px;">
+      전체 ${allRecords.length}건 중 ${items.length}건 표시
+      ${overdueN ? ` · <b style="color:#b91c1c;">사후 보고서 미작성 ${overdueN}건</b>` : ''}
+    </div>`;
+  if (items.length === 0) { el.innerHTML = head + '<div class="empty">📭 해당하는 기록이 없어요</div>'; return; }
+
+  el.innerHTML = head + items.map(c => {
+    const r = riskLevel(c.riskCount || 0);
+    const od = isOverdue(c);
+    const gap = daysSince(c.meetDate);
+    return `<div class="rec-item ${od ? 'overdue' : ''}">
+      <div class="rec-top">
+        <span class="rec-name">${c.studentName || '이름 없음'}</span>
+        <span class="risk-badge" style="background:${r.bg};color:${r.fg};font-size:11px;padding:2px 9px;">${r.label} ${c.riskCount || 0}</span>
+        ${c.after && c.after.kind ? `<span class="risk-badge" style="background:#ede9fe;color:#5b21b6;font-size:11px;padding:2px 9px;">${c.after.kind}</span>` : ''}
+        ${od ? `<span class="risk-badge" style="background:#dc2626;color:#fff;font-size:11px;padding:2px 9px;">사후 보고서 ${gap}일 경과</span>` : ''}
+      </div>
+      <div class="hist-meta">${c.meetDate || '-'} · ${c.dept || ''} ${c.firm ? '· ' + c.firm : ''}</div>
+      <div class="hist-meta">${c.meetType || ''} · ${c.meetWay || ''} · 면담자 ${c.counselor || '-'}</div>
+      <div class="rec-act">
+        <button data-open="${c.id}">📂 열어서 수정</button>
+        <button class="del" data-del="${c.id}">🗑️ 삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('[data-open]').forEach(b => {
+    b.onclick = () => {
+      const c = allRecords.find(x => x.id === b.dataset.open);
+      if (!c) return;
+      switchView('write');
+      $('studentSearch').value = '';
+      renderStudentOptions('');
+      if (c.studentId && Array.from($('studentPick').options).some(o => o.value === c.studentId)) {
+        $('studentPick').value = c.studentId;
+      } else {
+        $('studentPick').value = 'manual';
+        $('manualWrap').style.display = 'block';
+        $('manualName').value = c.studentName || '';
+        $('manualDept').value = c.dept || '';
+      }
+      lastPick = $('studentPick').value;
+      loadInto(c);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+  el.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = async () => {
+      const c = allRecords.find(x => x.id === b.dataset.del);
+      if (!c) return;
+      if (!confirm(`"${c.studentName}" 님의 ${c.meetDate} 면담일지를 삭제할까요?\n\n삭제하면 되돌릴 수 없습니다.`)) return;
+      try {
+        await deleteDoc(doc(db, 'counseling', c.id));
+        if (editingId === c.id) { clearForm(); loadedSnapshot = null; }
+        allRecords = allRecords.filter(x => x.id !== c.id);
+        renderRecords();
+        toast('삭제했어요');
+      } catch(e) { toast('삭제 실패: ' + e.message); }
+    };
+  });
+}
+
+// ══════════ 중도탈락 ══════════
+const DO_WORKER_URL = 'https://damp-leaf-0c5c.dks3275.workers.dev';
+const DO_APP_ID = '6bed6730-b167-48a8-a98d-83cdcb1cbc10';
+const DROP_TYPES = ['자발적탈락', '기업사정', '훈련부적합', '기타'];
+let allDropouts = [];
+
+// 대상 학생 드롭다운 (상담 작성과 같은 students 사용)
+$('doStudentSearch').oninput = () => renderDropoutStudents($('doStudentSearch').value.trim());
+function renderDropoutStudents(kw) {
+  const sel = $('doStudentPick');
+  const keep = sel.value;
+  const k = (kw || '').toLowerCase();
+  const shown = students.filter(s => !k || (s.name + ' ' + (s.dept||'') + ' ' + (s.firm||'')).toLowerCase().includes(k));
+  sel.innerHTML = '<option value="">— 학생 선택 —</option>'
+    + shown.map(s => `<option value="${s.id}">${s.name} (${s.dept || '학과 미상'})</option>`).join('')
+    + '<option value="manual">✏️ 명단에 없음 — 직접 입력</option>';
+  if (Array.from(sel.options).some(o => o.value === keep)) sel.value = keep;
+}
+$('doStudentPick').onchange = () => {
+  const v = $('doStudentPick').value;
+  if (v === 'manual') {
+    // 가입하지 않은 학생 → 수기 작성. 자동 채움값을 비우고 이름부터 입력받는다.
+    $('doStudentId').value = '';
+    $('doName').value = ''; $('doType').value = ''; $('doFirm').value = '';
+    $('doManualHint').style.display = 'block';
+    $('doName').focus();
+  } else if (v) {
+    const s = students.find(x => x.id === v);
+    if (s) {
+      $('doStudentId').value = s.src === 'users' ? s.id : '';   // users 문서일 때만 알림 차단 대상
+      $('doName').value = s.name || '';
+      $('doType').value = s.dept || '';
+      if (s.firm) $('doFirm').value = s.firm;
+    }
+    $('doManualHint').style.display = 'none';
+  } else {
+    $('doStudentId').value = '';
+    $('doManualHint').style.display = 'none';
+  }
+};
+
+function collectDropout() {
+  return {
+    studentId: $('doStudentId').value || '',
+    name: $('doName').value.trim(),
+    type: $('doType').value.trim(),
+    firm: $('doFirm').value.trim(),
+    round: $('doRound').value.trim(),
+    course: $('doCourse').value.trim(),
+    startDate: $('doStart').value.trim(),
+    dropDate: $('doDate').value,
+    kind: $('doKind').value,
+    corpCause: $('doCorp').value.trim(),
+    schoolCause: $('doSchool').value.trim(),
+    studentCause: $('doStudentCause').value.trim(),
+    task: $('doTask').value.trim(),
+    action: $('doAction').value.trim(),
+    when: $('doWhen').value.trim(),
+    status: $('doStatus').value
+  };
+}
+function clearDropoutForm() {
+  ['doName','doType','doFirm','doRound','doCourse','doStart','doDate','doCorp','doSchool','doStudentCause','doTask','doAction','doWhen']
+    .forEach(id => $(id).value = '');
+  $('doKind').value = '자발적탈락'; $('doStatus').value = '조치완료';
+  $('doStudentId').value = ''; $('doEditId').value = '';
+  $('doStudentPick').value = '';
+  $('doStudentSearch').value = '';
+  $('doManualHint').style.display = 'none';
+  $('doSaveBtn').textContent = '⚠️ 중도탈락 등록';
+  $('doCancelBtn').style.display = 'none';
+}
+$('doCancelBtn').onclick = clearDropoutForm;
+
+// OneSignal push 차단 (중도탈락 학생은 알림 대상에서 제외)
+async function blockDropoutPush(oneSignalId) {
+  if (!oneSignalId) return;
+  try {
+    await fetch(DO_WORKER_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        app_id: DO_APP_ID,
+        include_aliases: { onesignal_id: [oneSignalId] },
+        target_channel: 'push',
+        contents: { en: ' ', ko: ' ' }, headings: { en: ' ', ko: ' ' },
+        content_available: true, priority: 1,
+        send_after: new Date(Date.now() + 1000).toISOString(),
+        tags: { 카테고리: 'dropout', 학년: 'dropout', blocked: 'true' }
+      })
+    });
+  } catch(e) { console.warn('push 차단 실패:', e); }
+}
+
+$('doSaveBtn').onclick = async () => {
+  const d = collectDropout();
+  if (!d.name) { toast('학생 이름을 입력해주세요'); return; }
+  if (!d.dropDate) { toast('탈락일을 입력해주세요'); return; }
+  const editId = $('doEditId').value;
+  const btn = $('doSaveBtn'); btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    d.authorEmail = currentUser ? currentUser.email : '';
+    if (editId) {
+      await updateDoc(doc(db, 'dropouts', editId), { ...d, updatedAt: serverTimestamp() });
+      toast('✅ 수정했어요');
+    } else {
+      await addDoc(collection(db, 'dropouts'), { ...d, createdAt: serverTimestamp() });
+      // 가입 학생이면 user 문서에 dropout 표시 + push 차단 (알림 대상 제외)
+      if (d.studentId) {
+        try {
+          await updateDoc(doc(db, 'users', d.studentId), {
+            dropout: true, dropoutAt: Date.now(), dropoutType: d.kind
+          });
+          const s = students.find(x => x.id === d.studentId);
+          if (s && s.oneSignalId) await blockDropoutPush(s.oneSignalId);
+        } catch(e) { console.warn('학생 dropout 표시 실패:', e); }
+      }
+      toast('✅ 중도탈락으로 등록했어요');
+    }
+    clearDropoutForm();
+    loadDropouts(true);
+    loadStudents();   // 명단에서 dropout 학생 빠지도록 갱신
+  } catch(e) { toast('저장 실패: ' + e.message); }
+  btn.disabled = false; btn.textContent = editId ? '💾 수정 내용 저장' : '⚠️ 중도탈락 등록';
+};
+
+$('doReload').onclick = () => loadDropouts(true);
+async function loadDropouts(force) {
+  const el = $('doList');
+  if (allDropouts.length && !force) { renderDropouts(); return; }
+  el.innerHTML = '<div class="empty">불러오는 중...</div>';
+  try {
+    const snap = await getDocs(collection(db, 'dropouts'));
+    allDropouts = snap.docs.map(d => ({ id:d.id, ...d.data() }))
+      .sort((a, b) => (b.dropDate || '').localeCompare(a.dropDate || ''));
+    renderDropouts();
+  } catch(e) { el.innerHTML = '<div class="empty">불러오기 실패: ' + e.message + '</div>'; }
+}
+function renderDropouts() {
+  const el = $('doList');
+  // 총괄 현황
+  const total = allDropouts.length;
+  const byKind = {};
+  DROP_TYPES.forEach(t => byKind[t] = allDropouts.filter(x => x.kind === t).length);
+  const done = allDropouts.filter(x => x.status === '조치완료').length;
+  $('doStat').innerHTML = `총 <b>${total}명</b> · `
+    + DROP_TYPES.map(t => `${t} ${byKind[t]}`).join(' · ')
+    + ` · 조치완료 ${done}`;
+
+  if (total === 0) { el.innerHTML = '<div class="empty">📭 등록된 중도탈락이 없어요</div>'; return; }
+  el.innerHTML = allDropouts.map(x => {
+    const statusColor = x.status === '조치완료' ? '#166534' : x.status === '진행중' ? '#92400e' : '#991b1b';
+    const statusBg = x.status === '조치완료' ? '#dcfce7' : x.status === '진행중' ? '#fef3c7' : '#fee2e2';
+    return `<div class="rec-item">
+      <div class="rec-top">
+        <span class="rec-name">${x.name || '이름 없음'}</span>
+        <span class="risk-badge" style="background:#fee2e2;color:#991b1b;font-size:11px;padding:2px 9px;">${x.kind || '-'}</span>
+        <span class="risk-badge" style="background:${statusBg};color:${statusColor};font-size:11px;padding:2px 9px;">${x.status || '-'}</span>
+      </div>
+      <div class="hist-meta">${x.type || ''} ${x.firm ? '· ' + x.firm : ''} · 탈락일 ${x.dropDate || '-'}</div>
+      <div class="hist-meta">${(x.studentCause || x.corpCause || x.schoolCause || '').slice(0, 60)}</div>
+      <div class="rec-act">
+        <button data-do-edit="${x.id}">📂 열어서 수정</button>
+        <button class="del" data-do-del="${x.id}">🗑️ 삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-do-edit]').forEach(b => {
+    b.onclick = () => {
+      const x = allDropouts.find(v => v.id === b.dataset.doEdit);
+      if (!x) return;
+      $('doEditId').value = x.id;
+      $('doStudentId').value = x.studentId || '';
+      $('doName').value = x.name || ''; $('doType').value = x.type || '';
+      $('doFirm').value = x.firm || ''; $('doRound').value = x.round || '';
+      $('doCourse').value = x.course || ''; $('doStart').value = x.startDate || '';
+      $('doDate').value = x.dropDate || ''; $('doKind').value = x.kind || '자발적탈락';
+      $('doCorp').value = x.corpCause || ''; $('doSchool').value = x.schoolCause || '';
+      $('doStudentCause').value = x.studentCause || ''; $('doTask').value = x.task || '';
+      $('doAction').value = x.action || ''; $('doWhen').value = x.when || '';
+      $('doStatus').value = x.status || '조치완료';
+      $('doSaveBtn').textContent = '💾 수정 내용 저장';
+      $('doCancelBtn').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+  el.querySelectorAll('[data-do-del]').forEach(b => {
+    b.onclick = async () => {
+      const x = allDropouts.find(v => v.id === b.dataset.doDel);
+      if (!x) return;
+      if (!confirm(`"${x.name}" 중도탈락 기록을 삭제할까요?\n\n삭제해도 학생 계정의 알림 제외는 유지됩니다. (필요 시 관리자 가입자 관리에서 복구)`)) return;
+      try {
+        await deleteDoc(doc(db, 'dropouts', x.id));
+        allDropouts = allDropouts.filter(v => v.id !== x.id);
+        renderDropouts();
+        toast('삭제했어요');
+      } catch(e) { toast('삭제 실패: ' + e.message); }
+    };
+  });
+}
+
+// 업로드된 중도탈락 시트 형식으로 엑셀 다운로드
+$('doExcel').onclick = () => {
+  if (typeof XLSX === 'undefined') { alert('엑셀 모듈이 아직 로드되지 않았어요. 잠시 후 다시 시도해주세요.'); return; }
+  if (allDropouts.length === 0) { alert('내보낼 중도탈락 명단이 없어요.'); return; }
+  const total = allDropouts.length;
+  const cnt = k => allDropouts.filter(x => x.kind === k).length;
+  const doneCnt = allDropouts.filter(x => x.status === '조치완료').length;
+  const ing = allDropouts.filter(x => x.status === '진행중').length;
+  const none = allDropouts.filter(x => x.status === '미조치').length;
+
+  const aoa = [
+    ['⚠️ 일학습병행 중도탈락 관리 현황'],
+    [],
+    ['📊 총괄 현황'],
+    ['탈락자', '자발적탈락', '기업사정', '훈련부적합', '기타', '조치완료', '진행중', '미조치'],
+    [total, cnt('자발적탈락'), cnt('기업사정'), cnt('훈련부적합'), cnt('기타'), doneCnt, ing, none],
+    [],
+    ['▣ 중도탈락 현황 및 원인 분석'],
+    ['No', '학번/유형', '학습기업명', '훈련과정명', '회차', '이름', '훈련개시일', '탈락일', '탈락유형',
+      '기업요인', '학교요인', '학생요인', '개선과제', '개선조치 내용', '시행시기', '현재상태'],
+    ...allDropouts.map((x, i) => [
+      i + 1, x.type || '', x.firm || '', x.course || '', x.round || '', x.name || '',
+      x.startDate || '', x.dropDate || '', x.kind || '',
+      x.corpCause || '-', x.schoolCause || '-', x.studentCause || '', x.task || '',
+      x.action || '', x.when || '', x.status || ''
+    ]),
+    [],
+    ['▣ 탈락유형별 요약'],
+    ['탈락유형', '건수'],
+    ...DROP_TYPES.map(t => [t, cnt(t)])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:5},{wch:16},{wch:22},{wch:30},{wch:6},{wch:8},{wch:14},{wch:12},{wch:10},
+    {wch:14},{wch:14},{wch:20},{wch:16},{wch:20},{wch:10},{wch:9}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '중도탈락');
+  XLSX.writeFile(wb, `중도탈락_관리_${localToday()}.xlsx`);
+};
+
+// ══════════ 시작 ══════════
+buildChecklist();
+buildRecordFields();
+buildAfterCats();
+buildGuides();
+updateRisk();
+$('meetDate').value = localToday();
+renderCounselorList();
+['firmName','meetDate','counselor','meetBg','judgement','followup','joinType','afterDate','afterCause','afterHistory','afterPlan','manualName','manualDept']
+  .forEach(id => { const el = $(id); if (el) el.oninput = saveDraft; });
+$('meetType').onchange = saveDraft; $('meetWay').onchange = saveDraft;
+</script>
+</body>
+</html>
