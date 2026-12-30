@@ -191,7 +191,18 @@
     .fav-chip button.x { padding: 8px 11px 8px 4px; color: #A0AEC0; font-weight: 400; }
     .fav-chip.on { background: var(--ink-navy); border-color: var(--ink-navy); }
     .fav-chip.on button { color: white; }
-    .fav-star { border: none; background: none; font-size: 19px; line-height: 1; padding: 4px 6px; cursor: pointer; color: #CBD5E1; }
+    /* 특정 사람 고르기 — 화면 높이에 맞춰 크게, 넓으면 두 줄로 */
+    .pick-list { max-height: max(340px, 62vh); overflow-y: auto; background: white; border: 1px solid #fde68a; border-radius: 10px; padding: 8px;
+                 display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2px 10px; align-content: start; }
+    .pick-list > div { min-width: 0; }
+    .pick-list > div:not(.p) { grid-column: 1 / -1; }
+    .pick-list label { font-size: 15px; }
+    .pick-list label input { width: 19px; height: 19px; flex-shrink: 0; cursor: pointer; }
+    .pick-list .p { border-radius: 8px; }
+    .pick-list .p:hover { background: #FFF8E6; }
+    @media (max-width: 480px) { .pick-list { grid-template-columns: 1fr; } }
+    @media (min-width: 1000px) { #tab-push .container { max-width: 860px; } }
+    .fav-star { border: none; background: none; font-size: 22px; line-height: 1; padding: 4px 6px; cursor: pointer; color: #CBD5E1; }
     .fav-star.on { color: #F59E0B; }
     .result-box { display: none; padding: 14px 16px; border-radius: 10px; margin-top: 14px; font-size: 14px; font-weight: 500; }
     .result-box.success { background: #f0fff4; border: 1.5px solid #68d391; color: #276749; display: block; }
@@ -995,6 +1006,7 @@
       <div class="form-label">발송 대상 선택</div>
       <!-- ⭐ 자주 보내는 사람 (2026-12-30) — adminAssets/pushFav 에 기기 ID 만 저장, 관리자만 읽는다 -->
       <div id="favBox" class="fav-box"></div>
+      <div id="groupPicker"><!-- 개인 선택을 켜면 통째로 숨긴다 -->
       <div class="group-buttons">
         <button class="group-btn" onclick="selectGroup('P-TECH 1학년', this)"><span class="icon">🎓</span>P-TECH<br>1학년</button>
         <button class="group-btn" onclick="selectGroup('P-TECH 2학년', this)"><span class="icon">🎓</span>P-TECH<br>2학년</button>
@@ -1032,6 +1044,7 @@
         <button class="group-btn" style="background:#d1fae5;border-color:#10b981;color:#065f46;" onclick="selectGroup('예비 신입생 전체', this)"><span class="icon">🌱</span>예비<br>신입생</button>
         <button class="group-btn" style="background:#ede9fe;border-color:#7c3aed;color:#5b21b6;" onclick="selectGroup('company', this)"><span class="icon">🏢</span>전담<br>인력</button>
       </div>
+      </div>
       <div class="selected-group-display" id="selectedDisplay">대상을 선택해주세요</div>
 
       <!-- Phase 2-1: 개인 선택 모드 -->
@@ -1043,10 +1056,10 @@
         <div id="individualPickerBox" style="display:none;margin-top:12px;">
           <input type="search" class="form-input" id="individualSearch" placeholder="🔍 이름으로 검색..." oninput="renderIndividualList()" style="margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-            <div id="individualSelectedSummary" style="font-size:12px;color:#7a5800;font-weight:600;flex:1;">선택 0명</div>
+            <div id="individualSelectedSummary" style="font-size:14px;color:#7a5800;font-weight:600;flex:1;">선택 0명</div>
             <button type="button" class="refresh-btn" onclick="favSaveList()">💾 고른 사람을 명단으로 저장</button>
           </div>
-          <div id="individualList" style="max-height:280px;overflow-y:auto;background:white;border:1px solid #fde68a;border-radius:8px;padding:6px;">
+          <div id="individualList" class="pick-list">
             <div style="text-align:center;padding:20px;color:#999;font-size:12px;">개인 모드 켜고 검색해주세요</div>
           </div>
         </div>
@@ -3012,12 +3025,9 @@
     const on = document.getElementById('individualModeToggle').checked;
     const box = document.getElementById('individualPickerBox');
     box.style.display = on ? 'block' : 'none';
-    // 개인 모드 켜면 그룹 선택 해제 + 그룹 버튼 비활성 표시
-    document.querySelectorAll('.group-btn').forEach(b => {
-      b.classList.remove('selected');
-      b.style.opacity = on ? '0.4' : '1';
-      b.style.pointerEvents = on ? 'none' : '';
-    });
+    // 개인 모드 켜면 그룹 선택 해제 + 그룹 버튼 숨김
+    document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('groupPicker').style.display = on ? 'none' : '';   // 자리를 비워 이름 목록을 크게
     if (on) {
       selectedGroup = null;
       document.getElementById('selectedDisplay').innerHTML = '선택됨: <span>✋ 개인 선택 모드</span>';
@@ -3060,12 +3070,12 @@
     listEl.innerHTML = users.slice(0, 100).map((u, i) => {
       const checked = _selectedUserIds.has(u.deviceId) ? 'checked' : '';
       const sub = subInfo(u), fav = i < nFav;
-      const head = nFav && i === 0 ? '<div style="font-size:11.5px;font-weight:700;color:#7a5800;padding:6px 10px 2px;">⭐ 즐겨찾기</div>'
-                 : nFav && i === nFav ? '<div style="font-size:11.5px;font-weight:700;color:#718096;padding:10px 10px 2px;border-top:1px solid #fde68a;margin-top:4px;">그 밖의 사람</div>' : '';
-      return head + `<div style="display:flex;align-items:center;"><button type="button" class="fav-star ${fav ? 'on' : ''}" onclick="favStar('${u.deviceId}')" aria-pressed="${fav}" aria-label="${escapeHtmlSafe(u.name || '')} 즐겨찾기" title="${fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${fav ? '★' : '☆'}</button><label style="flex:1;display:flex;align-items:center;gap:8px;padding:8px 6px;cursor:pointer;border-radius:6px;">
+      const head = nFav && i === 0 ? '<div style="font-size:13px;font-weight:700;color:#7a5800;padding:6px 10px 2px;">⭐ 즐겨찾기</div>'
+                 : nFav && i === nFav ? '<div style="font-size:13px;font-weight:700;color:#5b6675;padding:10px 10px 2px;border-top:1px solid #fde68a;margin-top:4px;">그 밖의 사람</div>' : '';
+      return head + `<div class="p" style="display:flex;align-items:center;"><button type="button" class="fav-star ${fav ? 'on' : ''}" onclick="favStar('${u.deviceId}')" aria-pressed="${fav}" aria-label="${escapeHtmlSafe(u.name || '')} 즐겨찾기" title="${fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${fav ? '★' : '☆'}</button><label style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 6px;cursor:pointer;">
         <input type="checkbox" data-uid="${u.deviceId}" ${checked} onchange="toggleIndividualUser('${u.deviceId}', this.checked)">
-        <span style="font-size:13px;font-weight:600;color:#191F28;">${escapeHtmlSafe(u.name || '-')}</span>
-        <span style="font-size:11px;color:#666;">${catLabel(u.category)}${sub ? ' · ' + escapeHtmlSafe(sub) : ''}</span>
+        <span style="font-weight:600;color:#191F28;white-space:nowrap;">${escapeHtmlSafe(u.name || '-')}</span>
+        <span style="font-size:12.5px;color:#5b6675;min-width:0;">${catLabel(u.category)}${sub ? ' · ' + escapeHtmlSafe(sub) : ''}</span>
       </label></div>`;
     }).join('');
     if (users.length > 100) {
