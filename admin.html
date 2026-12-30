@@ -129,6 +129,31 @@
     .todo-none { font-size: 14.5px; color: #8592A6; padding: 4px 10px; }
     @media (max-width: 600px) { .todo-row { grid-template-columns: 24px 80px minmax(0, 1fr); gap: 4px 10px; padding: 8px 2px; } .todo-row .t { font-size: 16px; padding: 2px 0; } .todo-row:not(.done) .todo-left { grid-column: 3; } .todo-row:not(.done):not(.nodate) .todo-date { grid-row: span 2; } .todo-row:not(.done):not(.nodate) > input { grid-row: span 2; } }
     .todo-done summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: #6B7480; padding: 12px 4px; }
+    /* 외부평가 */
+    .ex-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+    .ex-top > div { background: #F4F6FA; border-radius: 12px; padding: 14px 16px; } .ex-top small { display: block; font-size: 13.5px; font-weight: 600; color: #5b6675; }
+    .ex-top b { font-size: 27px; font-weight: 800; color: #1F2D4A; } .ex-top .go { background: #E7F4EC; } .ex-top .go b { color: #1B6B3A; }
+    .ex-h { font-size: 16px; font-weight: 700; color: #1F2D4A; padding: 24px 0 10px; } .ex-h small { font-size: 13.5px; font-weight: 500; color: #6B7480; margin-left: 6px; }
+    .ex-names { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ex-names span { background: #E7F4EC; color: #14532D; border-radius: 10px; padding: 9px 14px; font-size: 16px; font-weight: 700; } .ex-names small { font-size: 13px; font-weight: 500; margin-left: 6px; color: #3F6B50; }
+    .ex-say { font-size: 14.5px; color: #4a5568; margin-top: 12px; line-height: 1.6; }
+    .ex-gs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; }
+    .ex-g { border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; } .ex-g .n { font-size: 16px; font-weight: 700; color: #1F2D4A; } .ex-g .j { font-size: 13px; color: #6B7480; }
+    .ex-g .c { font-size: 15px; font-weight: 600; color: #4a5568; margin: 10px 0 6px; } .ex-g .c b { font-size: 22px; font-weight: 800; color: #1B6B3A; }
+    .ex-bar { height: 8px; border-radius: 5px; background: #E8ECF2; overflow: hidden; } .ex-bar i { display: block; height: 100%; background: #2F8F57; }
+    .ex-g p { font-size: 13.5px; color: #4a5568; margin: 10px 0 0; line-height: 1.55; } .ex-g p b { color: #15537F; }
+    .ex-scroll { overflow-x: auto; } .ex-t { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+    .ex-t th { font-size: 13px; font-weight: 600; color: #5b6675; background: #F4F6FA; padding: 10px 8px; white-space: nowrap; }
+    .ex-t td { padding: 7px 8px; border-top: 1px solid #EDF0F4; text-align: center; white-space: nowrap; } .ex-t th:first-child, .ex-t td:first-child { text-align: left; }
+    .ex-t select { font-family: inherit; font-size: 14px; padding: 8px 6px; border: 1.5px solid var(--border); border-radius: 8px; background: white; color: #4a5568; cursor: pointer; min-width: 82px; }
+    .ex-t select[data-v="합격"] { background: #E7F4EC; border-color: #9FD0B2; color: #14532D; font-weight: 700; } .ex-t select[data-v="접수"] { background: #E9F1F8; color: #15537F; }
+    .ex-t select[data-v="불합격"], .ex-t select[data-v="결시"] { background: #F1F3F7; color: #1F2D4A; }
+    .ex-nm { border: none; background: none; font-family: inherit; font-size: 15.5px; font-weight: 700; color: #1F2D4A; cursor: pointer; padding: 8px 0; text-decoration: underline; text-decoration-color: #C5CEDA; text-underline-offset: 4px; }
+    .ex-st { font-size: 13.5px; color: #5b6675; } .ex-st.ok { color: #1B6B3A; font-weight: 700; }
+    .ex-form { background: #F4F6FA; border-radius: 12px; padding: 14px; margin-bottom: 16px; } .ex-form .todo-opts { margin-top: 0; }
+    .ex-form #exQn { flex: 1 1 240px; } .ex-form .go { background: var(--ink-navy); border-color: var(--ink-navy); color: white; }
+    #exMsg, #exImport { font-size: 14px; line-height: 1.7; } #exMsg:not(:empty) { margin-top: 10px; color: #15537F; } #exImport:not(:empty) { margin-top: 14px; background: #F4F6FA; border-radius: 12px; padding: 14px; color: #2d3748; }
+    @media (max-width: 600px) { .ex-top b { font-size: 22px; } .ex-top > div { padding: 12px 10px; } .ex-top small { font-size: 12px; } }
     .home-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0f0f0; font-size: 13.5px; }
     .home-row:first-child { border-top: none; }
     .home-row .t { flex: 1; font-weight: 600; }
@@ -869,6 +894,7 @@
   <button onclick="switchTab('apply', this)">📝 신청<span class="tab-badge" id="badgeApply"></span></button>
   <button onclick="switchTab('survey', this)">📋 만족도</button>
   <button onclick="switchTab('makeup', this)" id="navMakeup">🧪 보강</button>
+  <button onclick="switchTab('exam', this)">🎓 외부평가</button>
   <div class="tab-group">기업</div>
   <button onclick="switchTab('company', this)">🏢 기업</button>
   <button onclick="switchTab('docs', this)">📝 서류<span class="tab-badge" id="badgeDocs"></span></button>
@@ -1564,6 +1590,56 @@
 </div>
 
 <!-- 보강 탭 — 동작은 js/makeup-bank.js 에 있습니다 -->
+<!-- 🎓 외부평가 합격 집계 (2026-12-30) — Firestore examResults (관리자 전용) -->
+<div class="tab-content wide" id="tab-exam">
+  <div class="container">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
+        <div class="card-title" style="margin:0;">🎓 외부평가 합격 현황</div>
+        <button class="refresh-btn" onclick="exExport()">엑셀로 받기</button>
+      </div>
+      <div id="exSum"><div class="c-loading">불러오는 중...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">✏️ 결과 넣기</div>
+      <form class="ex-form" onsubmit="exQuick(event)">
+        <div class="todo-opts">
+          <select class="form-input" id="exQr" aria-label="회차" onchange="EX.qr = this.value"></select>
+          <input type="text" class="form-input" id="exQn" autocomplete="off" placeholder="이름을 쉼표로 이어서 적기" aria-label="이름">
+          <select class="form-input" id="exQv" aria-label="결과"><option>합격</option><option>불합격</option><option>결시</option><option>접수</option></select>
+          <button type="submit" class="refresh-btn go">넣기</button>
+        </div>
+        <div id="exMsg" aria-live="polite"></div>
+      </form>
+      <div id="exWho" class="todo-who"></div>
+      <div id="exTable"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📥 명단 넣기 (관리시트 엑셀)</div>
+      <div class="ex-say" style="margin:0 0 12px;">일학습병행 관리시트를 고르면 외부평가 시트의 학생과 결과를 읽습니다. 저장하기 전에 무엇이 들어가는지 먼저 보여줍니다.</div>
+      <input type="file" class="form-input" id="exFile" accept=".xlsx,.xls" style="padding:10px 12px;cursor:pointer;" aria-label="관리시트 엑셀 파일" onchange="exRead(this)">
+      <div id="exImport" aria-live="polite"></div>
+    </div>
+    <div class="card" id="exOneCard">
+      <div class="card-title">👤 명단 넣기 (한 명씩)</div>
+      <form class="ex-form" style="margin:0;" onsubmit="exSaveOne(event)">
+        <div class="todo-opts">
+          <label>이름 <input type="text" class="form-input" id="exName" maxlength="20" autocomplete="off" style="width:110px;"></label>
+          <label>구분 <select class="form-input" id="exTrack" onchange="exAutoEnd()"><option>P-TECH</option><option>전문대</option></select></label>
+          <label>학번 <input type="number" class="form-input" id="exYear" min="20" max="60" placeholder="26" style="width:80px;" oninput="exAutoEnd()"></label>
+          <label>직무 <input type="text" class="form-input" id="exJob" maxlength="40" list="exJobs" autocomplete="off" style="width:190px;"></label><datalist id="exJobs"></datalist>
+          <label>과정 마지막 해 <input type="number" class="form-input" id="exEnd" min="2020" max="2060" style="width:96px;" oninput="exWinSay()"></label>
+          <label><input type="checkbox" id="exDrop" style="width:20px;height:20px;"> 중도탈락</label>
+          <button type="submit" class="refresh-btn go" id="exOneBtn">추가</button>
+          <button type="button" class="refresh-btn" id="exOneCancel" style="display:none;" onclick="exEdit('')">취소</button>
+          <button type="button" class="refresh-btn" id="exOneDel" style="display:none;" onclick="exDelete()">삭제</button>
+        </div>
+        <div class="ex-say" id="exWin"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <div class="tab-content wide" id="tab-makeup">
   <div class="container">
 
@@ -2823,8 +2899,11 @@
     docs:       '학습기업 서류 (학습근로자 정보)',
     company:    '학습기업·계정 목록',
     training:   '훈련운영 일별 기록',
-    makeup:     '보강 응시 기록 (이름·소속)'
+    makeup:     '보강 응시 기록 (이름·소속)',
+    exam:       '외부평가 결과 (이름)'
   };
+  // 외부평가 화면 상태 — 주소 #exam 으로 바로 열 때도 쓰이므로 여기서 먼저 만든다
+  const EX = { list: [], last: '', on: false, ready: false, round: '', group: '', qr: '', edit: '', plan: null };
 
   // ══════════ 카테고리 안의 작은 메뉴 ══════════
   // 한 화면에 카드가 줄줄이 쌓여 복잡하다는 의견(2026-12-30)으로, 고른 것 하나만 크게 보인다.
@@ -2840,6 +2919,7 @@
     apply:      [['신청 목록', ['신청 목록']], ['합격통지서', ['합격통지서']]],
     survey:     [['조사 열고 닫기', ['개폐 관리']], ['응답 확인', ['응답 데이터']]],
     makeup:     [['제출 현황', ['보강 제출 현황']], ['문제은행', ['보강 문제은행']], ['문항 등록', ['문항 하나 등록', '문항 일괄 등록']]],
+    exam:       [['합격 현황', ['합격 현황']], ['결과 넣기', ['결과 넣기']], ['명단 넣기', ['명단 넣기']]],
     company:    [['학습기업', ['학습기업 관리']], ['훈련과정', ['훈련과정 관리']], ['기업 계정', ['기업 계정 발급']], ['기업 알림', ['학습일지 알림 보내기']]],
     docs:       [['제출 현황', ['센터 확인 대기', '기업별 제출 현황']], ['서류 보기', ['서류 보기', '기업현장교사 의견서', '학습근로자 면담일지', '월별 체크리스트', '내부평가지']], ['안내문구', ['기업 화면 안내문구']]],
     library:    [['등록된 자료', ['등록된 자료']], ['자료 등록', ['자료 등록']], ['일괄 등록·정리', ['NCS 모듈 일괄 등록', 'Storage 로 옮기기', '추가 자료 일괄 등록']]],
@@ -2954,6 +3034,7 @@
     if (tab === 'docs') { tabLoad('docs', () => { loadOpinionDocs(); loadGuideTexts(); }); setTimeout(refreshTabBadges, 1500); }
     if (tab === 'training') tabLoad('training', loadTraining);
     if (tab === 'makeup') tabLoad('makeup', loadMakeupBank);
+    if (tab === 'exam') tabLoad('exam', loadExam);
     if (tab === 'calendar') tabLoad('calendar', initCalendarTab);
     if (tab === 'members') tabLoad('members', loadMembers);
     if (tab === 'apply') { tabLoad('apply', loadApplications); markApplySeen(); }
@@ -8005,6 +8086,291 @@
     if (!await customConfirm({ title: '할 일 삭제', message: `<b>${escapeHtmlSafe(t.title)}</b><br>지우면 되돌릴 수 없습니다.${t.repeat ? '<br>반복도 함께 끝납니다.' : ''}`, confirmText: '삭제' })) return;
     if (_todoEditId === id) todoEdit('');
     await _todoWrite(async (db, { doc, deleteDoc }) => { await deleteDoc(doc(db, 'centerTodos', id)); writeLog('delete', 'todo', id, `센터 할 일 삭제: "${t.title}"`); });
+  }
+
+  // ══════════ 🎓 외부평가 (2026-12-30) ══════════
+  //  examResults/{자동 ID} : { name, track:'P-TECH'|'전문대', year:'25'(학번), job, endYear:2026, drop, r:{ '2026-4':'합격'|'불합격'|'결시'|'접수' }, createdAt }
+  //  examResults/_set      : { last:'2026-4' }  끝난 회차를 직접 고른 값
+  //  · 응시 기회는 과정 마지막 해 4회차 1번 + 다음 해 1~4회차 4번, 모두 5번.
+  //  · 학생 이름은 코드에 적지 않는다. 명단은 화면에서 관리시트를 골라 넣는다.
+  //  · 규칙 맨 끝 '그 외 모든 컬렉션: 관리자만'에 걸려 관리자만 읽고 쓴다.
+  //  · 회차 계산은 숫자(년×4+회차-1)로 한다. 예: 2026-4 → 8107
+  const exNum = k => { const [y, q] = k.split('-').map(Number); return y * 4 + q - 1; };
+  const exKey = n => `${Math.floor(n / 4)}-${n % 4 + 1}`;
+  const exNm = (k, short) => { const [y, q] = k.split('-'); return `${short ? y.slice(2) : y}년 ${q}회차`; };
+  const exWin = s => [0, 1, 2, 3, 4].map(i => exKey(s.endYear * 4 + 3 + i));
+  const exWinNm = s => { const w = exWin(s); return `${exNm(w[0], 1)} ~ ${exNm(w[4], 1)}`; };
+  const exPass = s => Object.keys(s.r || {}).filter(k => s.r[k] === '합격').sort()[0] || '';
+  const exGroup = s => `${s.track} ${s.year}학번`;
+  // 마지막으로 끝난 회차 = 결과가 들어온 가장 늦은 회차, 지난해 4회차, 직접 고른 회차 중 가장 늦은 것
+  function exLastAuto() {
+    let n = (new Date().getFullYear() - 1) * 4 + 3;
+    EX.list.forEach(s => Object.entries(s.r || {}).forEach(([k, v]) => { if (v !== '접수') n = Math.max(n, exNum(k)); }));
+    return n;
+  }
+  const exLast = () => Math.max(exLastAuto(), EX.last ? exNum(EX.last) : 0);
+  function exState(s, last) {
+    const p = exPass(s), first = s.endYear * 4 + 3;
+    if (p) return { k: 'pass', t: `${exNm(p, 1)} 합격`, left: 0 };
+    if (s.drop) return { k: 'drop', t: '중도탈락', left: 0 };
+    const left = Math.max(0, Math.min(5, first + 4 - last));
+    return first > last ? { k: 'wait', t: `${exNm(exKey(first), 1)}부터`, left: 5 } : left ? { k: 'open', t: `${left}번 남음`, left } : { k: 'end', t: '응시 기간 끝남', left: 0 };
+  }
+  async function loadExam() {
+    if (EX.on) return;
+    EX.on = true;
+    const fail = e => { EX.on = false; delete _tabLoadedAt.exam; document.getElementById('exSum').innerHTML = `<div class="empty-history">불러오기 실패: ${escapeHtmlSafe(e.message)}</div>`; };
+    try {
+      const db = await wkDb();
+      const { collection, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      onSnapshot(collection(db, 'examResults'), s => {
+        EX.last = ''; EX.list = []; EX.ready = true;
+        s.docs.forEach(d => { if (d.id === '_set') EX.last = d.data().last || ''; else EX.list.push({ ...d.data(), id: d.id }); });
+        EX.list.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        renderExam();
+      }, fail);
+    } catch (e) { fail(e); }
+  }
+  // 대상(학번)별 묶음. 응시할 수 있는 학생이 있는 곳 → 아직 차례가 아닌 곳 → 끝난 곳
+  function exGroups(last) {
+    const m = new Map();
+    EX.list.forEach(s => { const g = exGroup(s); if (!m.has(g)) m.set(g, []); m.get(g).push({ ...s, st: exState(s, last) }); });
+    const rank = L => L.some(s => s.st.k === 'open') ? 0 : L.some(s => s.st.k === 'wait') ? 1 : 2;
+    return [...m].map(([g, L]) => ({ g, L, rank: rank(L), live: L.filter(s => s.st.k !== 'drop'), pass: L.filter(s => s.st.k === 'pass') }))
+      .sort((a, b) => a.rank - b.rank || (b.pass.length > 0) - (a.pass.length > 0) || b.L[0].year.localeCompare(a.L[0].year) || a.g.localeCompare(b.g));
+  }
+  const exRounds = () => [...new Set(EX.list.flatMap(s => Object.keys(s.r || {})))].sort((a, b) => exNum(b) - exNum(a));
+  function exCount(k) {
+    const L = EX.list.filter(s => s.r?.[k]), n = v => L.filter(s => s.r[k] === v).length;
+    return { all: L.length, ok: n('합격'), no: n('불합격'), out: n('결시'), wait: n('접수') };
+  }
+  const exRate = c => c.ok + c.no ? Math.round(c.ok / (c.ok + c.no) * 100) + '%' : '-';
+  function exChips(box, L, cur, pick) {
+    box.innerHTML = '';
+    L.forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', k === cur); b.onclick = () => { pick(k); renderExam(); }; box.appendChild(b); });
+  }
+  function renderExam() {
+    const last = exLast(), gs = exGroups(last), rs = exRounds();
+    exDrawSum(last, gs, rs);
+    exDrawTable(gs);
+    document.getElementById('exJobs').innerHTML = [...new Set(EX.list.map(s => s.job).filter(Boolean))].map(j => `<option value="${escapeHtmlSafe(j)}">`).join('');
+    exWinSay();
+  }
+  // ── 합격 현황 ──
+  function exDrawSum(last, gs, rs) {
+    const e = escapeHtmlSafe, sum = document.getElementById('exSum');
+    if (!EX.list.length) { sum.innerHTML = '<div class="empty-history" style="font-size:15px;">아직 명단이 없습니다.<br><button class="refresh-btn" style="margin-top:12px;" onclick="showSub(\'exam\', 2)">관리시트 엑셀로 명단 넣기</button></div>'; return; }
+    const rd = rs.includes(EX.round) ? EX.round : rs[0] || '';   // 직접 고르지 않았으면 늘 가장 최근 회차
+    const all = gs.flatMap(g => g.L), cnt = k => all.filter(s => s.st.k === k).length, c = rd ? exCount(rd) : null;
+    const names = L => L.map(s => e(s.name)).join(', ');
+    const card = g => {
+      const open = g.L.filter(s => s.st.k === 'open'), drop = g.L.length - g.live.length, jobs = [...new Set(g.L.map(s => s.job).filter(Boolean))], wins = [...new Set(g.L.map(exWinNm))];
+      const pct = g.live.length ? Math.round(g.pass.length / g.live.length * 100) : 0;
+      return `<div class="ex-g"><div class="n">${e(g.g)}</div><div class="j">${e(jobs.join(', '))}</div>
+        <div class="c">${g.rank === 1 && !g.pass.length ? `${g.live.length}명, 아직 응시 전` : `<b>${g.pass.length}</b> / ${g.live.length}명 합격`}</div><div class="ex-bar"><i style="width:${pct}%"></i></div>
+        <p>응시 가능: ${e(wins.join(' / '))}${g.rank === 2 ? ' (끝남)' : ''}${drop ? `<br>중도탈락 ${drop}명은 뺐습니다` : ''}</p>
+        ${open.length ? `<p><b>더 볼 수 있는 학생</b><br>${[...new Set(open.map(s => s.st.left))].map(n => `${names(open.filter(s => s.st.left === n))} (${n}번 남음)`).join('<br>')}</p>` : ''}
+        ${g.pass.length ? `<p>합격: ${names(g.pass)}</p>` : ''}</div>`;
+    };
+    sum.innerHTML = `<div class="ex-top"><div class="go"><small>지금까지 합격</small><b>${cnt('pass')}명</b></div><div><small>더 볼 수 있음</small><b>${cnt('open')}명</b></div><div><small>아직 차례 전</small><b>${cnt('wait')}명</b></div></div>
+      ${c ? `<div class="ex-h">회차별 합격자</div><div id="exRd" class="todo-who"></div>
+      <div class="ex-names">${EX.list.filter(s => s.r?.[rd] === '합격').map(s => `<span>${e(s.name)}<small>${e(exGroup(s))}</small></span>`).join('') || '<div class="todo-none">합격자가 없습니다</div>'}</div>
+      <div class="ex-say">${exNm(rd)}: 접수 ${c.all}명 중 <b>합격 ${c.ok}명</b>, 불합격 ${c.no}명, 결시 ${c.out}명${c.wait ? `, 결과를 안 적은 학생 ${c.wait}명` : ''}</div>` : ''}
+      <div class="ex-h">학번별</div><div class="ex-gs">${gs.map(card).join('')}</div>
+      ${rs.length ? `<div class="ex-h">회차 비교<small>합격률 = 합격 ÷ (합격 + 불합격), 결시는 뺍니다</small></div><div class="ex-scroll"><table class="ex-t"><thead><tr><th>회차</th><th>접수</th><th>합격</th><th>불합격</th><th>결시</th><th>합격률</th></tr></thead><tbody>${rs.map(k => { const x = exCount(k); return `<tr><td>${exNm(k)}</td><td>${x.all}</td><td><b>${x.ok}</b></td><td>${x.no}</td><td>${x.out}</td><td>${exRate(x)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      <div class="ex-say">남은 기회는 <select class="form-input" id="exLastSel" style="width:auto;display:inline-block;padding:7px 10px;" aria-label="끝난 회차" onchange="exSetLast(this.value)"></select> 까지 끝난 것으로 세었습니다. 출석률 80%와 필수능력단위는 따로 확인해 주세요.</div>`;
+    if (c) exChips(document.getElementById('exRd'), rs.map(k => [k, `${exNm(k)} (${exCount(k).ok})`]), rd, k => { EX.round = k; });
+    const a = exLastAuto();
+    document.getElementById('exLastSel').innerHTML = [...new Set([0, 1, 2, 3, 4].map(i => a + i).concat(last))].map(n => `<option value="${exKey(n)}" ${n === last ? 'selected' : ''}>${exNm(exKey(n))}</option>`).join('');
+  }
+  // ── 결과 넣기 ──
+  function exDrawTable(gs) {
+    const e = escapeHtmlSafe;
+    // 합격자 발표가 시험 뒤 몇 주라, 두 달 전이 든 분기의 회차를 먼저 골라 둔다
+    const d = new Date(), t = new Date(d.getFullYear(), d.getMonth() - 2, 1), now = t.getFullYear() * 4 + Math.floor(t.getMonth() / 3);
+    if (!EX.qr) EX.qr = exKey(now);
+    document.getElementById('exQr').innerHTML = [...new Set([2, 1, 0, -1, -2, -3, -4, -5].map(i => exKey(now + i)).concat(EX.qr))].sort((a, b) => exNum(b) - exNum(a)).map(k => `<option value="${k}" ${k === EX.qr ? 'selected' : ''}>${exNm(k)}</option>`).join('');
+    const g = gs.find(x => x.g === EX.group) || gs[0];
+    exChips(document.getElementById('exWho'), gs.map(g => [g.g, `${g.g} ${g.L.length}`]), g?.g, k => { EX.group = k; });
+    const foc = document.activeElement?.dataset?.ex;
+    const cols = g ? [...new Set(g.L.flatMap(s => [...exWin(s), ...Object.keys(s.r || {})]))].sort((a, b) => exNum(a) - exNum(b)) : [];
+    const cell = (s, k) => {
+      const v = s.r?.[k] || '', p = exPass(s);
+      if (!v && (!exWin(s).includes(k) || s.drop || p && exNum(k) > exNum(p))) return '<td style="color:#C5CEDA;">·</td>';
+      return `<td><select data-v="${e(v)}" data-ex="${s.id}|${k}" aria-label="${e(s.name)} ${exNm(k)}" onchange="exSet('${s.id}','${k}',this.value)">${['', '접수', '합격', '불합격', '결시'].map(o => `<option value="${o}" ${o === v ? 'selected' : ''}>${o || '-'}</option>`).join('')}</select></td>`;
+    };
+    document.getElementById('exTable').innerHTML = !g ? '<div class="empty-history">명단을 먼저 넣어 주세요.</div>'
+      : `<div class="ex-scroll" style="margin-top:12px;"><table class="ex-t"><thead><tr><th>이름</th>${cols.map(k => `<th>${exNm(k, 1)}</th>`).join('')}<th>상태</th></tr></thead><tbody>`
+        + g.L.map(s => `<tr><td><button type="button" class="ex-nm" title="눌러서 정보 고치기" onclick="exEdit('${s.id}')">${e(s.name)}</button></td>${cols.map(k => cell(s, k)).join('')}<td class="ex-st ${s.st.k === 'pass' ? 'ok' : ''}">${s.st.t}</td></tr>`).join('')
+        + '</tbody></table></div><div class="ex-say">칸을 고르면 바로 저장됩니다. 이름을 누르면 학번이나 중도탈락을 고칠 수 있습니다.</div>';
+    if (foc) document.querySelector(`[data-ex="${foc}"]`)?.focus({ preventScroll: true });
+  }
+  async function _exWrite(fn) {
+    try { return await fn(await wkDb(), await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')); }
+    catch (e) { alert('❌ 저장하지 못했습니다: ' + e.message); renderExam(); return false; }
+  }
+  const _exPut = (db, fs, s, k, v) => { const r = { ...(s.r || {}) }; if (v) r[k] = v; else delete r[k]; return fs.updateDoc(fs.doc(db, 'examResults', s.id), { r }); };
+  async function exSet(id, k, v) {
+    const s = EX.list.find(x => x.id === id); if (!s) return;
+    await _exWrite(async (db, fs) => { await _exPut(db, fs, s, k, v); writeLog('update', 'examResult', id, `외부평가 ${exNm(k)} 결과 수정: ${v || '비움'}`); });
+  }
+  const exSetLast = k => _exWrite((db, fs) => fs.setDoc(fs.doc(db, 'examResults', '_set'), { last: k }));
+  // 이름을 여러 개 적어 한 번에
+  async function exQuick(ev) {
+    ev.preventDefault();
+    const box = document.getElementById('exQn'), k = document.getElementById('exQr').value, v = document.getElementById('exQv').value, msg = document.getElementById('exMsg'), e = escapeHtmlSafe;
+    const names = [...new Set(box.value.split(/[,，、·/\s]+/).map(x => x.trim()).filter(Boolean))];
+    if (!names.length) { box.focus(); return; }
+    const ok = [], none = [], many = [], out = [], passed = [];
+    names.forEach(n => {
+      const L = EX.list.filter(s => s.name === n), can = L.filter(s => !s.drop && exWin(s).includes(k)), p = can[0] && exPass(can[0]);
+      if (!L.length) none.push(n); else if (!can.length) out.push(n); else if (can.length > 1) many.push(n); else if (p && p !== k) passed.push(n); else ok.push(can[0]);
+    });
+    if (ok.length && !await _exWrite(async (db, fs) => { await Promise.all(ok.map(s => _exPut(db, fs, s, k, v))); writeLog('update', 'examResult', 'bulk', `외부평가 ${exNm(k)} ${v} ${ok.length}명 입력`); return true; })) return;
+    msg.innerHTML = [ok.length && `✅ ${exNm(k)} ${v} ${ok.length}명을 넣었습니다: ${e(ok.map(s => s.name).join(', '))}`,
+      none.length && `명단에 없는 이름: ${e(none.join(', '))}`,
+      out.length && `${exNm(k)}에 응시할 수 없는 학생(기간 밖이거나 중도탈락): ${e(out.join(', '))}`,
+      passed.length && `다른 회차에 이미 합격한 학생: ${e(passed.join(', '))}`,
+      many.length && `같은 이름이 여럿이라 아래 표에서 직접 골라 주세요: ${e(many.join(', '))}`].filter(Boolean).join('<br>');
+    box.value = [...none, ...out, ...many, ...passed].join(', ');
+    if (ok.length) { EX.round = k; EX.group = exGroup(ok[0]); renderExam(); }
+  }
+  // ── 한 명씩 ──
+  function exAutoEnd() {
+    const y = Number(document.getElementById('exYear').value);
+    if (y >= 20 && y <= 60) document.getElementById('exEnd').value = 2000 + y + (document.getElementById('exTrack').value === 'P-TECH' ? 1 : 0);
+    exWinSay();
+  }
+  function exWinSay() {
+    const y = Number(document.getElementById('exEnd').value);
+    document.getElementById('exWin').textContent = y > 2019 && y < 2061 ? `응시할 수 있는 회차: ${exWinNm({ endYear: y })} (5번)` : 'P-TECH는 2년, 전문대는 1년 과정으로 보고 마지막 해를 채웁니다. 다르면 고쳐 주세요.';
+  }
+  function exEdit(id) {
+    const s = EX.list.find(x => x.id === id), set = (k, v) => { document.getElementById(k).value = v ?? ''; };
+    EX.edit = s ? id : '';
+    set('exName', s?.name); set('exTrack', s?.track || 'P-TECH'); set('exYear', s?.year); set('exJob', s?.job); set('exEnd', s?.endYear);
+    document.getElementById('exDrop').checked = !!s?.drop;
+    document.getElementById('exOneBtn').textContent = s ? '저장' : '추가';
+    ['exOneCancel', 'exOneDel'].forEach(k => { document.getElementById(k).style.display = s ? '' : 'none'; });
+    exWinSay();
+    if (s) revealEl(document.getElementById('exOneCard'));
+  }
+  async function exSaveOne(ev) {
+    ev.preventDefault();
+    const v = k => document.getElementById(k).value.trim(), id = EX.edit;
+    const d = { name: v('exName'), track: v('exTrack'), year: v('exYear'), job: v('exJob'), endYear: Number(v('exEnd')), drop: document.getElementById('exDrop').checked };
+    if (!d.name || !d.year || !(d.endYear > 2019 && d.endYear < 2061)) { alert('이름, 학번, 과정 마지막 해를 넣어주세요.'); return; }
+    if (EX.list.some(s => s.id !== id && s.name === d.name && exGroup(s) === exGroup(d))) { alert('같은 학번에 같은 이름이 이미 있습니다.'); return; }
+    const ok = await _exWrite(async (db, fs) => {
+      if (id) await fs.updateDoc(fs.doc(db, 'examResults', id), d); else await fs.addDoc(fs.collection(db, 'examResults'), { ...d, r: {}, createdAt: Date.now() });
+      writeLog(id ? 'update' : 'create', 'examResult', id || 'new', `외부평가 명단 ${id ? '수정' : '추가'}: ${exGroup(d)} 1명`); return true;
+    });
+    if (ok) { EX.group = exGroup(d); exEdit(''); renderExam(); if (id) showSub('exam', 1); }
+  }
+  async function exDelete() {
+    const s = EX.list.find(x => x.id === EX.edit); if (!s) return;
+    if (!await customConfirm({ title: '명단에서 삭제', message: `<b>${escapeHtmlSafe(s.name)}</b> 학생과 외부평가 결과를 지웁니다.<br>지우면 되돌릴 수 없습니다. 그만둔 학생은 지우지 말고 '중도탈락'에 체크해 주세요.`, confirmText: '삭제', danger: true })) return;
+    exEdit('');
+    await _exWrite(async (db, fs) => { await fs.deleteDoc(fs.doc(db, 'examResults', s.id)); writeLog('delete', 'examResult', s.id, `외부평가 명단 삭제: ${exGroup(s)} 1명`); });
+  }
+  // ── 관리시트 엑셀 읽기 ──
+  //  '외부평가_2026' 같은 시트의 [학생별 전체 응시 이력]을 읽고, 비어 있는 결과는 위쪽 [회차별 응시 현황]에서 채운다. 여러 해 시트가 서로 다르면 나중 해 시트를 따른다.
+  //  응시 기준 밖의 결과와 합격한 뒤의 결과는 넣지 않고 알려준다.
+  function exParse(wb) {
+    const rows = n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '', blankrows: true }).map(r => r.map(c => String(c).trim()));
+    const RES = ['합격', '불합격', '결시'], by = new Map(), skip = [], jobNm = t => /_L\d/.test(t) ? t.split('_')[0] : '';
+    wb.SheetNames.map(n => [n, (n.match(/외부평가_(\d{4})/) || [])[1]]).filter(x => x[1]).sort((a, b) => a[1] - b[1]).forEach(([n]) => {
+      const R = rows(n), at = R.findIndex(r => /학생별 전체 응시 이력/.test(r[0])); if (at < 0) return;
+      const heads = row => (row || []).map((c, i) => { const m = c.match(/(\d{4})년\s*(\d)회차/); return m && [`${m[1]}-${m[2]}`, i]; }).filter(Boolean);
+      // 위쪽 [회차별 응시 현황]: 결과를 여기에만 적은 경우가 있어 같이 읽는다. 접수(Y)가 없는 '합격'은 지난 합격을 옮겨 적은 것이라 뺀다
+      const upper = {}, upCols = heads(R.slice(0, at).find(r => heads(r).length));
+      R.slice(0, at).forEach(r => { if (/학번/.test(r[1]) && jobNm(r[0])) upper[r[2] + r[1]] = { job: jobNm(r[0]), r: upCols.filter(([, i]) => (r[i] === 'Y' || r[i + 1] === 'Y') && RES.includes(r[i + 2])).map(([k, i]) => [k, r[i + 2]]) }; });
+      const cols = heads(R[at + 1]);
+      let job = '';
+      R.slice(at + 3).forEach(r => {
+        const y = (r[1] || '').match(/^(\d{2})학번/);
+        if (!y) { if (r[0]) job = jobNm(r[0]); return; }
+        if (!r[2]) return;
+        const track = /P-?TECH/i.test(r[0]) ? 'P-TECH' : '전문대', id = `${track}|${y[1]}|${r[2]}`;
+        const s = by.get(id) || { name: r[2], track, year: y[1], job: '', endYear: 2000 + Number(y[1]) + (track === 'P-TECH' ? 1 : 0), drop: false, r: {} };
+        const up = upper[r[2] + r[1]];
+        s.job = job || up?.job || s.job;
+        cols.forEach(([k, i]) => {
+          const v = RES.includes(r[i + 2]) ? r[i + 2] : r[i] === 'Y' || r[i + 1] === 'Y' ? '접수' : '';
+          if (!v) return;
+          if (exWin(s).includes(k)) s.r[k] = v; else skip.push(`${s.name} ${exNm(k, 1)} ${v}`);
+        });
+        up?.r.forEach(([k, v]) => { if (exWin(s).includes(k) && (!s.r[k] || s.r[k] === '접수')) s.r[k] = v; });   // 아래 표가 비어 있을 때만 채운다
+        by.set(id, s);
+      });
+    });
+    by.forEach(s => { const p = exPass(s); if (p) Object.keys(s.r).forEach(k => { if (exNum(k) > exNum(p)) { skip.push(`${s.name} ${exNm(k, 1)} ${s.r[k]}`); delete s.r[k]; } }); });
+    const dn = wb.SheetNames.find(n => /중도탈락/.test(n));
+    if (dn) {
+      const R = rows(dn), h = R.findIndex(r => r.includes('이름') && r.includes('탈락일'));
+      if (h >= 0) for (const r of R.slice(h + 1)) {
+        const n = r[R[h].indexOf('이름')]; if (!n) break;
+        by.forEach(s => { if (s.name === n) s.drop = true; });
+      }
+    }
+    return { list: [...by.values()], skip: [...new Set(skip)] };
+  }
+  async function exRead(inp) {
+    const box = document.getElementById('exImport'), f = inp.files[0], e = escapeHtmlSafe; EX.plan = null;
+    if (!f) { box.innerHTML = ''; return; }
+    if (!EX.ready) { box.textContent = '저장된 명단을 불러오는 중입니다. 잠시 뒤 다시 골라 주세요.'; inp.value = ''; return; }
+    try {
+      const p = exParse(XLSX.read(await f.arrayBuffer(), { type: 'array' }));
+      if (!p.list.length) { box.innerHTML = '외부평가 명단을 찾지 못했습니다. 시트 이름이 <b>외부평가_2026</b> 같은 모양이고, 그 안에 <b>[학생별 전체 응시 이력]</b> 표가 있어야 합니다.'; return; }
+      // 앱에 이미 있는 값은 그대로 두고 빈칸만 채운다 (예전 파일을 다시 넣어도 새 결과가 지워지지 않게)
+      const add = [], fill = [], diff = []; let same = 0;
+      p.list.forEach(s => {
+        const o = EX.list.find(x => x.name === s.name && exGroup(x) === exGroup(s));
+        if (!o) { add.push(s); return; }
+        const r = { ...(o.r || {}) }, pn = exPass(o) ? exNum(exPass(o)) : Infinity, drop = !!o.drop || s.drop; let ch = drop !== !!o.drop;
+        Object.entries(s.r).forEach(([k, v]) => {
+          if (r[k] === v || exNum(k) > pn) return;
+          if (!r[k] || r[k] === '접수') { r[k] = v; ch = true; } else if (v !== '접수') diff.push(`${s.name} ${exNm(k, 1)}`);
+        });
+        if (ch) fill.push({ id: o.id, r, drop }); else same++;
+      });
+      EX.plan = { add, fill };
+      const g = {}; add.forEach(s => { g[exGroup(s)] = (g[exGroup(s)] || 0) + 1; });
+      const pass = add.filter(exPass);
+      box.innerHTML = [
+        add.length && `<b>새로 넣을 학생 ${add.length}명</b> (${Object.entries(g).map(([k, n]) => `${e(k)} ${n}명`).join(', ')})`,
+        add.length && `그중 합격 ${pass.length}명${pass.length ? `: ${e(pass.map(s => s.name).join(', '))}` : ''}, 중도탈락 ${add.filter(s => s.drop).length}명`,
+        fill.length && `<b>결과를 채울 학생 ${fill.length}명</b>`,
+        same && `이미 같은 내용이라 그대로 두는 학생 ${same}명`,
+        diff.length && `앱과 엑셀이 달라 앱 내용을 그대로 둔 것: ${e(diff.join(', '))}`,
+        p.skip.length && `응시 기준에 맞지 않아 뺀 기록 ${p.skip.length}건: ${e(p.skip.join(', '))}`,
+        add.length + fill.length ? '<button type="button" class="refresh-btn" id="exGo" style="margin-top:12px;background:var(--ink-navy);border-color:var(--ink-navy);color:white;padding:10px 22px;" onclick="exApply()">저장</button>' : '<b>새로 넣을 것이 없습니다.</b>'
+      ].filter(Boolean).join('<br>');
+    } catch (err) { box.textContent = '파일을 읽지 못했습니다: ' + err.message; }
+  }
+  async function exApply() {
+    const p = EX.plan, btn = document.getElementById('exGo'); if (!p) return;
+    EX.plan = null; btn.disabled = true; btn.textContent = '저장하는 중...';
+    const t = Date.now();
+    const ok = await _exWrite(async (db, fs) => {
+      await Promise.all([...p.add.map(s => fs.addDoc(fs.collection(db, 'examResults'), { ...s, createdAt: t })), ...p.fill.map(({ id, ...d }) => fs.updateDoc(fs.doc(db, 'examResults', id), d))]);
+      writeLog('create', 'examResult', 'bulk', `외부평가 명단 엑셀로 넣기: 새로 ${p.add.length}명, 채움 ${p.fill.length}명`); return true;
+    });
+    document.getElementById('exFile').value = '';
+    document.getElementById('exImport').innerHTML = ok ? '✅ 저장했습니다. <button type="button" class="refresh-btn" style="margin-left:8px;" onclick="showSub(\'exam\', 0)">합격 현황 보기</button>' : '저장이 끝나지 않았습니다. 파일을 다시 골라 주세요. 이미 들어간 학생은 두 번 들어가지 않습니다.';
+  }
+  function exExport() {
+    if (!EX.list.length) { alert('아직 명단이 없습니다.'); return; }
+    const last = exLast(), gs = exGroups(last), wb = XLSX.utils.book_new(), cols = exRounds().reverse();
+    const put = (n, a, w) => { const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = w.map(wch => ({ wch })); XLSX.utils.book_append_sheet(wb, ws, n); };
+    const n = (g, k) => g.L.filter(s => s.st.k === k).length;
+    put('학번별', [['대상', '인원', '중도탈락', '합격', '합격률(탈락 제외)', '응시 가능', '응시 전', '기간 끝남', '응시 가능 회차'],
+      ...gs.map(g => [g.g, g.L.length, n(g, 'drop'), g.pass.length, g.live.length ? Math.round(g.pass.length / g.live.length * 100) + '%' : '-', n(g, 'open'), n(g, 'wait'), n(g, 'end'), [...new Set(g.L.map(exWinNm))].join(' / ')])], [16, 8, 10, 8, 18, 10, 10, 10, 28]);
+    put('회차별', [['회차', '접수', '합격', '불합격', '결시', '결과 미입력', '합격률(합격+불합격 기준)'],
+      ...cols.map(k => { const c = exCount(k); return [exNm(k), c.all, c.ok, c.no, c.out, c.wait, exRate(c)]; })], [14, 8, 8, 8, 8, 12, 24]);
+    put('학생별', [['대상', '직무', '이름', '응시 가능 회차', ...cols.map(k => exNm(k)), '합격 회차', '상태'],
+      ...gs.flatMap(g => g.L.map(s => [g.g, s.job || '', s.name, exWinNm(s), ...cols.map(k => s.r?.[k] || ''), exPass(s) ? exNm(exPass(s)) : '', s.st.k === 'open' ? `응시 가능 (${s.st.t})` : s.st.k === 'pass' ? '합격' : s.st.t]))], [16, 22, 10, 26, ...cols.map(() => 14), 14, 20]);
+    XLSX.writeFile(wb, `외부평가_합격현황_${localToday()}.xlsx`);
   }
 
   async function loadHome(force) {
