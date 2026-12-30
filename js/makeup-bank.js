@@ -200,7 +200,7 @@ function mqEdit(id) {
   document.getElementById('mq-f-exp').value = q.explanation || '';
   document.getElementById('mqSaveBtn').textContent = '💾 수정 저장';
   document.getElementById('mqCancelBtn').style.display = '';
-  document.getElementById('mq-form-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  window.revealEl(document.getElementById('mq-form-card'));
 }
 
 function mqCancelEdit() {

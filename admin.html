@@ -52,7 +52,7 @@
     .tab-nav { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
                background: white; border-right: 2px solid var(--light);
                display: flex; flex-direction: column; gap: 3px;
-               padding: 16px 10px; overflow-y: auto; z-index: 50; }
+               padding: 16px 10px 76px; overflow-y: auto; z-index: 50; }   /* 아래 76px — 로그아웃 버튼에 마지막 메뉴가 가리지 않게 */
     .tab-nav::before { content: '관리자'; display: block; font-size: 12px; font-weight: 700;
                        color: var(--gray); letter-spacing: 0.5px; padding: 0 10px 12px; }
     .tab-nav button { text-align: left; padding: 11px 12px; border: none; background: none;
@@ -63,6 +63,15 @@
     .tab-nav button.active { background: var(--ink-navy); color: white; font-weight: 700; }
     .tab-group { font-size: 11px; font-weight: 700; color: #a0aec0; padding: 12px 12px 3px; letter-spacing: 0.3px; flex-shrink: 0; }
     .tab-nav button.off { color: #a0aec0; }
+    .nav-ext { font-size: 11px; color: var(--gray); margin-left: 2px; }
+    /* 고른 카테고리 아래로 펼쳐지는 작은 메뉴 — 하나만 골라 크게 본다 (NAV_SUBS) */
+    .nav-sub { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 6px 15px; padding-left: 8px; border-left: 2px solid var(--border); flex-shrink: 0; }
+    .tab-nav .nav-sub button { padding: 8px 10px; font-size: 12.5px; font-weight: 500; border-radius: 8px; }
+    .tab-nav .nav-sub button[aria-current="true"] { background: #E9F1F8; color: #15537F; font-weight: 700; }
+    .sub-chips { display: none; }
+    .card.sub-off { display: none !important; }
+    .tab-content.has-sub .card > .card-title { cursor: default; }
+    .tab-content.has-sub .card > .card-title::after { display: none; }
     /* 처리할 일 */
     .home-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .home-metric { background: #F4F6FA; border-radius: 12px; padding: 14px; cursor: pointer; border: 2px solid transparent; transition: border-color .15s; }
@@ -87,6 +96,12 @@
       .tab-group { display: none !important; }
       .tab-nav button { text-align: center; padding: 10px 4px; font-size: 12px; background: var(--light); }
       .header, .tab-content { margin-left: 0; }
+      /* 휴대폰: 옆 메뉴 자리가 없으니 화면 위쪽에 버튼으로 */
+      .nav-sub { display: none; }
+      .sub-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+      .sub-chips button { border: 1.5px solid var(--border); background: white; color: #4a5568; border-radius: 18px; padding: 9px 14px;
+                          font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .sub-chips button[aria-current="true"] { background: var(--ink-navy); border-color: var(--ink-navy); color: white; }
     }
     @media (max-width: 520px) { .tab-nav { grid-template-columns: repeat(3, 1fr); } }
     .tab-content { display: none; }
@@ -168,6 +183,16 @@
     .send-btn { width: 100%; padding: 16px; background: var(--blue); color: white; border: none; border-radius: 12px; font-family: 'Pretendard Variable','Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 4px; }
     .send-btn:hover { background: var(--navy); transform: translateY(-1px); }
     .send-btn:disabled { background: #a0aec0; cursor: not-allowed; transform: none; }
+    .fav-box { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; }
+    .fav-box .t { font-weight: 700; color: #7a5800; margin-bottom: 8px; }
+    .fav-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fav-chip { display: inline-flex; align-items: center; border: 1.5px solid #F2D479; border-radius: 18px; background: white; overflow: hidden; }
+    .fav-chip button { border: none; background: none; font-family: inherit; font-size: 13px; font-weight: 600; color: #4a5568; padding: 8px 12px; cursor: pointer; }
+    .fav-chip button.x { padding: 8px 11px 8px 4px; color: #A0AEC0; font-weight: 400; }
+    .fav-chip.on { background: var(--ink-navy); border-color: var(--ink-navy); }
+    .fav-chip.on button { color: white; }
+    .fav-star { border: none; background: none; font-size: 19px; line-height: 1; padding: 4px 6px; cursor: pointer; color: #CBD5E1; }
+    .fav-star.on { color: #F59E0B; }
     .result-box { display: none; padding: 14px 16px; border-radius: 10px; margin-top: 14px; font-size: 14px; font-weight: 500; }
     .result-box.success { background: #f0fff4; border: 1.5px solid #68d391; color: #276749; display: block; }
     .result-box.error { background: #fff5f5; border: 1.5px solid #fc8181; color: #c53030; display: block; }
@@ -743,6 +768,9 @@
 </div>
 <div class="tab-nav">
   <button class="active" onclick="switchTab('home', this)">🏠 처리할 일</button>
+  <!-- 다른 화면으로 가는 것은 여기에 모은다 (새 창) -->
+  <button onclick="window.open('study-check.html', '_blank', 'noopener')" title="새 창으로 열립니다">✅ 학습일지 체크 <span class="nav-ext">↗</span></button>
+  <button onclick="window.open('counseling.html', '_blank', 'noopener')" title="새 창으로 열립니다">📋 면담일지 <span class="nav-ext">↗</span></button>
   <div class="tab-group">소통</div>
   <button onclick="switchTab('notice', this)">📢 공지</button>
   <button onclick="switchTab('push', this)">🔔 알림·예약</button>
@@ -755,7 +783,6 @@
   <div class="tab-group">기업</div>
   <button onclick="switchTab('company', this)">🏢 기업</button>
   <button onclick="switchTab('docs', this)">📝 서류<span class="tab-badge" id="badgeDocs"></span></button>
-  <button onclick="window.open('study-check.html', '_blank', 'noopener')">✅ 학습일지 체크</button>
   <button onclick="switchTab('training', this)">🗓️ 훈련운영</button>
   <div class="tab-group">자료</div>
   <button onclick="switchTab('library', this)">📚 자료실</button>
@@ -861,9 +888,9 @@
         <button class="refresh-btn" onclick="loadLogCheck()">🔄 새로고침</button>
       </div>
       <div style="background:#E9F1F8;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:#15537F;line-height:1.7;">
-        <b>한 달에 한 번</b> 아래 로그를 훑어보고 이상한 점이 없으면 점검 완료를 눌러주세요.<br>
+        <b>한 달에 한 번</b> 옆 메뉴의 <b>활동 로그</b>를 훑어보고 이상한 점이 없으면 점검 완료를 눌러주세요.<br>
         <b>무엇을 보나요</b> — ① 내가 하지 않은 삭제·수정, ② 업무시간 밖(밤·주말)의 활동,
-        ③ 아래 <b>📊 열람 누적 분석</b> 에 빨간 칸이 떴는지, ④ 모르는 계정 이름.<br>
+        ③ <b>열람 분석</b> 메뉴에 빨간 칸이 떴는지, ④ 모르는 계정 이름.<br>
         <small style="opacity:0.9;">이상한 걸 발견하면 누르지 말고 먼저 확인하세요. 점검 기록은 1년간 남습니다.</small>
       </div>
       <div id="logCheckBox"><div class="c-loading">불러오는 중...</div></div>
@@ -966,6 +993,8 @@
     <div class="card-title">📢 알림 발송</div>
     <div class="form-group">
       <div class="form-label">발송 대상 선택</div>
+      <!-- ⭐ 자주 보내는 사람 (2026-12-30) — adminAssets/pushFav 에 기기 ID 만 저장, 관리자만 읽는다 -->
+      <div id="favBox" class="fav-box"></div>
       <div class="group-buttons">
         <button class="group-btn" onclick="selectGroup('P-TECH 1학년', this)"><span class="icon">🎓</span>P-TECH<br>1학년</button>
         <button class="group-btn" onclick="selectGroup('P-TECH 2학년', this)"><span class="icon">🎓</span>P-TECH<br>2학년</button>
@@ -1013,7 +1042,10 @@
         </label>
         <div id="individualPickerBox" style="display:none;margin-top:12px;">
           <input type="search" class="form-input" id="individualSearch" placeholder="🔍 이름으로 검색..." oninput="renderIndividualList()" style="margin-bottom:8px;">
-          <div id="individualSelectedSummary" style="font-size:12px;color:#7a5800;font-weight:600;margin-bottom:8px;">선택 0명</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div id="individualSelectedSummary" style="font-size:12px;color:#7a5800;font-weight:600;flex:1;">선택 0명</div>
+            <button type="button" class="refresh-btn" onclick="favSaveList()">💾 고른 사람을 명단으로 저장</button>
+          </div>
           <div id="individualList" style="max-height:280px;overflow-y:auto;background:white;border:1px solid #fde68a;border-radius:8px;padding:6px;">
             <div style="text-align:center;padding:20px;color:#999;font-size:12px;">개인 모드 켜고 검색해주세요</div>
           </div>
@@ -1072,7 +1104,7 @@
       <button class="refresh-btn" onclick="loadScheduledItems()">🔄 새로고침</button>
     </div>
     <p style="font-size:13px;color:#718096;margin-bottom:14px;">
-      위 발송 칸에서 <b>⏰ 예약 발송</b> 시간을 넣으면 여기에 쌓입니다. 공지 탭에서 예약한 알림도 같이 보입니다.
+      <b>알림 보내기</b>에서 <b>⏰ 예약 발송</b> 시간을 넣으면 여기에 쌓입니다. 공지 탭에서 예약한 알림도 같이 보입니다.
     </p>
     <div id="scheduledList"><div class="c-loading">⏰ 불러오는 중...</div></div>
   </div>
@@ -1081,7 +1113,7 @@
       <button class="refresh-btn" onclick="loadRecurring()">🔄 새로고침</button>
     </div>
     <p style="font-size:13px;color:#718096;margin-bottom:14px;">
-      위 발송 칸에서 <b>🔁 반복해서 보내기</b>를 켜고 등록하면 여기에 쌓입니다. 실제 발송 예정 건은 위 ⏰ 예약된 알림에 하나씩 보입니다.
+      <b>알림 보내기</b>에서 <b>🔁 반복해서 보내기</b>를 켜고 등록하면 여기에 쌓입니다. 실제 발송 예정 건은 위 ⏰ 예약된 알림에 하나씩 보입니다.
     </p>
     <div id="recurList"><div class="c-loading">🔁 불러오는 중...</div></div>
   </div>
@@ -1222,16 +1254,6 @@
         <button class="send-btn" onclick="downloadFeedbackExcel()" style="background:#059669;flex:0 0 auto;">📊 엑셀</button>
       </div>
       <div id="feedbackList"><div class="empty-history">불러오는 중...</div></div>
-    </div>
-
-    <!-- ═══ 면담일지 바로가기 ═══ -->
-    <div class="card">
-      <div class="card-title">📋 학습근로자 면담일지</div>
-      <div style="background:#EEF0F3;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#37404B;line-height:1.6;">
-        위험도 체크리스트 · 면담기록 · 사후 보고서를 한 화면에서 작성하고 PDF로 출력합니다.<br>
-        <small style="opacity:0.85;">※ 태블릿·휴대폰에서 상담 중에 바로 입력할 수 있어요. 같은 계정으로 로그인합니다.</small>
-      </div>
-      <a href="counseling.html" class="send-btn" style="display:block;text-align:center;text-decoration:none;">📋 면담일지 작성하러 가기</a>
     </div>
 
     <!-- ═══ 학습근로자 명단 ═══ -->
@@ -2106,7 +2128,7 @@
       </div>
       <div style="background:#FFF7ED;border:1.5px solid #FED7AA;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#7C2D12;line-height:1.65;">
         기업이 제출했지만 <b>센터가 아직 확인하지 않은 서류</b>입니다.
-        아래 목록들과 달리 <b>모든 달·모든 기업</b>을 한 번에 보여줍니다.<br>
+        <b>서류 보기</b>와 달리 <b>모든 달·모든 기업</b>을 한 번에 보여줍니다.<br>
         <small style="opacity:0.9;">항목을 누르면 해당 월로 이동합니다 · 옆 메뉴의 <b>서류</b> 숫자와 항상 같습니다</small>
       </div>
       <div id="pendingList"></div>
@@ -2118,7 +2140,7 @@
         <button class="refresh-btn" onclick="loadOpinionDocs()">🔄 새로고침</button>
       </div>
       <div style="background:#EEF0F3;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#37404B;line-height:1.65;">
-        최근 6개월 서류 제출 현황입니다. 기업명을 누르면 아래 목록이 그 기업으로 걸러집니다.<br>
+        최근 6개월 서류 제출 현황입니다. 기업명을 누르면 <b>서류 보기</b>로 넘어가 그 기업 것만 나옵니다.<br>
         <small style="opacity:0.9;">
           <b style="color:#166534;">●</b> 둘 다 제출 ·
           <b style="color:#d97706;">◐</b> 하나만 ·
@@ -2660,7 +2682,8 @@
   // 🔄 새로고침 버튼 — 기억한 걸 다 버리고 지금 탭을 다시 읽는다
   function refreshCurrentTab() {
     _tabLoadedAt = {};
-    try { _allUsersCache = null; } catch (_) {}
+    // null 로 두면 '특정 사람만 골라서'가 .length 에서 멈춘다 → 빈 목록으로 (2026-12-30)
+    try { _allUsersCache = []; if (document.getElementById('individualModeToggle')?.checked) _loadAllUsersForPicker().then(() => { renderIndividualList(); favRender(); }); } catch (_) {}
     const cur = document.querySelector('.tab-content.active')?.id?.replace('tab-', '');
     if (cur) switchTab(cur, document.querySelector('.tab-nav button.active'));
   }
@@ -2679,18 +2702,101 @@
     makeup:     '보강 응시 기록 (이름·소속)'
   };
 
+  // ══════════ 카테고리 안의 작은 메뉴 ══════════
+  // 한 화면에 카드가 줄줄이 쌓여 복잡하다는 의견(2026-12-30)으로, 고른 것 하나만 크게 보인다.
+  //  · 카드 제목(.card-title)에 들어 있는 글자로 카드를 찾는다. 제목을 바꾸면 여기도 바꿀 것.
+  //  · 한 메뉴에 카드 여러 장을 묶을 수 있다 — 같이 봐야 일이 되는 것은 나누지 않는다.
+  //  · 훈련운영은 위에서부터 차례로 하는 화면이라 일부러 나누지 않았다.
+  //  · 여기 안 적힌 카드는 첫 메뉴에 붙는다 (새 카드를 만들고 잊어도 사라지지 않게).
+  const NAV_SUBS = {
+    notice:     [['등록된 공지', ['등록된 공지사항']], ['공지 작성', ['공지사항 작성']]],
+    push:       [['알림 보내기', ['알림 발송']], ['예약·반복', ['예약된 알림', '반복 예약']], ['발송 기록', ['발송 기록']], ['내 알림 받기', ['관리자 알림 받기']]],
+    consulting: [['상담 신청', ['상담 신청 내역']], ['익명 의견함', ['익명 의견함']], ['근로자 명단', ['학습근로자 명단']]],
+    members:    [['가입자 현황', ['가입자 현황']], ['중복 정리', ['중복 가입자 정리']], ['미접속 정리', ['장기 미접속']]],
+    apply:      [['신청 목록', ['신청 목록']], ['합격통지서', ['합격통지서']]],
+    survey:     [['조사 열고 닫기', ['개폐 관리']], ['응답 확인', ['응답 데이터']]],
+    makeup:     [['제출 현황', ['보강 제출 현황']], ['문제은행', ['보강 문제은행']], ['문항 등록', ['문항 하나 등록', '문항 일괄 등록']]],
+    company:    [['학습기업', ['학습기업 관리']], ['훈련과정', ['훈련과정 관리']], ['기업 계정', ['기업 계정 발급']], ['기업 알림', ['학습일지 알림 보내기']]],
+    docs:       [['제출 현황', ['센터 확인 대기', '기업별 제출 현황']], ['서류 보기', ['서류 보기', '기업현장교사 의견서', '학습근로자 면담일지', '월별 체크리스트', '내부평가지']], ['안내문구', ['기업 화면 안내문구']]],
+    library:    [['등록된 자료', ['등록된 자료']], ['자료 등록', ['자료 등록']], ['일괄 등록·정리', ['NCS 모듈 일괄 등록', 'Storage 로 옮기기', '추가 자료 일괄 등록']]],
+    calendar:   [['등록된 일정', ['등록된 일정']], ['일정 등록', ['일정 등록']], ['D-day 목록', ['등록된 D-day 일정']], ['D-day 등록', ['D-day 일정 등록']]],
+    stats:      [['통계', ['통계 대시보드']], ['운영 성과', ['운영 성과']]],
+    logs:       [['활동 로그', ['관리자 활동 로그']], ['월 1회 점검', ['월 1회 로그 점검']], ['열람 분석', ['열람 누적 분석']]],
+    features:   [['앱 기능', ['앱 기능 켜기']], ['센터 문서', ['센터 문서']], ['최저임금', ['최저임금']]]
+  };
+  const _subAt = {};      // 탭마다 지금 보고 있는 메뉴 번호
+  // 카드가 속한 메뉴 번호. 제목이 가장 길게 맞는 쪽으로 (예: '일정 등록'과 'D-day 일정 등록')
+  function subOf(tab, card) {
+    const t = (card.querySelector('.card-title')?.textContent || '').replace(/\s+/g, ' ');
+    let best = 0, len = 0;
+    (NAV_SUBS[tab] || []).forEach(([, keys], i) => keys.forEach(k => { if (t.includes(k) && k.length > len) { best = i; len = k.length; } }));
+    return best;
+  }
+  function showSub(tab, n) {
+    const subs = NAV_SUBS[tab], tc = document.getElementById('tab-' + tab);
+    if (!subs || !tc) return;
+    _subAt[tab] = n = subs[n] ? n : 0;
+    tc.classList.add('has-sub');
+    tc.querySelectorAll('.card').forEach(c => {
+      if (c.parentElement.closest('.card')) return;   // 카드 안의 카드는 건드리지 않는다
+      const on = subOf(tab, c) === n;
+      c.classList.toggle('sub-off', !on);
+      if (on) c.classList.remove('collapsed');   // 예전에 접어둔 카드가 빈칸으로 보이지 않게
+    });
+    let chips = tc.querySelector('.sub-chips');
+    if (!chips) {
+      chips = document.createElement('div'); chips.className = 'sub-chips';
+      (tc.querySelector('.container') || tc).prepend(chips);
+    }
+    const draw = box => {
+      box.textContent = '';
+      subs.forEach(([name], i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = name;
+        b.setAttribute('aria-current', i === n ? 'true' : 'false');
+        b.addEventListener('click', () => { showSub(tab, i); window.scrollTo(0, 0); });
+        box.appendChild(b);
+      });
+    };
+    draw(chips);
+    const side = document.querySelector('.tab-nav .nav-sub');
+    if (side) draw(side);
+  }
+  // 옆 메뉴: 고른 카테고리 아래에만 펼친다
+  function placeSubNav(tab, btn) {
+    document.querySelectorAll('.tab-nav .nav-sub').forEach(e => e.remove());
+    const fold = document.getElementById('foldAllBtn');
+    if (fold) fold.style.display = NAV_SUBS[tab] ? 'none' : '';
+    if (!NAV_SUBS[tab]) return;
+    btn = btn || navBtn(tab);
+    if (btn) { const d = document.createElement('div'); d.className = 'nav-sub'; btn.after(d); }
+    showSub(tab, _subAt[tab] || 0);
+  }
+  const navBtn = tab => Array.from(document.querySelectorAll('.tab-nav > button')).find(b => (b.getAttribute('onclick') || '').includes(`switchTab('${tab}'`));
+  // 다른 메뉴에 있는 칸으로 데려갈 때 — 그 칸이 든 메뉴를 먼저 연다 (숨은 칸으로는 스크롤이 안 된다)
+  function revealEl(el, opt) {
+    if (!el) return;
+    const card = el.closest('.card'), tc = el.closest('.tab-content');
+    if (card && tc && card.classList.contains('sub-off')) showSub(tc.id.replace('tab-', ''), subOf(tc.id.replace('tab-', ''), card));
+    el.scrollIntoView(opt || { behavior: 'smooth', block: 'center' });
+  }
+  window.revealEl = revealEl;
+
   function switchTab(tab, btn) {
+    // 다른 카테고리에서 넘어오면 늘 첫 메뉴부터, 보던 카테고리면 보던 메뉴 그대로
+    if (!document.getElementById('tab-' + tab).classList.contains('active')) _subAt[tab] = 0;
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.add('active');
     if (btn) btn.classList.add('active');
+    placeSubNav(tab, btn);
     if (!_tabFromHash && location.hash.replace('#', '') !== tab) {
       try { location.hash = tab; } catch (e) {}
     }
     if (tab === 'home') tabLoad('home', loadHome);
     if (tab === 'stats') tabLoad('stats', loadStats);
     if (tab === 'features') { loadFeatureToggles(); loadKbStat(); }
-    if (tab === 'push') tabLoad('push', loadAdminNotifySetup);
+    if (tab === 'push') tabLoad('push', () => { loadAdminNotifySetup(); return loadPushFav(); });
     if (tab === 'notice') tabLoad('notice', loadNotices);
     if (tab === 'push') tabLoad('scheduled', loadScheduledItems);
     if (tab === 'survey') tabLoad('survey', loadSurveyStatus);
@@ -2750,7 +2856,7 @@
   function openTabByName(tab) {
     const orig = tab;
     tab = TAB_ALIAS[tab] || tab;
-    if (orig === 'scheduled') setTimeout(() => document.getElementById('scheduledCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    if (orig === 'scheduled') setTimeout(() => revealEl(document.getElementById('scheduledCard'), { behavior: 'smooth', block: 'center' }), 300);
     const btn = Array.from(document.querySelectorAll('.tab-nav button'))
       .find(b => (b.getAttribute('onclick') || '').includes(`'${tab}'`));
     if (btn) switchTab(tab, btn);
@@ -2921,6 +3027,7 @@
       _selectedUserIds.clear();
       document.getElementById('selectedDisplay').innerHTML = '대상을 선택해주세요';
     }
+    favRender();
   }
 
   function renderIndividualList() {
@@ -2946,14 +3053,20 @@
                        : u.category === 'prospect' ? (u.interest || '')
                        : u.category === 'company' ? (u.firm || '')
                        : '';
-    listEl.innerHTML = users.slice(0, 100).map(u => {
+    // ⭐ 즐겨찾기한 사람을 맨 위로
+    const isFav = u => _pushFav.stars.includes(u.deviceId);
+    users = [...users.filter(isFav), ...users.filter(u => !isFav(u))];
+    const nFav = users.filter(isFav).length;
+    listEl.innerHTML = users.slice(0, 100).map((u, i) => {
       const checked = _selectedUserIds.has(u.deviceId) ? 'checked' : '';
-      const sub = subInfo(u);
-      return `<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;border-radius:6px;hover:background:#fff8e6;">
+      const sub = subInfo(u), fav = i < nFav;
+      const head = nFav && i === 0 ? '<div style="font-size:11.5px;font-weight:700;color:#7a5800;padding:6px 10px 2px;">⭐ 즐겨찾기</div>'
+                 : nFav && i === nFav ? '<div style="font-size:11.5px;font-weight:700;color:#718096;padding:10px 10px 2px;border-top:1px solid #fde68a;margin-top:4px;">그 밖의 사람</div>' : '';
+      return head + `<div style="display:flex;align-items:center;"><button type="button" class="fav-star ${fav ? 'on' : ''}" onclick="favStar('${u.deviceId}')" aria-pressed="${fav}" aria-label="${escapeHtmlSafe(u.name || '')} 즐겨찾기" title="${fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${fav ? '★' : '☆'}</button><label style="flex:1;display:flex;align-items:center;gap:8px;padding:8px 6px;cursor:pointer;border-radius:6px;">
         <input type="checkbox" data-uid="${u.deviceId}" ${checked} onchange="toggleIndividualUser('${u.deviceId}', this.checked)">
         <span style="font-size:13px;font-weight:600;color:#191F28;">${escapeHtmlSafe(u.name || '-')}</span>
         <span style="font-size:11px;color:#666;">${catLabel(u.category)}${sub ? ' · ' + escapeHtmlSafe(sub) : ''}</span>
-      </label>`;
+      </label></div>`;
     }).join('');
     if (users.length > 100) {
       listEl.innerHTML += `<div style="text-align:center;padding:10px;color:#999;font-size:11px;">검색으로 더 좁혀주세요 (상위 100명만 표시)</div>`;
@@ -2965,7 +3078,80 @@
     else _selectedUserIds.delete(uid);
     const summaryEl = document.getElementById('individualSelectedSummary');
     if (summaryEl) summaryEl.textContent = `선택 ${_selectedUserIds.size}명`;
-    document.getElementById('selectedDisplay').innerHTML = `선택됨: <span>${_individualLabel()}</span>`;
+    document.getElementById('selectedDisplay').innerHTML = `선택됨: <span>${escapeHtmlSafe(_individualLabel())}</span>`;
+    favRender();
+  }
+
+  // ══════════ ⭐ 자주 보내는 사람 (2026-12-30) ══════════
+  //  stars : 즐겨찾기한 사람들의 deviceId
+  //  lists : [{ name, ids }] — 이름 붙여 저장한 명단
+  //  Firestore adminAssets/pushFav (관리자 전용). 이름·연락처는 담지 않고 기기 ID 만 둔다.
+  //  앱을 다시 깔면 기기 ID 가 바뀌어 빠질 수 있다 → 지금 가입자에 없는 사람은 세지 않고 건너뛴다.
+  let _pushFav = { stars: [], lists: [] };
+  let _pushFavOk = false;   // 불러오기에 성공해야 저장한다 (실패한 채 저장하면 있던 명단을 덮어쓴다)
+  async function loadPushFav() {
+    try {
+      const db = await wkDb();
+      const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      const s = await getDoc(doc(db, 'adminAssets', 'pushFav')), d = s.exists() ? s.data() : {};
+      _pushFav = { stars: Array.isArray(d.stars) ? d.stars : [], lists: Array.isArray(d.lists) ? d.lists : [] };
+      _pushFavOk = true;
+    } catch (e) { console.warn('[즐겨찾기] 불러오기 실패', e); }
+    favRender();
+  }
+  async function favSave(next) {
+    if (!_pushFavOk) { alert('즐겨찾기를 아직 불러오지 못했습니다. 새로고침한 뒤 다시 해주세요.'); return false; }
+    try {
+      const db = await wkDb();
+      const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await setDoc(doc(db, 'adminAssets', 'pushFav'), { ...next, updatedAt: Date.now() });
+      _pushFav = next; favRender();
+      if (document.getElementById('individualModeToggle')?.checked) renderIndividualList();
+      return true;
+    } catch (e) { alert('❌ 즐겨찾기 저장 실패: ' + e.message); return false; }
+  }
+  const favAlive = ids => _allUsersCache?.length ? ids.filter(id => _allUsersCache.some(u => u.deviceId === id)) : ids;
+  function favRender() {
+    const box = document.getElementById('favBox'); if (!box) return;
+    const on = ids => { const a = favAlive(ids); return a.length > 0 && a.every(id => _selectedUserIds.has(id)); };
+    const chip = (label, ids, key, del) => `<span class="fav-chip ${on(ids) ? 'on' : ''}"><button type="button" onclick="favPick('${key}')" aria-pressed="${on(ids)}">${label} ${favAlive(ids).length}명</button>${del ? `<button type="button" class="x" onclick="favDelete(${del - 1})" aria-label="명단 삭제" title="명단 삭제">✕</button>` : ''}</span>`;
+    const chips = [
+      _pushFav.stars.length ? chip('★ 즐겨찾기', _pushFav.stars, 'stars') : '',
+      ..._pushFav.lists.map((l, i) => chip(escapeHtmlSafe(l.name), l.ids || [], String(i), i + 1))
+    ].join('');
+    box.innerHTML = `<div class="t">⭐ 자주 보내는 사람</div>` + (chips
+      ? `<div class="fav-row">${chips}</div><div style="font-size:11.5px;color:#92722a;margin-top:8px;">누르면 그 사람들이 골라집니다. 여러 개를 함께 골라도 됩니다.</div>`
+      : `<div style="color:#92722a;line-height:1.6;">아직 없습니다. 아래 <b>✋ 특정 사람만 골라서 보내기</b>에서 이름 옆 ☆를 누르거나, 여러 명을 고른 뒤 <b>명단으로 저장</b>을 눌러보세요.</div>`);
+  }
+  async function favPick(key) {
+    const tg = document.getElementById('individualModeToggle');
+    if (!tg.checked) { tg.checked = true; await toggleIndividualMode(); }
+    else await _loadAllUsersForPicker();
+    const src = key === 'stars' ? _pushFav.stars : (_pushFav.lists[Number(key)]?.ids || []), ids = favAlive(src);
+    if (!ids.length) { alert('이 명단의 사람들이 지금 가입자 목록에 없습니다. 앱을 다시 깔았거나 탈퇴했을 수 있습니다.'); return; }
+    const all = ids.every(id => _selectedUserIds.has(id));   // 이미 다 골라져 있으면 뺀다
+    ids.forEach(id => all ? _selectedUserIds.delete(id) : _selectedUserIds.add(id));
+    renderIndividualList(); favRender();
+    document.getElementById('selectedDisplay').innerHTML = `선택됨: <span>${escapeHtmlSafe(_individualLabel())}</span>`;
+  }
+  function favStar(uid) {
+    const s = _pushFav.stars;
+    return favSave({ ..._pushFav, stars: s.includes(uid) ? s.filter(x => x !== uid) : [...s, uid] });
+  }
+  async function favSaveList() {
+    if (!_selectedUserIds.size) { alert('먼저 저장할 사람을 골라주세요.'); return; }
+    const name = (prompt(`고른 ${_selectedUserIds.size}명을 명단으로 저장합니다.\n명단 이름을 적어주세요. (예: 1학년 반장)`) || '').trim().slice(0, 20);
+    if (!name) return;
+    const lists = [..._pushFav.lists], i = lists.findIndex(l => l.name === name);
+    if (i >= 0 && !confirm(`"${name}" 명단이 이미 있습니다. 지금 고른 사람으로 바꿀까요?`)) return;
+    const item = { name, ids: Array.from(_selectedUserIds) };
+    if (i >= 0) lists[i] = item; else lists.push(item);
+    await favSave({ ..._pushFav, lists });
+  }
+  async function favDelete(i) {
+    const l = _pushFav.lists[i]; if (!l) return;
+    if (!confirm(`"${l.name}" 명단을 지울까요?\n(사람이 지워지는 것은 아닙니다)`)) return;
+    await favSave({ ..._pushFav, lists: _pushFav.lists.filter((_, n) => n !== i) });
   }
 
   // 개인 모드 라벨 — 선택한 사람 이름 전부 표시
@@ -3926,7 +4112,7 @@
     document.getElementById('co-address').value = c.address || '';
     document.getElementById('coSaveBtn').textContent = '💾 수정 내용 저장';
     document.getElementById('coCancelBtn').style.display = 'block';
-    document.getElementById('co-name').scrollIntoView({ behavior:'smooth', block:'center' });
+    revealEl(document.getElementById('co-name'));
   }
   async function deleteCompany(id) {
     const c = allCompanies.find(x => x.id === id);
@@ -4132,7 +4318,7 @@
     document.getElementById('cs-manager').value = c.manager || '';
     document.getElementById('csSaveBtn').textContent = '💾 수정 내용 저장';
     document.getElementById('csCancelBtn').style.display = 'block';
-    document.getElementById('cs-no').scrollIntoView({ behavior:'smooth', block:'center' });
+    revealEl(document.getElementById('cs-no'));
   }
   async function deleteCourse(id) {
     const c = allCourses.find(x => x.id === id);
@@ -4803,7 +4989,7 @@
     document.getElementById('wk-phone').value = w.phone || '';
     document.getElementById('wkSaveBtn').textContent = '💾 수정 내용 저장';
     document.getElementById('wkCancelBtn').style.display = 'block';
-    document.getElementById('wk-name').scrollIntoView({ behavior:'smooth', block:'center' });
+    revealEl(document.getElementById('wk-name'));
   }
   async function deleteWorker(id) {
     const w = allWorkers.find(x => x.id === id);
@@ -5547,8 +5733,7 @@
     // 달만 바뀌고 화면에는 아무 변화가 없어 "안 눌렸나?" 하게 된다.
     if (kind && DOC_CARDS[kind]) switchDocKind(kind);
     renderDocsTab();
-    document.getElementById((kind || 'op') + 'DocList')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    revealEl(document.getElementById((kind || 'op') + 'DocList'), { behavior: 'smooth', block: 'start' });
   }
 
   // ══════ 기업 × 월 제출 현황 한눈에 보기 ══════
@@ -5677,8 +5862,7 @@
     document.querySelectorAll('.doc-company').forEach(s => { s.value = next; });
     renderDocsTab();
     // 지금 보고 있는 서류 종류의 목록으로 내려간다 (종류는 바꾸지 않는다)
-    document.getElementById(docKind + 'DocList')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    revealEl(document.getElementById(docKind + 'DocList'), { behavior: 'smooth', block: 'start' });
   }
 
   // 작성 월 선택지 — 앞으로 3개월 + 지난 15개월
@@ -7483,6 +7667,9 @@
       } else {
         off.after(btn); btn.classList.add('off'); off.style.display = '';
       }
+      // 메뉴 자리를 옮겼으니 펼쳐 둔 작은 메뉴도 제자리로
+      const cur = document.querySelector('.tab-content.active')?.id?.replace('tab-', '');
+      if (cur) placeSubNav(cur);
     } catch (e) { console.warn('[기능 배치] 실패', e); }
   }
 
@@ -8951,7 +9138,7 @@
       document.getElementById('exam-notify').value = 'none';
       document.getElementById('examSaveBtn').textContent = '💾 수정 내용 저장';
       document.getElementById('examCancelBtn').style.display = 'block';
-      document.getElementById('exam-title').scrollIntoView({ behavior:'smooth', block:'center' });
+      revealEl(document.getElementById('exam-title'));
     } catch(err) { alert('불러오기 실패: ' + err.message); }
   }
 
