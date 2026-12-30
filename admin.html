@@ -64,6 +64,11 @@
     .tab-nav button.active { background: var(--ink-navy); color: white; font-weight: 700; }
     .tab-group { font-size: calc(12.5px * var(--nav-k, 1)); font-weight: 700; color: #8592A6; padding: 14px 14px 4px; letter-spacing: 0.3px; flex-shrink: 0; }
     .tab-nav button.off { color: #a0aec0; }
+    /* 이번 주 할 일이 있으면 메뉴에 숫자로 — 재촉이 아니라 알림이라 빨강을 쓰지 않는다 */
+    #navHome { background: #E9F1F8; color: #15537F; font-weight: 700; } #navHome.active { background: var(--ink-navy); color: white; }
+    .week-badge:empty { display: none; }
+    .week-badge { margin-left: 8px; background: #1A6FB3; color: white; border-radius: 11px; padding: 2px 9px; font-size: 0.8em; font-weight: 700; }
+    #navHome.active .week-badge { background: white; color: var(--ink-navy); }
     .nav-ext { font-size: 11px; color: var(--gray); margin-left: 2px; }
     /* 고른 카테고리 아래로 펼쳐지는 작은 메뉴 — 하나만 골라 크게 본다 (NAV_SUBS) */
     .nav-sub { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 8px 18px; padding-left: 8px; border-left: 2px solid var(--border); flex-shrink: 0; }
@@ -148,7 +153,8 @@
       .tab-nav button { text-align: center; padding: 10px 4px; font-size: 12px; background: var(--light); }
       .header, .tab-content { margin-left: 0; }
       /* 휴대폰: 옆 메뉴 자리가 없으니 화면 위쪽에 버튼으로 */
-      .nav-sub, .nav-grip { display: none; }
+      .nav-sub, .nav-grip, .week-badge span { display: none; }
+      .week-badge { margin-left: 4px; padding: 1px 7px; }
       .sub-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
       .sub-chips button { border: 1.5px solid var(--border); background: white; color: #4a5568; border-radius: 18px; padding: 9px 14px;
                           font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -849,7 +855,7 @@
   <button class="fold-all-btn" id="foldAllBtn" onclick="toggleFoldAll()">⇅ 전체 접기</button>
 </div>
 <div class="tab-nav">
-  <button class="active" onclick="switchTab('home', this)">🏠 처리할 일</button>
+  <button class="active" onclick="switchTab('home', this)" id="navHome">📌 센터 할 일<span class="week-badge" id="badgeTodo"></span></button>
   <!-- 다른 화면으로 가는 것은 여기에 모은다 (새 창) -->
   <button onclick="window.open('study-check.html', '_blank', 'noopener')" title="새 창으로 열립니다">✅ 학습일지 체크 <span class="nav-ext">↗</span></button>
   <button onclick="window.open('counseling.html', '_blank', 'noopener')" title="새 창으로 열립니다">📋 면담일지 <span class="nav-ext">↗</span></button>
@@ -883,21 +889,9 @@
 <!-- 🏠 처리할 일 — 관리자 첫 화면 -->
 <div class="tab-content active" id="tab-home">
   <div class="container">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <div class="card-title" style="margin:0;">🏠 처리할 일</div>
-        <button class="refresh-btn" onclick="loadHome(true)">🔄 새로고침</button>
-      </div>
-      <div class="home-grid">
-        <div class="home-metric" onclick="openTabByName('docs')"><div class="k">확인 안 한 기업 서류</div><div class="v" id="homeDocs">–</div></div>
-        <div class="home-metric" onclick="openTabByName('consulting')"><div class="k">답변 대기 상담</div><div class="v" id="homeConsult">–</div></div>
-        <div class="home-metric" onclick="openTabByName('apply')"><div class="k">새 입학 신청</div><div class="v" id="homeApply">–</div></div>
-        <div class="home-metric" onclick="openTabByName('scheduled')"><div class="k">예약 발송 대기</div><div class="v" id="homeSched">–</div></div>
-      </div>
-    </div>
     <!-- ✅ 센터 할 일 (2026-12-30) — Firestore centerTodos (관리자 전용) -->
     <div class="card" id="todoCard">
-      <div class="card-title">✅ 센터 할 일</div>
+      <div class="card-title">📌 센터 할 일</div>
       <form id="todoForm" class="todo-form" onsubmit="todoSave(event)">
         <div class="todo-line">
           <input type="text" class="form-input" id="tdText" maxlength="140" placeholder="예: PDMS 과정 개발 신청 1월 3주부터" aria-label="할 일" autocomplete="off" oninput="todoRead()">
@@ -922,6 +916,18 @@
       </div>
       <div id="todoMon" class="todo-who"></div>
       <div id="todoList"><div class="c-loading">불러오는 중...</div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="card-title" style="margin:0;">🔎 확인할 것</div>
+        <button class="refresh-btn" onclick="loadHome(true)">🔄 새로고침</button>
+      </div>
+      <div class="home-grid">
+        <div class="home-metric" onclick="openTabByName('docs')"><div class="k">확인 안 한 기업 서류</div><div class="v" id="homeDocs">–</div></div>
+        <div class="home-metric" onclick="openTabByName('consulting')"><div class="k">답변 대기 상담</div><div class="v" id="homeConsult">–</div></div>
+        <div class="home-metric" onclick="openTabByName('apply')"><div class="k">새 입학 신청</div><div class="v" id="homeApply">–</div></div>
+        <div class="home-metric" onclick="openTabByName('scheduled')"><div class="k">예약 발송 대기</div><div class="v" id="homeSched">–</div></div>
+      </div>
     </div>
     <div class="card">
       <div class="card-title">🗓️ 정기 업무 · 약속한 기한</div>
@@ -2983,6 +2989,7 @@
   runAfterAuth(() => {
     setTimeout(() => { if (document.getElementById('tab-home')?.classList.contains('active')) loadHome(); }, 500);
     setTimeout(placeFeatureTabs, 700);
+    setTimeout(loadTodos, 600);   // 다른 화면으로 바로 들어와도 메뉴에 '이번 주' 숫자가 보이게
     setTimeout(refreshTabBadges, 900);
     // 10분마다 다시 센다. 배지 숫자가 3분 만에 바뀔 일은 거의 없고,
     // 자동으로 도는 것이라 주기를 줄이면 그만큼 읽기 비용이 그대로 줄어든다.
@@ -7839,6 +7846,9 @@
       const has = t.start || t.due, [txt, n] = has ? left(t) : ['', 99], sub = [t.owner, t.memo].filter(Boolean).map(escapeHtmlSafe).join('\n');
       return `<div class="todo-row ${has ? '' : 'nodate'} ${has && part(t) === 0 ? 'now' : ''}">${box}${has ? date(t) : ''}<button type="button" class="t" onclick="todoEdit('${t.id}')" title="누르면 고칠 수 있습니다">${escapeHtmlSafe(t.title)}${sub ? `<small class="todo-memo">${sub}</small>` : ''}</button>${has ? `<span class="todo-left ${n >= 0 && n <= 3 ? 'near' : ''}">${txt}</span>` : ''}</div>`;
     };
+    // 메뉴 숫자: 담당을 골라 보는 중이어도 센터 전체의 이번 주 것
+    const nWeek = _todos.filter(t => !t.done).map(t => t.raw === undefined && !t.due ? { ...t, ...readTodo(t.title) } : t).filter(t => part(t) === 0).length;
+    const bd = document.getElementById('badgeTodo'); bd.innerHTML = nWeek ? `<span>이번 주 </span>${nWeek}` : '';
     const wasOpen = box.querySelector('.todo-done')?.open;
     const groups = byMon ? mons.filter(k => !_todoMon || k === pick).map(k => [monNm(k) + (k === t1 ? ' (이번 달)' : ''), open.filter(t => mon(t) === k).sort((a, b) => (a.start || a.due || '').localeCompare(b.start || b.due || ''))])
       : ['이번 주', '다음 주', '그 다음', '시기 없음'].map((h, i) => [h, open.filter(t => part(t) === i)]);
