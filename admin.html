@@ -87,18 +87,15 @@
     .home-metric .v { font-size: 26px; font-weight: 800; color: #1E293B; margin-top: 2px; }
     .home-metric.hot .v { color: #B42318; }
     @media (min-width: 821px) { #tab-home .container { max-width: 960px; } }
-    .todo-form { background: #F4F6FA; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-    .todo-form .form-input { background: white; }
+    .todo-form { margin-bottom: 16px; border-radius: 12px; }
+    .todo-form.on { background: #F4F6FA; padding: 14px; } .todo-form .form-input { background: white; }
+    .todo-form:not(.on) .todo-hint, .todo-form:not(.on) .todo-more { display: none; }
     .todo-line { display: flex; gap: 8px; align-items: stretch; } #tdText { flex: 1; min-width: 0; font-size: 16px; max-width: none; }
     .todo-hint { font-size: 14px; color: #6B7480; padding: 9px 4px 0; line-height: 1.5; } .todo-hint b { color: #15537F; }
     .todo-more summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: #4a5568; padding: 9px 4px 0; }
     #tdMemo { min-height: 58px; margin-top: 10px; font-size: 14px; max-width: none; }
-    .todo-h { font-size: 13.5px; font-weight: 700; color: #15537F; padding: 16px 4px 2px; } .todo-h span { color: #8592A6; font-weight: 600; margin-left: 4px; }
-    .todo-when { font-size: 13.5px; font-weight: 600; color: #4a5568; white-space: nowrap; }
-    .todo-st { border: 1.5px solid var(--border); background: white; border-radius: 15px; padding: 6px 12px; font-family: inherit; font-size: 13px; font-weight: 600; color: #6B7480; cursor: pointer; white-space: nowrap; }
-    .todo-st[aria-pressed="true"] { background: #E1EEF8; border-color: #8DBADD; color: #15537F; }
+    .todo-h { font-size: 14px; font-weight: 700; color: #4a5568; padding: 20px 2px 6px; } .todo-h span { color: #8592A6; font-weight: 500; margin-left: 6px; }
     .todo-memo { white-space: pre-wrap; }
-    @media (max-width: 600px) { .todo-row { flex-wrap: wrap; gap: 6px 5px !important; } .todo-row .t { margin-left: 6px; } .todo-row .b { padding: 8px 4px !important; } .todo-row .home-pill { padding: 4px 8px; } .todo-row .t { flex: 1 1 calc(100% - 40px) !important; } .todo-row .todo-when { margin-left: 32px; flex: 1; } }
     .todo-opts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; align-items: center; }
     .todo-opts label { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: #4a5568; white-space: nowrap; }
     .todo-opts .form-input { width: auto; padding: 9px 11px; font-size: 14px; } #tdOwner { width: 120px; }
@@ -111,13 +108,21 @@
     .todo-view button { border: none; background: white; padding: 8px 15px; font-family: inherit; font-size: 13.5px; font-weight: 600; color: #4a5568; cursor: pointer; }
     .todo-view button[aria-pressed="true"] { background: #E1EEF8; color: #15537F; }
     #todoMon { margin: 10px 0 0; } #todoMon:empty { display: none; }
-    .todo-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid #EDF0F4; }
-    .todo-h + .todo-row, .todo-row:first-child { border-top: none; }
-    .todo-row > input { width: 22px; height: 22px; flex-shrink: 0; cursor: pointer; accent-color: #1A6FB3; }
-    .todo-row .t { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-    .todo-row .t small { display: block; font-size: 13px; font-weight: 500; color: #6B7480; }
-    .todo-row.done .t { color: #8A95A3; text-decoration: line-through; } .todo-row.done .t small { text-decoration: none; display: inline-block; margin-left: 8px; }
-    .todo-row .b { border: none; background: none; font-family: inherit; font-size: 13px; color: #6B7480; padding: 8px 6px; cursor: pointer; } .todo-row .b:hover { color: #1A6FB3; text-decoration: underline; }
+    /* 한 줄 = [체크] [언제] [무슨 일] [며칠 뒤]. 날짜가 일정표처럼 왼쪽에 크게 보이고, 줄을 누르면 고친다 */
+    .todo-row { display: grid; grid-template-columns: 24px 96px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 12px; }
+    .todo-row:hover { background: #F6F8FB; }
+    .todo-row > input { width: 22px; height: 22px; cursor: pointer; accent-color: #1A6FB3; }
+    .todo-date { background: #EEF2F7; color: #1F2D4A; border-radius: 10px; padding: 8px 4px; text-align: center; line-height: 1.25; }
+    .todo-date b { display: block; font-size: 18px; font-weight: 750; white-space: nowrap; } .todo-date b.w { font-size: 16px; } .todo-date small { font-size: 12.5px; color: #5b6675; white-space: nowrap; }
+    .todo-row.now .todo-date { background: var(--ink-navy); color: white; } .todo-row.now .todo-date small { color: #D5DEEA; }
+    .todo-row .t { border: none; background: none; font-family: inherit; text-align: left; cursor: pointer; color: #191F28; padding: 6px 0; font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
+    .todo-row .t small { display: block; font-size: 13.5px; font-weight: 400; color: #6B7480; }
+    .todo-left { font-size: 14.5px; color: #6B7480; white-space: nowrap; } .todo-left.near { color: #15537F; font-weight: 700; }
+    .todo-row.nodate { grid-template-columns: 24px minmax(0, 1fr); }
+    .todo-row.done { grid-template-columns: 24px minmax(0, 1fr) auto; } .todo-row.done .t { color: #8A95A3; text-decoration: line-through; font-size: 15px; font-weight: 500; }
+    .todo-row .b { border: none; background: none; font-family: inherit; font-size: 13px; color: #6B7480; padding: 8px 6px; cursor: pointer; }
+    .todo-none { font-size: 14.5px; color: #8592A6; padding: 4px 10px; }
+    @media (max-width: 600px) { .todo-row { grid-template-columns: 24px 80px minmax(0, 1fr); gap: 4px 10px; padding: 8px 2px; } .todo-row .t { font-size: 16px; padding: 2px 0; } .todo-row:not(.done) .todo-left { grid-column: 3; } .todo-row:not(.done):not(.nodate) .todo-date { grid-row: span 2; } .todo-row:not(.done):not(.nodate) > input { grid-row: span 2; } }
     .todo-done summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: #6B7480; padding: 12px 4px; }
     .home-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0f0f0; font-size: 13.5px; }
     .home-row:first-child { border-top: none; }
@@ -848,6 +853,7 @@
   <!-- 다른 화면으로 가는 것은 여기에 모은다 (새 창) -->
   <button onclick="window.open('study-check.html', '_blank', 'noopener')" title="새 창으로 열립니다">✅ 학습일지 체크 <span class="nav-ext">↗</span></button>
   <button onclick="window.open('counseling.html', '_blank', 'noopener')" title="새 창으로 열립니다">📋 면담일지 <span class="nav-ext">↗</span></button>
+  <button onclick="window.open('company.html', '_blank', 'noopener')" title="기업이 보는 화면입니다. 새 창으로 열립니다">🏢 기업 홈페이지 <span class="nav-ext">↗</span></button>
   <div class="tab-group">소통</div>
   <button onclick="switchTab('notice', this)">📢 공지</button>
   <button onclick="switchTab('push', this)">🔔 알림·예약</button>
@@ -897,6 +903,7 @@
           <input type="text" class="form-input" id="tdText" maxlength="140" placeholder="예: PDMS 과정 개발 신청 1월 3주부터" aria-label="할 일" autocomplete="off" oninput="todoRead()">
           <button type="submit" class="refresh-btn" id="tdBtn">추가</button>
           <button type="button" class="refresh-btn" id="tdCancel" style="display:none;" onclick="todoEdit('')">취소</button>
+          <button type="button" class="refresh-btn" id="tdDel" style="display:none;" onclick="todoDelete(_todoEditId)">삭제</button>
         </div>
         <div id="tdHint" class="todo-hint" aria-live="polite"></div>
         <details id="tdMore" class="todo-more"><summary>담당 · 날짜 · 메모 직접 넣기</summary>
@@ -911,7 +918,7 @@
       </form>
       <div class="todo-bar">
         <div id="todoWho" class="todo-who"></div>
-        <div class="todo-view" role="group" aria-label="보는 방식"><button type="button" data-v="" onclick="todoView('')">지금 할 일</button><button type="button" data-v="month" onclick="todoView('month')">월별</button></div>
+        <div class="todo-view" role="group" aria-label="보는 방식"><button type="button" data-v="" onclick="todoView('')">가까운 순</button><button type="button" data-v="month" onclick="todoView('month')">월별</button></div>
       </div>
       <div id="todoMon" class="todo-who"></div>
       <div id="todoList"><div class="c-loading">불러오는 중...</div></div>
@@ -7754,7 +7761,7 @@
     { t: '보안: 이상 징후 경보 (보안점검표 12번)', d: '2027-03-31' },
   ];
   // ══════════ ✅ 센터 할 일 (2026-12-30) ══════════
-  //  centerTodos/{자동 ID} : { title, raw, owner, start, due, when, day, repeat:''|week|month|year, memo, doing, done, doneAt, createdAt }
+  //  centerTodos/{자동 ID} : { title, raw, owner, start, due, when, day, repeat:''|week|month|year, memo, done, doneAt, createdAt }
   //    raw 적은 그대로 · title 시기를 뺀 할 일 · start/due 'YYYY-MM-DD'|'' · when 화면에 쓸 시기('1월 3주부터')
   //  · 한 줄로 쓰면 readTodo() 가 시기를 읽는다 (AI 아님, 정해진 말투만). 못 읽으면 시기 없이 그대로 저장된다.
   //  · 체크는 확인용이라 재촉하는 말(밀림 등)을 쓰지 않는다.
@@ -7789,11 +7796,12 @@
       b.textContent = (o || '전체') + ' ' + _todos.filter(t => !t.done && (!o || t.owner === o)).length;
       b.setAttribute('aria-pressed', _todoWho === o); b.onclick = () => { _todoWho = o; renderTodos(); }; who.appendChild(b);
     });
-    const t0 = _todoIso(_todoDay()), soon = _todoIso(new Date(Date.now() + 14 * 86400000));
+    const t0 = _todoIso(_todoDay());
+    const wk = n => { const d = _todoDay(); return _todoIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (7 - d.getDay()) % 7 + 7 * n)); };   // n주 뒤 일요일
     // 시기를 읽기 전에 적어 둔 일은 볼 때 읽는다
     const mine = _todos.filter(t => !_todoWho || t.owner === _todoWho).map(t => t.raw === undefined && !t.due && !t.done ? { ...t, ...readTodo(t.title) } : t);
-    const key = t => t.due || t.start || '9999';
-    const open = mine.filter(t => !t.done).sort((a, b) => (b.doing ? 1 : 0) - (a.doing ? 1 : 0) || key(a).localeCompare(key(b)) || (a.createdAt || 0) - (b.createdAt || 0));
+    const key = t => t.start && t.start > t0 ? t.start : t.due || (t.start ? t0 : '9999');   // 시작 전이면 시작일, 시작했으면 마감일
+    const open = mine.filter(t => !t.done).sort((a, b) => key(a).localeCompare(key(b)) || (a.createdAt || 0) - (b.createdAt || 0));
     // 월별: 시작하는 달(없으면 마감하는 달)에 한 번만 넣는다. 끝낸 일은 그 달을 골랐을 때 함께 보인다
     const byMon = _todoViewBy === 'month', mon = t => (t.start || t.due || '').slice(0, 7), t1 = t0.slice(0, 7);
     const monNm = k => !k ? '시기 없음' : (k.slice(0, 4) === t1.slice(0, 4) ? '' : k.slice(0, 4) + '년 ') + Number(k.slice(5)) + '월';
@@ -7808,20 +7816,33 @@
       b.setAttribute('aria-pressed', _todoMon === k); b.onclick = () => { _todoMon = k; renderTodos(); }; mb.appendChild(b);
     });
     const done = mine.filter(t => t.done && inMon(t)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-    const part = t => t.doing ? 0 : !t.start && !t.due ? 2 : t.start ? (t.start <= t0 ? 0 : 1) : (t.due <= soon ? 0 : 1);
-    const pill = t => {
-      if (!t.due) return '';
-      const left = Math.round((_todoDate(t.due) - _todoDay()) / 86400000);
-      if (left > 7) return '';
-      return `<span class="home-pill" style="background:${left < 0 ? '#EEF1F5' : '#FEF3C7'};color:${left < 0 ? '#4A5568' : '#7A4A00'};">${left < 0 ? `${-left}일 지남` : left === 0 ? '오늘까지' : left === 1 ? '내일까지' : left + '일 남음'}</span>`;
+    // 0 이번 주(하는 중인 것 포함) 1 다음 주 2 그 다음 3 시기 없음
+    const part = t => !t.start && !t.due ? 3 : (t.start && t.start <= t0) || key(t) <= wk(0) ? 0 : key(t) <= wk(1) ? 1 : 2;
+    const days = iso => Math.round((_todoDate(iso) - _todoDay()) / 86400000);
+    const left = t => {
+      const s = t.start && days(t.start), e = t.due && days(t.due);
+      if (t.start && s > 0) return [s === 1 ? '내일 시작' : `${s}일 뒤 시작`, s];
+      if (t.start && (!t.due || e >= 0)) return [!t.due ? '진행 중' : e === 0 ? '오늘까지' : `진행 중, ${e}일 남음`, t.due ? e : 9];
+      return e === 0 ? ['오늘', 0] : e === 1 ? ['내일', 1] : e > 0 ? [`${e}일 뒤`, e] : [`${-e}일 전`, 99];
     };
-    const row = t => `<div class="todo-row ${t.done ? 'done' : ''}"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="todoCheck('${t.id}', this.checked)" aria-label="${escapeHtmlSafe(t.title)} 완료">
-        <div class="t">${escapeHtmlSafe(t.title)}${t.owner ? `<small>${escapeHtmlSafe(t.owner)}</small>` : ''}${t.memo && !t.done ? `<small class="todo-memo">${escapeHtmlSafe(t.memo)}</small>` : ''}</div>${t.done ? '' : `<span class="todo-when">${escapeHtmlSafe(todoWhen(t))}</span>${pill(t)}
-        <button type="button" class="todo-st" aria-pressed="${!!t.doing}" onclick="todoDoing('${t.id}')" title="${t.doing ? '누르면 진행 중 표시를 뺍니다' : '시작했으면 눌러주세요'}">${t.doing ? '진행 중' : '시작'}</button><button type="button" class="b" onclick="todoEdit('${t.id}')">수정</button>`}<button type="button" class="b" onclick="todoDelete('${t.id}')">삭제</button></div>`;
+    const date = t => {
+      let big, sm, wide = '';
+      if (t.repeat) { big = _todoMd(t.due); sm = { week: '매주', month: '매월', year: '매년' }[t.repeat]; }
+      else if (/월 (\d주|초|중순|말)/.test(t.when) && !t.when.includes('~')) { big = t.when.replace(/부터|까지/, ''); wide = 'w'; sm = t.start ? _todoMd(t.start) + (t.due ? '~' + _todoMd(t.due) : '부터') : _todoMd(t.due) + '까지'; }
+      else if (t.start && t.due && t.start !== t.due) { big = _todoMd(t.start); sm = '~ ' + _todoMd(t.due); }
+      else { const d = t.start || t.due; big = _todoMd(d); sm = '일월화수목금토'[_todoDate(d).getDay()] + '요일' + (t.start ? '부터' : /까지/.test(t.when || '') ? '까지' : ''); }
+      return `<div class="todo-date"><b class="${wide}">${escapeHtmlSafe(big)}</b><small>${escapeHtmlSafe(sm)}</small></div>`;
+    };
+    const row = t => {
+      const box = `<input type="checkbox" ${t.done ? 'checked' : ''} onchange="todoCheck('${t.id}', this.checked)" aria-label="${escapeHtmlSafe(t.title)} 완료">`;
+      if (t.done) return `<div class="todo-row done">${box}<div class="t" style="cursor:default;">${escapeHtmlSafe(t.title)}</div><button type="button" class="b" onclick="todoDelete('${t.id}')">삭제</button></div>`;
+      const has = t.start || t.due, [txt, n] = has ? left(t) : ['', 99], sub = [t.owner, t.memo].filter(Boolean).map(escapeHtmlSafe).join('\n');
+      return `<div class="todo-row ${has ? '' : 'nodate'} ${has && part(t) === 0 ? 'now' : ''}">${box}${has ? date(t) : ''}<button type="button" class="t" onclick="todoEdit('${t.id}')" title="누르면 고칠 수 있습니다">${escapeHtmlSafe(t.title)}${sub ? `<small class="todo-memo">${sub}</small>` : ''}</button>${has ? `<span class="todo-left ${n >= 0 && n <= 3 ? 'near' : ''}">${txt}</span>` : ''}</div>`;
+    };
     const wasOpen = box.querySelector('.todo-done')?.open;
     const groups = byMon ? mons.filter(k => !_todoMon || k === pick).map(k => [monNm(k) + (k === t1 ? ' (이번 달)' : ''), open.filter(t => mon(t) === k).sort((a, b) => (a.start || a.due || '').localeCompare(b.start || b.due || ''))])
-      : ['지금 할 일', '다가오는 일', '시기 없음'].map((h, i) => [h, open.filter(t => part(t) === i)]);
-    box.innerHTML = (open.length ? groups.map(([h, L]) => { return L.length ? `<div class="todo-h">${h}<span>${L.length}</span></div>${L.map(row).join('')}` : ''; }).join('') : '<div class="empty-history">남은 할 일이 없습니다</div>')
+      : ['이번 주', '다음 주', '그 다음', '시기 없음'].map((h, i) => [h, open.filter(t => part(t) === i)]);
+    box.innerHTML = (open.length ? groups.map(([h, L]) => { return L.length ? `<div class="todo-h">${h}<span>${L.length}</span></div>${L.map(row).join('')}` : h === '이번 주' ? '<div class="todo-h">이번 주</div><div class="todo-none">정해진 일이 없습니다</div>' : ''; }).join('') : '<div class="empty-history">남은 할 일이 없습니다</div>')
       + (done.length ? `<details class="todo-done" ${wasOpen ? 'open' : ''}><summary>끝낸 일 ${done.length}개</summary>${done.slice(0, 50).map(row).join('')}</details>` : '');
   }
   function todoView(v) { _todoViewBy = v; _todoMon = ''; try { localStorage.setItem('adminTodoView', v); } catch (_) {} renderTodos(); }
@@ -7904,6 +7925,13 @@
     hint.innerHTML = !v.trim() ? '시기를 같이 적으면 알아듣습니다. <b>1월 3주부터</b>, <b>1월 10일까지</b>, <b>2월 초</b>, <b>매월 25일</b>'
       : w ? `<b>${escapeHtmlSafe(w)}</b>${real && real !== w ? ` (${escapeHtmlSafe(real)})` : ''} · 할 일: ${escapeHtmlSafe(d.title)}${d.owner ? ` · 담당: ${escapeHtmlSafe(d.owner)}` : ''}` : '시기 없음으로 들어갑니다';
   }
+  // 칸을 누르거나 쓰는 동안에만 안내와 직접 넣기 칸을 펼친다 — 평소에는 목록이 먼저 보이게
+  function todoOpen() {
+    const f = document.getElementById('todoForm');
+    f.classList.toggle('on', f.contains(document.activeElement) || !!_todoEditId || !!document.getElementById('tdText').value.trim());
+  }
+  document.getElementById('todoForm').addEventListener('focusin', todoOpen);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#todoForm')) setTimeout(todoOpen, 250); });
   function todoByHand() { _todoHand = true; todoRead(); }
   async function _todoWrite(fn) {
     try {
@@ -7923,11 +7951,11 @@
     const btn = document.getElementById('tdBtn'), id = _todoEditId; btn.disabled = true;
     const ok = await _todoWrite(async (db, { collection, addDoc, doc, updateDoc }) => {
       if (id) await updateDoc(doc(db, 'centerTodos', id), d);
-      else { const r = await addDoc(collection(db, 'centerTodos'), { ...d, doing: false, done: false, doneAt: 0, createdAt: Date.now() }); writeLog('create', 'todo', r.id, `센터 할 일 추가: "${d.title}"`); }
+      else { const r = await addDoc(collection(db, 'centerTodos'), { ...d, done: false, doneAt: 0, createdAt: Date.now() }); writeLog('create', 'todo', r.id, `센터 할 일 추가: "${d.title}"`); }
       return true;
     });
     btn.disabled = false;
-    if (ok) { todoEdit(''); document.getElementById('tdText').focus(); }
+    if (ok) { todoEdit(''); if (!id) document.getElementById('tdText').focus(); else { document.activeElement?.blur?.(); todoOpen(); } }
   }
   // id 를 주면 그 일을 칸에 불러오고, 빈 값이면 칸을 비운다
   function todoEdit(id) {
@@ -7940,13 +7968,10 @@
     if (_todoHand) { set('tdStart', t.start); set('tdDue', t.due); set('tdRepeat', t.repeat); }
     todoRead();
     document.getElementById('tdBtn').textContent = t ? '저장' : '추가';
-    document.getElementById('tdCancel').style.display = t ? '' : 'none';
+    ['tdCancel', 'tdDel'].forEach(k => { document.getElementById(k).style.display = t ? '' : 'none'; });
     document.getElementById('tdMore').open = !!t;
+    todoOpen();
     if (t) { document.getElementById('todoForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('tdText').focus({ preventScroll: true }); }
-  }
-  function todoDoing(id) {
-    const t = _todos.find(x => x.id === id); if (!t) return;
-    return _todoWrite((db, { doc, updateDoc }) => updateDoc(doc(db, 'centerTodos', id), { doing: !t.doing }));
   }
   // 다음 차례 — 오늘보다 뒤가 될 때까지 넘긴다. 31일처럼 없는 날은 그 달 마지막 날로
   function todoNext(due, repeat, day) {
@@ -7962,7 +7987,7 @@
   async function todoCheck(id, on) {
     const t = _todos.find(x => x.id === id); if (!t) return;
     const next = on && t.repeat && t.due ? todoNext(t.due, t.repeat, t.day) : '';
-    await _todoWrite((db, { doc, updateDoc }) => updateDoc(doc(db, 'centerTodos', id), next ? { due: next, start: '', doing: false, doneAt: Date.now() } : { done: on, doing: false, doneAt: on ? Date.now() : 0 }));
+    await _todoWrite((db, { doc, updateDoc }) => updateDoc(doc(db, 'centerTodos', id), next ? { due: next, start: '', doneAt: Date.now() } : { done: on, doneAt: on ? Date.now() : 0 }));
     if (next) renderTodos();
   }
   async function todoDelete(id) {
