@@ -157,7 +157,7 @@
     .ex-rate .big { font-size: 38px; font-weight: 800; color: #1F2D4A; line-height: 1.2; margin-bottom: 12px; } .ex-rate .big small { font-size: 16px; font-weight: 600; color: #4a5568; margin-left: 12px; }
     .ex-bar.mark { height: 12px; position: relative; overflow: visible; } .ex-bar.mark i { border-radius: 6px; } .ex-bar.mark em { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: #1F2D4A; }
     .ex-mark { text-align: center; font-size: 13px; font-weight: 600; color: #4a5568; margin-top: 6px; }
-    .ex-rate summary, .ex-plan summary { cursor: pointer; font-size: 14px; font-weight: 600; color: #15537F; padding: 12px 0 0; } .ex-ul { margin: 10px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.8; color: #4a5568; } .ex-ul b { color: #1F2D4A; margin-right: 6px; }
+    #exNaG:empty { display: none; } .ex-rate summary, .ex-plan summary { cursor: pointer; font-size: 14px; font-weight: 600; color: #15537F; padding: 12px 0 0; } .ex-ul { margin: 10px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.8; color: #4a5568; } .ex-ul b { color: #1F2D4A; margin-right: 6px; }
     .ex-link { border: none; background: none; font-family: inherit; font-size: inherit; font-weight: 700; color: #15537F; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 0; }
     .ex-t tr.sum td { background: #F4F6FA; font-weight: 700; } .ex-t td.wrap { white-space: normal; text-align: left; min-width: 150px; overflow-wrap: anywhere; }
     .ex-plan label.f { display: block; font-size: 14px; font-weight: 700; color: #1F2D4A; margin: 18px 0 6px; } .ex-plan textarea { max-width: none !important; min-height: 92px; font-size: 14.5px; line-height: 1.6; }
@@ -1625,9 +1625,15 @@
       <div id="exTable"></div>
     </div>
     <div class="card">
-      <div class="card-title">🚫 응시 불가 대상자</div>
-      <div class="ex-say" style="margin:0 0 14px;">인정되는 사유가 있는 학생만 고릅니다. 고르면 그해 대상자에서 빠지고 <b>이듬해 대상자로 들어갑니다</b>. 출석률과 내부평가는 그해 마지막 회차의 대상자 신고 마감일을 기준으로 봅니다. 평가 때 증빙자료를 함께 내야 합니다.</div>
+      <div class="card-title">✅ 응시 준비 확인</div>
+      <div class="ex-say" style="margin:0 0 14px;">출석률이 80% 이상이고 내부평가를 마쳐야 시험을 볼 수 있습니다. 회차마다 대상자 신고 전에 확인해 주세요. <b>응시 불가</b>는 그해 마지막 회차 신고 마감일까지 요건을 못 채웠거나 인정되는 사유가 있는 학생만 고릅니다. 고르면 그해 대상자에서 빠지고 이듬해 대상자로 들어가며, 평가 때 증빙자료를 내야 합니다.</div>
       <div id="exNaYr" class="todo-who"></div>
+      <div id="exNaG" class="todo-who" style="margin-top:8px;"></div>
+      <details class="ex-plan" style="margin-bottom:4px;"><summary>출석률을 엑셀에서 붙여넣기</summary>
+        <div class="ex-say" style="margin:8px 0;">엑셀에서 이름, 출석률, 내부평가(완료 또는 남음) 칸을 복사해 붙여 넣습니다. 내부평가 칸은 없어도 됩니다.</div>
+        <textarea class="form-input" id="exPasteT" rows="5" placeholder="홍길동	85.5	완료" aria-label="이름과 출석률"></textarea>
+        <div class="ex-btns" style="margin-top:8px;"><button type="button" class="refresh-btn go" onclick="exPaste()">넣기</button><span id="exPasteM" aria-live="polite" style="font-size:14px;line-height:1.6;color:#15537F;"></span></div>
+      </details>
       <div id="exNaList"></div>
     </div>
     <div class="card">
@@ -2954,7 +2960,7 @@
     exam:       '외부평가 결과 (이름)'
   };
   // 외부평가 화면 상태 — 주소 #exam 으로 바로 열 때도 쓰이므로 여기서 먼저 만든다
-  const EX = { list: [], acts: [], set: {}, yr: 0, act: '', dirty: 0, rateOpen: false, on: false, ready: false, round: '', group: '', qr: '', edit: '', plan: null };
+  const EX = { list: [], acts: [], set: {}, yr: 0, act: '', dirty: 0, rateOpen: false, pg: '', on: false, ready: false, round: '', group: '', qr: '', edit: '', plan: null };
 
   // ══════════ 카테고리 안의 작은 메뉴 ══════════
   // 한 화면에 카드가 줄줄이 쌓여 복잡하다는 의견(2026-12-30)으로, 고른 것 하나만 크게 보인다.
@@ -2970,7 +2976,7 @@
     apply:      [['신청 목록', ['신청 목록']], ['합격통지서', ['합격통지서']]],
     survey:     [['조사 열고 닫기', ['개폐 관리']], ['응답 확인', ['응답 데이터']]],
     makeup:     [['제출 현황', ['보강 제출 현황']], ['문제은행', ['보강 문제은행']], ['문항 등록', ['문항 하나 등록', '문항 일괄 등록']]],
-    exam:       [['합격 현황', ['합격 현황']], ['결과 넣기', ['결과 넣기']], ['응시 불가', ['응시 불가']], ['지원 활동', ['지원 활동']], ['사업계획서', ['사업계획서']], ['명단 넣기', ['명단 넣기']]],
+    exam:       [['합격 현황', ['합격 현황']], ['결과 넣기', ['결과 넣기']], ['응시 준비', ['응시 준비']], ['지원 활동', ['지원 활동']], ['사업계획서', ['사업계획서']], ['명단 넣기', ['명단 넣기']]],
     company:    [['학습기업', ['학습기업 관리']], ['훈련과정', ['훈련과정 관리']], ['기업 계정', ['기업 계정 발급']], ['기업 알림', ['학습일지 알림 보내기']]],
     docs:       [['제출 현황', ['센터 확인 대기', '기업별 제출 현황']], ['서류 보기', ['서류 보기', '기업현장교사 의견서', '학습근로자 면담일지', '월별 체크리스트', '내부평가지']], ['안내문구', ['기업 화면 안내문구']]],
     library:    [['등록된 자료', ['등록된 자료']], ['자료 등록', ['자료 등록']], ['일괄 등록·정리', ['NCS 모듈 일괄 등록', 'Storage 로 옮기기', '추가 자료 일괄 등록']]],
@@ -8434,7 +8440,7 @@
   }
 
   // ══════════ 🎓 외부평가 — 성과평가·사업계획서 (2026-12-30) ══════════
-  //  기준: 2026년도 공동훈련센터 성과평가 편람(안) 1.4 '외부평가 합격률 달성도' (15점, 실적산정기간 1/1~12/31)
+  //  기준: 공동훈련센터 성과평가 편람 (2026년(안) 1.4 / 2027년 확정본 핵심3, 16쪽). 실적산정기간 1/1~12/31
   //    합격률 = 합격자 ÷ 응시 대상자. 응시 대상자는 셋을 더한다.
   //      ① new   그해에 처음 응시 요건을 채운 학생 (과정 마지막 해 = 그해). 시험을 안 봐도 들어간다
   //      ② carry 지난해 '응시 불가'로 뺐던 학생
@@ -8467,12 +8473,17 @@
   const exYr = () => EX.yr || (d => new Date(d.getFullYear(), d.getMonth() - 2, 1).getFullYear())(new Date());
   // 직전 3년 평균. 합격률이 없는 해는 빼고 평균한다 (편람 유의사항)
   function exPast(y) { const v = [y - 3, y - 2, y - 1].map(k => EX.set.past?.[k]).filter(x => typeof x === 'number'); return v.length ? _r1(v.reduce((a, b) => a + b, 0) / v.length) : null; }
-  // 2026년 편람의 점수식. 다른 해는 점수식이 달라 만점 여부만 본다
-  function exScore(rate, avg) {
-    if (rate >= 50) return { p: 15 };
+  // 편람의 점수식. 50% 이상이면 만점, 아니면 직전 3년 평균과 비교한 달성도(C)로 계산한다
+  //    2026년 1.4  : 만점 15, 달성도 100%가 10점, 위아래로 5점 (50% 미만 0점)
+  //    2027년 핵심3: 만점 10, 달성도 100%가 7점, 위아래로 3점 (50% 이하 0점)
+  //  다른 해는 편람을 받아 여기에 한 줄 더하면 된다.
+  const EX_RULE = { 2026: { name: '1.4 외부평가 합격률 달성도', full: 15, mid: 10, d: 5, zero: c => c < 50 }, 2027: { name: '핵심3 일학습 평가 합격률', full: 10, mid: 7, d: 3, zero: c => c <= 50 } };
+  function exScore(rate, avg, y) {
+    const R = EX_RULE[y]; if (!R) return null;
+    if (rate >= 50) return { p: R.full };
     if (!avg) return null;
     const c = _r1(rate / avg * 100), cap = avg >= 35 ? 110 : 120;
-    return { c, p: _r1(c > 100 ? 10 + (Math.min(c, cap) - 100) / (cap - 100) * 5 : c >= 50 ? 10 - (100 - c) / 50 * 5 : 0) };
+    return { c, p: R.zero(c) ? 0 : _r1(c > 100 ? R.mid + (Math.min(c, cap) - 100) / (cap - 100) * R.d : R.mid - (100 - c) / 50 * R.d) };
   }
   const exGoSub = name => { showSub('exam', NAV_SUBS.exam.findIndex(x => x[0] === name)); window.scrollTo(0, 0); };
   function exYearChips(id) { exChips(document.getElementById(id), exYears().map(y => [y, y > new Date().getFullYear() ? `${y}년 (예정)` : `${y}년`]), exYr(), y => { EX.yr = y; }); }
@@ -8482,35 +8493,93 @@
   function exDrawRate() {
     const box = document.getElementById('exRate'); if (!box) return;
     if (!EX.list.length) { box.innerHTML = ''; return; }
-    const y = exYr(), x = exYear(y), n = x.D.length, need = Math.max(0, Math.ceil(n / 2) - x.E.length), avg = exPast(y), sc = y === 2026 ? exScore(x.rate, avg) : null, future = y > new Date().getFullYear();
-    const idle = [...x.neu, ...x.carry].filter(s => !exIn(s, y).length), full = y === 2026 ? 15 : y === 2027 ? 10 : 0;
+    const y = exYr(), x = exYear(y), n = x.D.length, need = Math.max(0, Math.ceil(n / 2) - x.E.length), avg = exPast(y), rule = EX_RULE[y], sc = exScore(x.rate, avg, y), future = y > new Date().getFullYear();
+    const idle = [...x.neu, ...x.carry].filter(s => !exIn(s, y).length), full = rule?.full;
     const say = !n ? '이 해에는 응시 대상자가 없습니다.' : x.rate >= 50 ? `50%를 넘어 만점${full ? `(${full}점)` : ''} 구간입니다.` : `50%${full ? `(만점 ${full}점)` : ''}가 되려면 이 대상자 중 합격이 <b>${need}명</b> ${x.E.length ? '더 ' : ''}있어야 합니다.`;
-    const score = !n || future || x.rate >= 50 ? '' : sc ? `<br>직전 3년 평균 ${avg}%와 비교하면 달성도 ${sc.c}%, 예상 점수는 <b>${sc.p}점</b> / 15점입니다.`
+    const score = !n || future || x.rate >= 50 ? '' : sc ? `<br>직전 3년 평균 ${avg}%와 비교하면 달성도 ${sc.c}%, 예상 점수는 <b>${sc.p}점</b> / ${full}점입니다.`
       : avg ? `<br>직전 3년 평균은 ${avg}%, 달성도는 ${_r1(x.rate / avg * 100)}%입니다.` : '<br>직전 3년 합격률을 적으면 달성도도 나옵니다. <button type="button" class="ex-link" onclick="exGoSub(\'사업계획서\')">적으러 가기</button>';
     const li = (t, L) => L.length ? `<li><b>${t} ${L.length}명</b> ${exNames(L)}</li>` : '';
     box.innerHTML = `<div class="ex-h" style="padding-top:0;">성과평가 합격률<small>합격자 ÷ 응시 대상자</small></div><div id="exRateYr" class="todo-who"></div>
       <div class="ex-rate"><div class="big">${n ? x.rate + '%' : '-'}<small>대상자 ${n}명 중 합격 ${x.E.length}명</small></div>
         <div class="ex-bar mark"><i style="width:${Math.min(100, x.rate)}%"></i><em></em></div><div class="ex-mark">50%</div>
         <div class="ex-say" style="margin-top:4px;">${say}${score}</div>
-        ${idle.length && !future ? `<div class="ex-say">시험을 안 본 대상자가 ${idle.length}명 있습니다. 출석률 80% 미만처럼 인정되는 사유가 있으면 대상자에서 뺄 수 있습니다. <button type="button" class="ex-link" onclick="exGoSub('응시 불가')">응시 불가 적기</button></div>` : ''}
+        ${idle.length && !future ? `<div class="ex-say">시험을 안 본 대상자가 ${idle.length}명 있습니다. 출석률 80% 미만처럼 인정되는 사유가 있으면 대상자에서 뺄 수 있습니다. <button type="button" class="ex-link" onclick="exGoSub('응시 준비')">확인하기</button></div>` : ''}
         <details${EX.rateOpen ? ' open' : ''} ontoggle="EX.rateOpen = this.open"><summary>누구를 대상자로 셌나</summary><ul class="ex-ul">${li(`${y}년에 처음 대상`, x.neu)}${li('지난해 응시 불가였던 학생', x.carry)}${li('다시 접수한 학생', x.re)}${li('응시 불가라 뺀 학생', x.na)}</ul>
-        <div class="ex-say">지난해까지 합격한 학생과 중도탈락자는 뺐습니다. 공단 성과평가 편람(안) 기준이고, 최종 숫자는 고용24 실적으로 확정됩니다.</div></details></div>`;
+        <div class="ex-say">지난해까지 합격한 학생과 중도탈락자는 뺐습니다. ${rule ? `${y}년 성과평가 편람 '${rule.name}' 기준이고, ` : ''}최종 숫자는 고용24 실적으로 확정됩니다.</div></details></div>`;
     exYearChips('exRateYr');
   }
-  // ── 응시 불가 대상자 ──
+  // ── 응시 준비 확인 (출석률·내부평가) + 응시 불가 ──
+  //  examResults/{학생} : att 출석률(%) · inn 내부평가 'y' 완료 | 'n' 남음 | '' 확인 전
+  //  표에 나오는 학생: 그해에 시험을 볼 수 있는데 아직 안 본 학생. 분모에 들어가는 학생(new·carry)만 '응시 불가'를 고를 수 있다.
+  function exReady(s) {
+    const a = typeof s.att === 'number' ? s.att : null;
+    if (a !== null && a < 80) return { k: 'no', t: s.inn === 'n' ? '출석률·내부평가 부족' : '출석률 부족', why: EX_WHY[0] };
+    if (s.inn === 'n') return { k: 'no', t: '내부평가 남음', why: EX_WHY[1] };
+    return a !== null && s.inn === 'y' ? { k: 'ok', t: '응시 가능' } : { k: '', t: a === null && !s.inn ? '확인 전' : a === null ? '출석률 확인 전' : '내부평가 확인 전' };
+  }
+  function exPrepList(y) {
+    const over = exLast() >= exNum(`${y}-4`);   // 그해 시험이 다 끝났으면 분모에 든 학생만 남긴다
+    return EX.list.filter(s => {
+      if (exIn(s, y).length) return false;
+      const t = exTarget(s, y); if (t) return t !== 're';
+      return !over && !s.drop && !exPass(s) && y >= s.endYear && y <= s.endYear + 1;
+    }).map(s => ({ ...s, t: exTarget(s, y), rd: exReady(s) })).sort((a, b) => exGroup(a).localeCompare(exGroup(b)) || a.name.localeCompare(b.name, 'ko'));
+  }
   function exDrawNa() {
-    const box = document.getElementById('exNaList'), e = escapeHtmlSafe, y = exYr();
-    if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // 증빙을 적는 중에는 다시 그리지 않는다
+    const box = document.getElementById('exNaList'), e = escapeHtmlSafe, y = exYr(), act = document.activeElement;
+    if (box.contains(act) && act.tagName === 'INPUT' && act.value !== act.defaultValue) return;   // 칸에 적는 중에는 다시 그리지 않는다
+    const foc = box.contains(act) ? act.dataset.pf : '';
     exYearChips('exNaYr');
-    const L = EX.list.filter(s => ['new', 'carry', 'na'].includes(exTarget(s, y)) && !exIn(s, y).length).sort((a, b) => exGroup(a).localeCompare(exGroup(b)) || a.name.localeCompare(b.name, 'ko'));
-    const x = exYear(y), na = x.na.length;
-    box.innerHTML = !L.length ? '<div class="empty-history">이 해에 시험을 안 본 대상자가 없습니다.</div>'
-      : `<div class="ex-say">시험을 안 본 대상자 ${L.length}명 중 응시 불가 <b>${na}명</b>. 지금 합격률은 ${x.E.length} ÷ ${x.D.length} = <b>${x.rate}%</b>입니다.</div>
-      <div class="ex-scroll" style="margin-top:12px;"><table class="ex-t"><thead><tr><th>이름</th><th>대상</th><th>종목</th><th>응시 불가 사유</th><th>증빙자료</th></tr></thead><tbody>${L.map(s => {
-        const v = s.na?.[y] || {}, why = y > 2026 && v.why !== '감염병 자가격리' ? EX_WHY.slice(0, 6) : EX_WHY;
-        return `<tr><td><b>${e(s.name)}</b></td><td>${e(exGroup(s))}</td><td>${e(s.job || '')}</td><td><select data-v="${v.why ? '접수' : ''}" aria-label="${e(s.name)} 응시 불가 사유" onchange="exNa('${s.id}',${y},'why',this.value)"><option value="">해당 없음</option>${why.map(w => `<option ${w === v.why ? 'selected' : ''}>${w}</option>`).join('')}</select></td>
-          <td>${v.why ? `<input type="text" class="form-input" style="min-width:200px;padding:8px 10px;" maxlength="100" value="${e(v.doc || '')}" placeholder="예: 출석부 11월" aria-label="${e(s.name)} 증빙자료" onchange="exNa('${s.id}',${y},'doc',this.value)">` : '<span style="color:#C5CEDA;">·</span>'}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
+    const all = exPrepList(y), gs = [...new Set(all.map(exGroup))];
+    if (!gs.includes(EX.pg)) EX.pg = '';
+    exChips(document.getElementById('exNaG'), gs.length > 1 ? [['', `전체 ${all.length}`], ...gs.map(g => [g, `${g} ${all.filter(s => exGroup(s) === g).length}`])] : [], EX.pg, k => { EX.pg = k; });
+    const L = all.filter(s => !EX.pg || exGroup(s) === EX.pg), n = k => L.filter(s => s.rd.k === k).length, x = exYear(y);
+    if (!L.length) { box.innerHTML = `<div class="empty-history">${y}년에 아직 시험을 안 본 학생이 없습니다.</div>`; return; }
+    const why = y > 2026 ? EX_WHY.slice(0, 6) : EX_WHY;
+    const naCell = s => {
+      const v = s.na?.[y] || {};
+      if (!s.t) return '<td class="ex-st">다시 접수하면 대상자</td><td></td>';
+      return `<td><select data-pf="${s.id}w" data-v="${v.why ? '접수' : ''}" aria-label="${e(s.name)} 응시 불가 사유" onchange="exNa('${s.id}',${y},'why',this.value)"><option value="">해당 없음</option>${[...new Set([...why, v.why].filter(Boolean))].map(w => `<option ${w === v.why ? 'selected' : ''}>${w}</option>`).join('')}</select>
+        ${!v.why && s.rd.k === 'no' ? `<br><button type="button" class="ex-link" style="font-size:13px;" onclick="exNa('${s.id}',${y},'why','${s.rd.why}')">응시 불가로 적기</button>` : v.why && s.rd.k === 'ok' && EX_WHY.indexOf(v.why) < 2 ? '<br><span style="font-size:13px;color:#4a5568;">요건을 채웠습니다. 사유를 확인해 주세요</span>' : ''}</td>
+        <td>${v.why ? `<input type="text" data-pf="${s.id}d" class="form-input" style="min-width:170px;padding:8px 10px;" maxlength="100" value="${e(v.doc || '')}" placeholder="예: 출석부 11월" aria-label="${e(s.name)} 증빙자료" onchange="exNa('${s.id}',${y},'doc',this.value)">` : '<span style="color:#C5CEDA;">·</span>'}</td>`;
+    };
+    box.innerHTML = `<div class="ex-top" style="margin-top:14px;"><div class="go"><small>응시 가능</small><b>${n('ok')}명</b></div><div><small>요건 부족</small><b>${n('no')}명</b></div><div><small>확인 전</small><b>${n('')}명</b></div></div>
+      <div class="ex-say">${y}년 성과평가 합격률은 지금 ${x.E.length} ÷ ${x.D.length} = <b>${x.rate}%</b>${x.na.length ? ` (응시 불가 ${x.na.length}명은 뺐습니다)` : ''}입니다.</div>
+      <div class="ex-scroll" style="margin-top:12px;"><table class="ex-t"><thead><tr><th>이름</th>${EX.pg ? '' : '<th>대상</th>'}<th>출석률</th><th>내부평가</th><th>상태</th><th>응시 불가 사유</th><th>증빙자료</th></tr></thead><tbody>${L.map(s => `<tr><td><b>${e(s.name)}</b></td>${EX.pg ? '' : `<td>${e(exGroup(s))}</td>`}
+        <td><input type="number" class="form-input" style="width:76px;padding:8px;display:inline-block;" min="0" max="100" step="0.1" data-pf="${s.id}a" value="${typeof s.att === 'number' ? s.att : ''}" aria-label="${e(s.name)} 출석률" onchange="exPrep('${s.id}','att',this.value)"> %</td>
+        <td><select data-pf="${s.id}i" data-v="${s.inn === 'y' ? '접수' : ''}" aria-label="${e(s.name)} 내부평가" onchange="exPrep('${s.id}','inn',this.value)">${[['', '확인 전'], ['y', '완료'], ['n', '남음']].map(([k, t]) => `<option value="${k}" ${k === (s.inn || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+        <td class="ex-st ${s.rd.k === 'ok' ? 'ok' : ''}">${s.rd.t}</td>${naCell(s)}</tr>`).join('')}</tbody></table></div>`;
+    if (foc) { const f = box.querySelector(`[data-pf="${foc}"]`); f?.focus({ preventScroll: true }); if (f?.tagName === 'INPUT') f.select(); }
+  }
+  async function exPrep(id, f, v) {
+    const s = EX.list.find(x => x.id === id); if (!s) return;
+    let d = v;
+    if (f === 'att') { const n = Number(v); if (v !== '' && !(n >= 0 && n <= 100)) { alert('출석률은 0에서 100 사이로 넣어주세요.'); document.activeElement?.blur?.(); renderExam(); return; } d = v === '' ? null : _r1(n); }
+    await _exWrite(async (db, fs) => { await fs.updateDoc(fs.doc(db, 'examResults', id), { [f]: d }); writeLog('update', 'examResult', id, `외부평가 응시 준비: ${f === 'att' ? '출석률' : '내부평가'} 입력`); });
+  }
+  // 엑셀에서 붙여넣기: 이름 · 출석률 · 내부평가(완료/남음, 없어도 됨). 0.85처럼 소수로 붙은 비율도 읽는다
+  function exPasteRead(text) {
+    const y = exYr(), L = exPrepList(y), ok = [], bad = [];
+    text.split(/\r?\n/).map(r => r.trim()).filter(Boolean).forEach(r => {
+      const c = r.split(/\t|,|\s{2,}|(?<=[가-힣])\s+(?=[\d.])|(?<=[\d%])\s+(?=[가-힣OXox])/).map(x => x.trim()).filter(Boolean), name = c[0];
+      const at = c.findIndex((x, i) => i && /^\d+(\.\d+)?\s*%?$/.test(x)), raw = at > 0 ? c[at] : '', w = c.slice(1).find(x => /^(완료|O|Y|남음|미완료|X|N)$/i.test(x));
+      if (at < 0 && !w) { if (/^(이름|성명|학습근로자)/.test(name)) return; bad.push(`${name}: 출석률을 못 읽음`); return; }
+      const m = L.filter(s => s.name === name);
+      if (m.length !== 1) { bad.push(`${name}: ${m.length ? '같은 이름이 여럿' : '이 표에 없음'}`); return; }
+      const d = {};
+      if (raw) { let n = parseFloat(raw); if (!raw.includes('%') && raw.includes('.') && n > 0 && n <= 1) n *= 100; if (n > 100) { bad.push(`${name}: ${raw}`); return; } d.att = _r1(n); }
+      if (w) d.inn = /^(완료|O|Y)$/i.test(w) ? 'y' : 'n';
+      ok.push({ id: m[0].id, name, d });
+    });
+    return { ok, bad };
+  }
+  async function exPaste() {
+    const box = document.getElementById('exPasteT'), msg = document.getElementById('exPasteM'), { ok, bad } = exPasteRead(box.value);
+    if (!ok.length && !bad.length) { box.focus(); return; }
+    if (ok.length && !await _exWrite(async (db, fs) => { await Promise.all(ok.map(o => fs.updateDoc(fs.doc(db, 'examResults', o.id), o.d))); writeLog('update', 'examResult', 'bulk', `외부평가 응시 준비 ${ok.length}명 붙여넣기`); return true; })) return;
+    if (ok.length) box.value = '';
+    msg.innerHTML = [ok.length && `✅ ${ok.length}명을 넣었습니다`, bad.length && `넣지 못한 줄 ${bad.length}개: ${escapeHtmlSafe(bad.join(', '))}`].filter(Boolean).join('<br>');
+    renderExam();
   }
   async function exNa(id, y, f, v) {
     const s = EX.list.find(x => x.id === id); if (!s) return;
@@ -8605,7 +8674,7 @@
     const kind = { new: '올해 처음 대상', carry: '지난해 응시 불가', re: '다시 접수' };
     put('종목별 실적', [['연도', ...EX_COLS], ...[y, y - 1].flatMap(yy => [...exJobs(yy).map(([j, v]) => exRow(j, v)), exRow('합계', exYear(yy))].map(r => [yy, ...r]))], [8, 24, 10, 10, 10, 10, 10]);
     put(`${y} 응시 대상자`, [['연번', '이름', '대상', '종목', '구분', ...exYrKeys(y).map(k => exNm(k)), '합격'], ...exYear(y).D.map((s, i) => [i + 1, s.name, exGroup(s), s.job || '', kind[exTarget(s, y)], ...exYrKeys(y).map(k => s.r?.[k] || ''), exIn(s, y).includes('합격') ? 'O' : ''])], [6, 10, 16, 22, 18, 14, 14, 14, 14, 6]);
-    put(`${y} 응시 불가`, [['연번', '이름', '대상', '종목', '사유', '증빙자료'], ...exYear(y).na.map((s, i) => [i + 1, s.name, exGroup(s), s.job || '', s.na[y].why, s.na[y].doc || ''])], [6, 10, 16, 22, 26, 34]);
+    put(`${y} 응시 불가`, [['연번', '이름', '대상', '종목', '사유', '출석률(%)', '내부평가', '증빙자료'], ...exYear(y).na.map((s, i) => [i + 1, s.name, exGroup(s), s.job || '', s.na[y].why, s.att ?? '', { y: '완료', n: '남음' }[s.inn] || '', s.na[y].doc || ''])], [6, 10, 16, 22, 26, 10, 10, 34]);
     put(`${y} 지원 활동`, [['연번', '날짜', '활동', '내용', '인원', '증빙자료'], ...EX.acts.filter(a => (a.date || '').startsWith(String(y))).sort((a, b) => a.date.localeCompare(b.date)).map((a, i) => [i + 1, a.date, a.kind, a.title, a.people || '', a.doc || ''])], [6, 12, 18, 44, 8, 34]);
     XLSX.writeFile(wb, `외부평가_평가자료_${y}.xlsx`);
   }
