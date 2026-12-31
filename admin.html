@@ -8490,13 +8490,15 @@
     const box = document.getElementById('exNaList'), e = escapeHtmlSafe, act = document.activeElement;
     if (box.contains(act) && act.tagName === 'INPUT' && act.value !== act.defaultValue) return;   // 적는 중에는 다시 그리지 않는다
     const foc = box.contains(act) ? act.dataset.pf : '', why = y > 2026 ? EX_WHY.slice(0, 6) : EX_WHY;   // 감염병은 2027년 편람부터 빠졌다
-    const L = EX.list.filter(s => ['new', 'carry', 'na'].includes(exTarget(s, y)) && !exIn(s, y).length).sort((a, b) => exGroup(a).localeCompare(exGroup(b)) || a.name.localeCompare(b.name, 'ko'));
+    // 이미 확정된 해(2025)는 이듬해 대상자를 가리는 데만 쓴다. 이듬해 시험을 본 학생은 어차피 그해 대상자라 보이지 않게 한다
+    const later = s => y < EX_FROM && !s.na?.[y]?.why && exIn(s, y + 1).length;
+    const L = EX.list.filter(s => ['new', 'carry', 'na'].includes(exTarget(s, y)) && !exIn(s, y).length && !later(s)).sort((a, b) => exGroup(a).localeCompare(exGroup(b)) || a.name.localeCompare(b.name, 'ko'));
     const row = s => {
       const v = s.na?.[y] || {}, no = v.why === EX_NO, opt = w => `<option ${w === v.why ? 'selected' : ''}>${w}</option>`;
       return `<tr><td><b>${e(s.name)}</b></td><td>${e(exGroup(s))}</td><td><select data-pf="${s.id}w" data-v="${v.why ? '접수' : ''}" aria-label="${e(s.name)} 시험을 안 본 이유" onchange="exNa('${s.id}',${y},'why',this.value)"><option value="">고르기</option><optgroup label="대상자에 그대로 남음">${opt(EX_NO)}</optgroup><optgroup label="응시 불가 (대상자에서 빠짐)">${[...new Set([...why, no ? '' : v.why].filter(Boolean))].map(opt).join('')}</optgroup></select></td>
         <td>${v.why ? `<input type="text" data-pf="${s.id}d" class="form-input" style="min-width:170px;padding:8px 10px;" maxlength="100" value="${e(v.doc || '')}" placeholder="${no ? '예: 12/3 면담, 취업 준비' : '예: 출석부 11월'}" aria-label="${e(s.name)} 증빙이나 메모" onchange="exNa('${s.id}',${y},'doc',this.value)">` : '<span style="color:#C5CEDA;">·</span>'}</td></tr>`;
     };
-    const parts = [['이유를 아직 안 고름', '', s => !s.na?.[y]?.why], [EX_NO, '대상자에 그대로 남습니다', s => s.na?.[y]?.why === EX_NO], ['응시 불가', '대상자에서 빠지고 이듬해로 넘어갑니다', s => exOut(s, y)]].map(([t, d, f]) => [t, d, L.filter(f)]).filter(p => p[2].length);
+    const parts = [[`${y}년에 안 본 이유를 아직 안 고름`, y < EX_FROM ? `${y + 1}년에도 안 본 학생만 보입니다` : '', s => !s.na?.[y]?.why], [EX_NO, '대상자에 그대로 남습니다', s => s.na?.[y]?.why === EX_NO], ['응시 불가', '대상자에서 빠지고 이듬해로 넘어갑니다', s => exOut(s, y)]].map(([t, d, f]) => [t, d, L.filter(f)]).filter(p => p[2].length);
     box.innerHTML = !L.length ? '<div class="empty-history">시험을 안 본 대상자가 없습니다.</div>'
       : `<div class="ex-scroll" style="margin-top:12px;"><table class="ex-t"><thead><tr><th>이름</th><th>대상</th><th>안 본 이유</th><th>증빙·메모</th></tr></thead><tbody>${parts.map(([t, d, P]) => `<tr class="grp"><td colspan="4">${t} ${P.length}명${d ? `<small>${d}</small>` : ''}</td></tr>${P.map(row).join('')}`).join('')}</tbody></table></div>`;
     if (foc) box.querySelector(`[data-pf="${foc}"]`)?.focus({ preventScroll: true });
